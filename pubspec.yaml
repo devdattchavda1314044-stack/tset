@@ -1,0 +1,270 @@
+name: main_user_app
+description: "A new Flutter project."
+# The following line prevents the package from being accidentally published to
+# pub.dev using `flutter pub publish`. This is preferred for private packages.
+publish_to: 'none' # Remove this line if you wish to publish to pub.dev
+
+# The following defines the version and build number for your application.
+# A version number is three numbers separated by dots, like 1.2.43
+# followed by an optional build number separated by a +.
+# Both the version and the builder number may be overridden in flutter
+# build by specifying --build-name and --build-number, respectively.
+# In Android, build-name is used as versionName while build-number used as versionCode.
+# Read more about Android versioning at https://developer.android.com/studio/publish/versioning
+# In iOS, build-name is used as CFBundleShortVersionString while build-number is used as CFBundleVersion.
+# Read more about iOS versioning at
+# https://developer.apple.com/library/archive/documentation/General/Reference/InfoPlistKeyReference/Articles/CoreFoundationKeys.html
+# In Windows, build-name is used as the major, minor, and patch parts
+# of the product and file versions while build-number is used as the build suffix.
+version: 1.0.0+1
+
+environment:
+  sdk: ^3.13.5
+
+# Dependencies specify other packages that your package needs in order to work.
+# To automatically upgrade your package dependencies to the latest versions
+# consider running `flutter pub upgrade --major-versions`. Alternatively,
+# dependencies can be manually updated by changing the version numbers below to
+# the latest version available on pub.dev. To see which dependencies have newer
+# versions available, run `flutter pub outdated`.
+dependencies:
+  flutter:
+    sdk: flutter
+
+  # The following adds the Cupertino Icons font to your application.
+  # Use with the CupertinoIcons class for iOS style icons.
+  cupertino_icons: ^1.0.8
+
+  # SVG rendering for the bottom navigation bar icons (Phase 3).
+  flutter_svg: ^2.0.0
+  video_player: ^2.14.1
+
+dev_dependencies:
+  flutter_test:
+    sdk: flutter
+
+  # The "flutter_lints" package below contains a set of recommended lints to
+  # encourage good coding practices. The lint set provided by the package is
+  # activated in the `analysis_options.yaml` file located at the root of your
+  # package. See that file for information about deactivating specific lint
+  # rules and activating additional ones.
+  flutter_lints: ^6.0.0
+
+# For information on the generic Dart part of this file, see the
+# following page: https://dart.dev/tools/pub/pubspec
+
+# The following section is specific to Flutter packages.
+flutter:
+
+  # The following line ensures that the Material Icons font is
+  # included with your application, so that you can use the icons in the
+  # Material Icons class.
+  uses-material-design: true
+
+  # Header background asset
+  assets:
+    - assets/header/header_bg.png
+    - assets/header/profile_icon.png
+    - assets/header/profile_icon.svg
+    - assets/header/search_icon.png
+    - assets/header/mic_icon.png
+    - assets/header/category_all.png
+    - assets/header/category_party.png
+    - assets/header/category_electronics.png
+    - assets/header/category_beauty.png
+    - assets/header/category_gifting.png
+    - assets/header/category_decor.png
+    - assets/shop/festive/advertisement/grand_diwali_advertisement.png
+    - assets/shop/festive/products/tea_light_candles/card_background.png
+    - assets/shop/festive/products/tea_light_candles/product_tea_light_box.png
+    - assets/shop/festive/products/bedsheets_decor_dining/card_background.png
+    - assets/shop/festive/products/bedsheets_decor_dining/product_dinner_plates_2x.png
+    - assets/shop/festive/products/bedsheets_decor_dining/product_gold_votive_candle_2x.png
+    - assets/shop/festive/products/bedsheets_decor_dining/product_folded_green_bedding_2x.png
+    - assets/shop/festive/products/artisanal_gift_boxes/card_background.png
+    - assets/shop/festive/products/artisanal_gift_boxes/product_perfume_candle_gifts_2x.png
+    - assets/shop/festive/products/artisanal_gift_boxes/product_happy_diwali_gift_box_2x.png
+    - assets/shop/festive/products/artisanal_gift_boxes/product_incense_festive_sweets_2x.png
+    - assets/shop/festive/products/appliances_gadgets/card_background.png
+    - assets/shop/festive/products/appliances_gadgets/product_black_air_fryer_2x.png
+    - assets/shop/festive/products/appliances_gadgets/product_blue_jbl_speaker_2x.png
+    - assets/shop/festive/products/halloween_party/card_background.png
+    - assets/shop/festive/products/halloween_party/product_halloween_candy_pumpkin_2x.png
+    - assets/shop/festive/products/halloween_party/product_skeleton_costume_2x.png
+    - assets/shop/gifting/heading/left_ornament_2x.png
+    - assets/shop/gifting/heading/right_ornament_2x.png
+    - assets/shop/gifting/chocolates_hampers/cadbury_silk_box_2x.png
+    - assets/shop/gifting/chocolates_hampers/cadbury_box_edge_2x.png
+    - assets/shop/gifting/chocolates_hampers/ferrero_rocher_box_2x.png
+    - assets/shop/gifting/chocolates_hampers/presentation_base_2x.png
+    - assets/shop/gifting/dry_fruits/dhamaka_gift_box_2x.png
+    - assets/shop/gifting/dry_fruits/maroon_gift_bag_2x.png
+    - assets/shop/gifting/dry_fruits/date_bites_tin_2x.png
+    - assets/shop/gifting/dry_fruits/presentation_base_2x.png
+    - assets/shop/gifting/indian_sweets/haldiram_kaju_katli_2x.png
+    - assets/shop/gifting/indian_sweets/laddoo_brass_bowl_2x.png
+    - assets/shop/gifting/indian_sweets/presentation_base_2x.png
+    - assets/shop/weekend_party_deals/background_upper_ornamental_border.png
+    - assets/shop/weekend_party_deals/background_lower_cream_gold_surface.png
+    - assets/shop/weekend_party_deals/illustration_playing_cards_champagne.png
+    - assets/shop/weekend_party_deals/illustration_glowing_candle_halloween_pumpkin.png
+    - assets/shop/weekend_party_deals/collection_halloween.png
+    - assets/shop/weekend_party_deals/collection_candy_corner.png
+    - assets/shop/weekend_party_deals/collection_card_party.png
+    - assets/shop/weekend_party_deals/product_fake_blood.png
+    - assets/shop/weekend_party_deals/product_fake_currency.png
+    - assets/shop/weekend_party_deals/product_skeleton_costume.png
+    - assets/shop/weekend_party_deals/browse_party_products_assortment.png
+    - assets/shop/frequently_bought/browse_frequent_purchases_assortment.png
+    - assets/shop/featured_this_week/lifelong_brand_in_focus.png
+    - assets/shop/featured_this_week/google_play_ecard.png
+    - assets/shop/featured_this_week/portronics_brand_in_focus.png
+    - assets/shop/featured_this_week/featured_promotion.png
+    - assets/shop/festive_season_essentials/left_ornament_2x.png
+    - assets/shop/festive_season_essentials/right_ornament_2x.png
+    - assets/shop/festive_season_essentials/product_get_ready_2x.png
+    - assets/shop/festive_season_essentials/product_home_cleaning_2x.png
+    - assets/shop/festive_season_essentials/product_cooking_essentials_2x.png
+    - assets/shop/festive_season_essentials/product_house_party_2x.png
+    - assets/shop/category_sections/category_vegetables_fruits.png
+    - assets/shop/category_sections/category_atta_rice_dal.png
+    - assets/shop/category_sections/category_oil_ghee_masala.png
+    - assets/shop/category_sections/category_dairy_bread_eggs.png
+    - assets/shop/category_sections/category_bakery_biscuits.png
+    - assets/shop/category_sections/category_dry_fruits_cereals.png
+    - assets/shop/category_sections/category_chicken_meat_fish.png
+    - assets/shop/category_sections/category_kitchenware_appliances.png
+    - assets/shop/category_sections/category_chips_namkeen.png
+    - assets/shop/category_sections/category_sweets_chocolates.png
+    - assets/shop/category_sections/category_drinks_juices.png
+    - assets/shop/category_sections/category_tea_coffee_milk_drinks.png
+    - assets/shop/category_sections/category_instant_food.png
+    - assets/shop/category_sections/category_sauces_spreads.png
+    - assets/shop/category_sections/category_paan_corner.png
+    - assets/shop/category_sections/category_ice_creams_more.png
+    - assets/shop/category_sections/category_bath_body.png
+    - assets/shop/category_sections/category_hair.png
+    - assets/shop/category_sections/category_skin_face.png
+    - assets/shop/category_sections/category_beauty.png
+    - assets/shop/recommendations/rec_black_forest_cake_slice.png
+    - assets/shop/recommendations/rec_death_by_chocolate_cake_jar.png
+    - assets/shop/recommendations/rec_lotte_popsicle.png
+    - assets/shop/recommendations/rec_tiramisu_jar.png
+    - assets/shop/recommendations/rec_blueberry_cheesecake_jar.png
+    - assets/shop/recommendations/rec_dark_truffle_stick.png
+    - assets/shop/recommendations/rec_preview_1.png
+    - assets/shop/recommendations/rec_preview_2.png
+    - assets/shop/recommendations/rec_preview_3.png
+    - assets/shop/recommendations/rec_wishlist_heart.png
+    - assets/shop/recommendations/rec_delivery_clock.png
+    - assets/shop/recommendations/rec_low_stock.png
+    - assets/shop/recommendations/rec_see_all_arrow.png
+    - assets/shop/recommendations/rec_price_drop_highlight.png
+    - assets/shop/upcoming_events/upcoming_events_background.png
+    - assets/shop/upcoming_events/event_karva_chauth.png
+    - assets/shop/upcoming_events/event_diwali.png
+    - assets/shop/upcoming_events/event_puja_thali.png
+    - assets/shop/upcoming_events/event_chevron_right.png
+    - assets/shop/curated_gift_boxes/product_kitkat_gift_pack.png
+    - assets/shop/curated_gift_boxes/product_farmley_date_bites.png
+    - assets/shop/curated_gift_boxes/product_beyond_snack_banana_chips.png
+    - assets/shop/curated_gift_boxes/product_4700bc_nutty.png
+    - assets/shop/curated_gift_boxes/product_open_secret.png
+    - assets/shop/curated_gift_boxes/product_bakers_dozen_dark_chocolate.png
+    - assets/shop/curated_gift_boxes/icon_timer.png
+    - assets/shop/curated_gift_boxes/icon_battery_low.png
+    - assets/shop/bottom_nav_bar/bottom_nav_home.svg
+    - assets/shop/bottom_nav_bar/bottom_nav_order_again.svg
+    - assets/shop/bottom_nav_bar/bottom_nav_printer.svg
+    - assets/shop/bottom_nav_bar/bottom_nav_startup.svg
+    - assets/shop/bottom_nav_bar/bottom_nav_external_link.svg
+    - assets/shop/bottom_nav_bar/bottom_nav_zomato_wordmark.png
+    - assets/shop/product_screen/gallery_section.png
+    - assets/shop/product_screen/product_main_photo.png
+    - assets/shop/product_screen/replacement_illustration.png
+    - assets/shop/product_screen/similar_product_1.png
+    - assets/shop/product_screen/similar_product_2.png
+    - assets/shop/product_screen/similar_product_3.png
+    - assets/shop/product_screen/similar_product_4.png
+    - assets/shop/product_screen/similar_product_5.png
+    - assets/shop/product_screen/similar_product_6.png
+    - assets/offer/back_arrow.svg
+    - assets/offer/dropdown_arrow.svg
+    - assets/offer/search_icon.svg
+    - assets/offer/festive_hero/diffuser_product_photography.png
+    - assets/offer/festive_hero/iris_logo.png
+    - assets/offer/products/iris_jar_candle.png
+    - assets/offer/products/lotus_diya_urli.png
+    - assets/offer/products/elegant_2_tier_urli.png
+    - assets/offer/products/flower_urli_stand.png
+    - assets/offer/categories/
+    - assets/offer/filter_bar/
+    - assets/shop/product_list/header/
+    - assets/shop/product_list/filters/
+    - assets/shop/product_list/products/
+    - assets/shop/product_list/card/
+    - assets/shop/product_list/brands/
+    - assets/shop/product_list/date_bites/
+    - assets/startup/header/
+    - assets/startup/sponsors/
+    - assets/startup/furnishing_dining/
+    - assets/startup/top_buys/products/
+    - assets/startup/top_buys/icons/
+    - assets/startup/top_buys/banners/
+    - assets/startup/deck_up_your_home/images/
+    - assets/startup/deck_up_your_home/icons/
+    - assets/shop/shots/stories/
+    - assets/shop/shots/icons/
+    - assets/shop/shots/reels/avatars/
+    - assets/shop/shots/reels/icons/
+    - assets/shop/shots/videos/
+    - assets/shop/shots/story_viewer/images/
+    - assets/shop/cart/
+
+  fonts:
+    - family: Nunito Sans
+      fonts:
+        - asset: assets/fonts/NunitoSans-Regular.ttf
+          weight: 400
+        - asset: assets/fonts/NunitoSans-Bold.ttf
+          weight: 700
+        - asset: assets/fonts/NunitoSans-ExtraBold.ttf
+          weight: 800
+        - asset: assets/fonts/NunitoSans-Black.ttf
+          weight: 900
+    - family: Lora
+      fonts:
+        - asset: assets/fonts/Lora-Regular.ttf
+          weight: 400
+        - asset: assets/fonts/Lora-Bold.ttf
+          weight: 700
+    - family: Inter
+      fonts:
+        - asset: assets/fonts/Inter-Variable.ttf
+    - family: Montserrat
+      fonts:
+        - asset: assets/fonts/Montserrat-Regular.ttf
+          weight: 400
+        - asset: assets/fonts/Montserrat-Medium.ttf
+          weight: 500
+        - asset: assets/fonts/Montserrat-SemiBold.ttf
+          weight: 600
+        - asset: assets/fonts/Montserrat-Bold.ttf
+          weight: 700
+        - asset: assets/fonts/Montserrat-ExtraBold.ttf
+          weight: 800
+    - family: DM Serif Display
+      fonts:
+        - asset: assets/fonts/DMSerifDisplay-Regular.ttf
+    - family: Poppins
+      fonts:
+        - asset: assets/fonts/Poppins-Regular.ttf
+          weight: 400
+        - asset: assets/fonts/Poppins-Medium.ttf
+          weight: 500
+        - asset: assets/fonts/Poppins-SemiBold.ttf
+          weight: 600
+        - asset: assets/fonts/Poppins-Bold.ttf
+          weight: 700
+
+

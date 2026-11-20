@@ -1,0 +1,37 @@
+FRAME "Product" [3:2036] (171x440 @ 201,18) abs(641,1390) fills=[] strokes=[] r=0
+  FRAME "Product media and quantity" [3:2069] (164x242 @ 0,0) abs(641,1390) fills=[SOLID:rgb(248,247,251)] strokes=[SOLID] r=12 [CLIPS]
+    TEXT "Pack quantity" [3:2071] (116x18 @ 11,206) abs(652,1596) fills=[SOLID:rgb(48,48,54)] strokes=[] "200 g" 13.5px
+    RECTANGLE "Product photography" [3:2070] (164x190 @ 0,0) abs(641,1390) fills=[IMG:cce29a:CROP] strokes=[] r=0
+  FRAME "Delivery and stock" [3:2062] (164x18 @ 0,419) abs(641,1809) fills=[] strokes=[] r=0 [CLIPS]
+    TEXT "Label" [3:2068] (29x16 @ 88,0) abs(729,1809) fills=[SOLID:rgb(86,97,118)] strokes=[] "1 left" 12px
+    RECTANGLE "Stock level" [3:2067] (6x7 @ 66,5) abs(707,1814) fills=[SOLID:rgb(126,131,151)] strokes=[] r=1
+    RECTANGLE "Stock indicator" [3:2066] (20x11 @ 64,3) abs(705,1812) fills=[] strokes=[SOLID] r=2
+    TEXT "Label" [3:2065] (39x16 @ 13,0) abs(654,1809) fills=[SOLID:rgb(86,97,118)] strokes=[] "8 mins" 12px
+    VECTOR "Clock hands" [3:2064] (5x5 @ 3,5) abs(644,1814) fills=[] strokes=[SOLID] r=0
+    ELLIPSE "Clock face" [3:2063] (10x10 @ 0,3) abs(641,1812) fills=[SOLID:rgb(137,144,160)] strokes=[SOLID] r=0
+  FRAME "Customer rating" [3:2055] (164x19 @ 0,395) abs(641,1785) fills=[] strokes=[] r=0 [CLIPS]
+    TEXT "Label" [3:2061] (21x16 @ 88,0) abs(729,1785) fills=[SOLID:rgb(86,97,118)] strokes=[] "149" 12px
+    VECTOR "Rating star" [3:2060] (15x15 @ 70,1) abs(711,1786) fills=[SOLID:rgb(255,255,255)] strokes=[SOLID] r=0
+    VECTOR "Rating star" [3:2059] (15x15 @ 52.5,1) abs(693.5,1786) fills=[SOLID:rgb(255,255,255)] strokes=[SOLID] r=0
+    VECTOR "Rating star" [3:2058] (15x15 @ 35,1) abs(676,1786) fills=[SOLID:rgb(249,203,64)] strokes=[SOLID] r=0
+    VECTOR "Rating star" [3:2057] (15x15 @ 17.5,1) abs(658.5,1786) fills=[SOLID:rgb(249,203,64)] strokes=[SOLID] r=0
+    VECTOR "Rating star" [3:2056] (15x15 @ 0,1) abs(641,1786) fills=[SOLID:rgb(249,203,64)] strokes=[SOLID] r=0
+  FRAME "Product benefit" [3:2053] (163x25 @ 0,363) abs(641,1753) fills=[SOLID:rgb(252,246,230)] strokes=[SOLID] r=3 [CLIPS]
+    TEXT "Label" [3:2054] (128x20 @ 5,3) abs(646,1756) fills=[SOLID:rgb(94,74,8)] strokes=[] "17g Protein / 100g" 15px
+  TEXT "Label" [3:2052] (174x44 @ 0,311) abs(641,1701) fills=[SOLID:rgb(40,40,48)] strokes=[] "Wonderland Foods\nVrat Anjeer Bites" 16.5px
+  TEXT "Label" [3:2051] (67x18 @ 0,293) abs(641,1683) fills=[SOLID:rgb(20,101,246)] strokes=[] "Price Drop" 13px
+  TEXT "Label" [3:2050] (29x16 @ 76,268) abs(717,1658) fills=[SOLID:rgb(86,97,118)] strokes=[] "₹699" 12px
+  VECTOR "Price drop highlight" [3:2049] (78x33 @ 0,260) abs(641,1650) fills=[SOLID:rgb(248,214,91)] strokes=[] r=0
+  TEXT "Label" [3:2048] (64x34 @ 7,259) abs(648,1649) fills=[SOLID:rgb(52,52,52)] strokes=[] "₹389" 25px
+  TEXT "Label" [3:2047] (68x18 @ 0,244) abs(641,1634) fills=[SOLID:rgb(86,97,118)] strokes=[] "₹195/100 g" 13px
+  FRAME "Add to cart" [3:2045] (77x58 @ 93,182) abs(734,1572) fills=[SOLID:rgb(255,255,255)] strokes=[SOLID] r=13 [CLIPS]
+    TEXT "Label" [3:2046] (77x20 @ 0,17) abs(734,1589) fills=[SOLID:rgb(40,130,30)] strokes=[] "ADD" 15px
+  FRAME "Vegetarian indicator" [3:2043] (22x22 @ 130,151) abs(771,1541) fills=[SOLID:rgb(255,255,255)] strokes=[SOLID] r=5 [CLIPS]
+    ELLIPSE "Vegetarian mark" [3:2044] (12x12 @ 5,5) abs(776,1546) fills=[SOLID:rgb(33,153,65)] strokes=[] r=0
+  FRAME "Image pagination" [3:2038] (55x13 @ 9,169) abs(650,1559) fills=[] strokes=[] r=0 [CLIPS]
+    ELLIPSE "Pagination dot" [3:2042] (8x8 @ 45,0) abs(695,1559) fills=[SOLID:rgb(191,193,202)] strokes=[SOLID] r=0
+    ELLIPSE "Pagination dot" [3:2041] (8x8 @ 30,0) abs(680,1559) fills=[SOLID:rgb(191,193,202)] strokes=[SOLID] r=0
+    ELLIPSE "Pagination dot" [3:2040] (8x8 @ 15,0) abs(665,1559) fills=[SOLID:rgb(191,193,202)] strokes=[SOLID] r=0
+    ELLIPSE "Pagination dot" [3:2039] (12x12 @ 0,0) abs(650,1559) fills=[SOLID:rgb(52,59,61)] strokes=[SOLID] r=0
+  FRAME "heart" [3:2165] (18x19 @ 133,15) abs(774,1405) fills=[] strokes=[] r=0 [CLIPS]
+    VECTOR "Vector" [3:2166] (15.001199722290039x13.471000671386719 @ 1.499400019645691,3.1540000438690186) abs(775.4993896484375,1408.154052734375) fills=[] strokes=[SOLID] r=0

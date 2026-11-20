@@ -1,0 +1,34 @@
+FRAME "Product" [3:2072] (171x440 @ 384,18) abs(824,1390) fills=[] strokes=[] r=0
+  FRAME "Product media and quantity" [3:2102] (164x242 @ 0,0) abs(824,1390) fills=[SOLID:rgb(248,247,251)] strokes=[SOLID] r=12 [CLIPS]
+    TEXT "Pack quantity" [3:2104] (116x18 @ 11,206) abs(835,1596) fills=[SOLID:rgb(48,48,54)] strokes=[] "200 g" 13.5px
+    RECTANGLE "Product photography" [3:2103] (164x190 @ 0,0) abs(824,1390) fills=[IMG:cce29a:CROP] strokes=[] r=0
+  FRAME "Delivery and stock" [3:2098] (164x18 @ 0,409) abs(824,1799) fills=[] strokes=[] r=0 [CLIPS]
+    TEXT "Label" [3:2101] (39x16 @ 13,0) abs(837,1799) fills=[SOLID:rgb(86,97,118)] strokes=[] "8 mins" 12px
+    VECTOR "Clock hands" [3:2100] (5x5 @ 3,5) abs(827,1804) fills=[] strokes=[SOLID] r=0
+    ELLIPSE "Clock face" [3:2099] (10x10 @ 0,3) abs(824,1802) fills=[SOLID:rgb(137,144,160)] strokes=[SOLID] r=0
+  FRAME "Customer rating" [3:2091] (164x19 @ 0,385) abs(824,1775) fills=[] strokes=[] r=0 [CLIPS]
+    TEXT "Label" [3:2097] (21x16 @ 88,0) abs(912,1775) fills=[SOLID:rgb(86,97,118)] strokes=[] "196" 12px
+    VECTOR "Rating star" [3:2096] (15x15 @ 70,1) abs(894,1776) fills=[SOLID:rgb(255,255,255)] strokes=[SOLID] r=0
+    VECTOR "Rating star" [3:2095] (15x15 @ 52.5,1) abs(876.5,1776) fills=[SOLID:rgb(249,203,64)] strokes=[SOLID] r=0
+    VECTOR "Rating star" [3:2094] (15x15 @ 35,1) abs(859,1776) fills=[SOLID:rgb(249,203,64)] strokes=[SOLID] r=0
+    VECTOR "Rating star" [3:2093] (15x15 @ 17.5,1) abs(841.5,1776) fills=[SOLID:rgb(249,203,64)] strokes=[SOLID] r=0
+    VECTOR "Rating star" [3:2092] (15x15 @ 0,1) abs(824,1776) fills=[SOLID:rgb(249,203,64)] strokes=[SOLID] r=0
+  TEXT "Label" [3:2090] (174x66 @ 0,311) abs(824,1701) fills=[SOLID:rgb(40,40,48)] strokes=[] "Farmley Dark\nChoco Orange Date\nBites Dessert" 16.5px
+  TEXT "Label" [3:2089] (67x18 @ 0,293) abs(824,1683) fills=[SOLID:rgb(20,101,246)] strokes=[] "Price Drop" 13px
+  TEXT "Label" [3:2088] (29x16 @ 76,268) abs(900,1658) fills=[SOLID:rgb(86,97,118)] strokes=[] "₹425" 12px
+  VECTOR "Price drop highlight" [3:2087] (78x33 @ 0,260) abs(824,1650) fills=[SOLID:rgb(248,214,91)] strokes=[] r=0
+  TEXT "Label" [3:2086] (60x34 @ 7,259) abs(831,1649) fills=[SOLID:rgb(52,52,52)] strokes=[] "₹331" 25px
+  TEXT "Label" [3:2085] (68x18 @ 0,244) abs(824,1634) fills=[SOLID:rgb(86,97,118)] strokes=[] "₹166/100 g" 13px
+  FRAME "Add to cart" [3:2081] (77x58 @ 93,182) abs(917,1572) fills=[SOLID:rgb(241,255,237)] strokes=[SOLID] r=13 [CLIPS]
+    RECTANGLE "Options background" [3:2084] (75x18 @ 1,39) abs(918,1611) fills=[SOLID:rgb(236,250,232)] strokes=[]
+    TEXT "Label" [3:2083] (77x15 @ 0,41) abs(917,1613) fills=[SOLID:rgb(86,97,118)] strokes=[] "3 options" 11px
+    TEXT "Label" [3:2082] (77x20 @ 0,10) abs(917,1582) fills=[SOLID:rgb(40,130,30)] strokes=[] "ADD" 15px
+  FRAME "Vegetarian indicator" [3:2079] (22x22 @ 130,151) abs(954,1541) fills=[SOLID:rgb(255,255,255)] strokes=[SOLID] r=5 [CLIPS]
+    ELLIPSE "Vegetarian mark" [3:2080] (12x12 @ 5,5) abs(959,1546) fills=[SOLID:rgb(33,153,65)] strokes=[] r=0
+  FRAME "Image pagination" [3:2074] (55x13 @ 9,169) abs(833,1559) fills=[] strokes=[] r=0 [CLIPS]
+    ELLIPSE "Pagination dot" [3:2078] (8x8 @ 45,0) abs(878,1559) fills=[SOLID:rgb(191,193,202)] strokes=[SOLID] r=0
+    ELLIPSE "Pagination dot" [3:2077] (8x8 @ 30,0) abs(863,1559) fills=[SOLID:rgb(191,193,202)] strokes=[SOLID] r=0
+    ELLIPSE "Pagination dot" [3:2076] (8x8 @ 15,0) abs(848,1559) fills=[SOLID:rgb(191,193,202)] strokes=[SOLID] r=0
+    ELLIPSE "Pagination dot" [3:2075] (12x12 @ 0,0) abs(833,1559) fills=[SOLID:rgb(52,59,61)] strokes=[SOLID] r=0
+  FRAME "heart" [3:2168] (18x19 @ 133,15) abs(957,1405) fills=[] strokes=[] r=0 [CLIPS]
+    VECTOR "Vector" [3:2169] (15.001199722290039x13.471000671386719 @ 1.499400019645691,3.1540000438690186) abs(958.4993896484375,1408.154052734375) fills=[] strokes=[SOLID] r=0

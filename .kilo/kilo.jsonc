@@ -1,0 +1,17 @@
+{
+  "$schema": "https://app.kilo.ai/config.json",
+  "mcp": {
+    "FigmaBridge": {
+      "type": "local",
+      "command": [
+        "cmd",
+        "/c",
+        "npx",
+        "-y",
+        "@clovis500c/figma-bridge@latest"
+      ],
+      "enabled": true,
+      "timeout": 30000
+    }
+  }
+}

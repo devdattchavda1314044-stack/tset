@@ -1,0 +1,39 @@
+FRAME "Product" [3:1998] (171x440 @ 18,18) abs(458,1390) fills=[] strokes=[] r=0
+  FRAME "Product media and quantity" [3:2033] (164x242 @ 0,0) abs(458,1390) fills=[SOLID:rgb(248,247,251)] strokes=[SOLID] r=12 [CLIPS]
+    TEXT "Pack quantity" [3:2035] (116x18 @ 11,206) abs(469,1596) fills=[SOLID:rgb(48,48,54)] strokes=[] "200 g" 13.5px
+    RECTANGLE "Product photography" [3:2034] (164x190 @ 0,0) abs(458,1390) fills=[IMG:cce29a:CROP] strokes=[] r=0
+  FRAME "Delivery and stock" [3:2026] (164x18 @ 0,451) abs(458,1841) fills=[] strokes=[] r=0 [CLIPS]
+    TEXT "Label" [3:2032] (31x16 @ 88,0) abs(546,1841) fills=[SOLID:rgb(86,97,118)] strokes=[] "4 left" 12px
+    RECTANGLE "Stock level" [3:2031] (6x7 @ 66,5) abs(524,1846) fills=[SOLID:rgb(126,131,151)] strokes=[] r=1
+    RECTANGLE "Stock indicator" [3:2030] (20x11 @ 64,3) abs(522,1844) fills=[] strokes=[SOLID] r=2
+    TEXT "Label" [3:2029] (39x16 @ 13,0) abs(471,1841) fills=[SOLID:rgb(86,97,118)] strokes=[] "8 mins" 12px
+    VECTOR "Clock hands" [3:2028] (5x5 @ 3,5) abs(461,1846) fills=[] strokes=[SOLID] r=0
+    ELLIPSE "Clock face" [3:2027] (10x10 @ 0,3) abs(458,1844) fills=[SOLID:rgb(137,144,160)] strokes=[SOLID] r=0
+  FRAME "Customer rating" [3:2019] (164x19 @ 0,427) abs(458,1817) fills=[] strokes=[] r=0 [CLIPS]
+    TEXT "Label" [3:2025] (27x16 @ 88,0) abs(546,1817) fills=[SOLID:rgb(86,97,118)] strokes=[] "1,113" 12px
+    VECTOR "Rating star" [3:2024] (15x15 @ 70,1) abs(528,1818) fills=[SOLID:rgb(249,203,64)] strokes=[SOLID] r=0
+    VECTOR "Rating star" [3:2023] (15x15 @ 52.5,1) abs(510.5,1818) fills=[SOLID:rgb(249,203,64)] strokes=[SOLID] r=0
+    VECTOR "Rating star" [3:2022] (15x15 @ 35,1) abs(493,1818) fills=[SOLID:rgb(249,203,64)] strokes=[SOLID] r=0
+    VECTOR "Rating star" [3:2021] (15x15 @ 17.5,1) abs(475.5,1818) fills=[SOLID:rgb(249,203,64)] strokes=[SOLID] r=0
+    VECTOR "Rating star" [3:2020] (15x15 @ 0,1) abs(458,1818) fills=[SOLID:rgb(249,203,64)] strokes=[SOLID] r=0
+  FRAME "Product benefit" [3:2017] (163x25 @ 0,395) abs(458,1785) fills=[SOLID:rgb(252,246,230)] strokes=[SOLID] r=3 [CLIPS]
+    TEXT "Label" [3:2018] (129x20 @ 5,3) abs(463,1788) fills=[SOLID:rgb(94,74,8)] strokes=[] "16g Protein / 100g" 15px
+  FRAME "Product benefit" [3:2015] (141x25 @ 0,363) abs(458,1753) fills=[SOLID:rgb(252,246,230)] strokes=[SOLID] r=3 [CLIPS]
+    TEXT "Label" [3:2016] (117x20 @ 5,3) abs(463,1756) fills=[SOLID:rgb(94,74,8)] strokes=[] "No Added Sugar" 15px
+  TEXT "Label" [3:2014] (174x44 @ 0,311) abs(458,1701) fills=[SOLID:rgb(40,40,48)] strokes=[] "Farmley Coffee\nRush Date Bites" 16.5px
+  TEXT "Label" [3:2013] (67x18 @ 0,293) abs(458,1683) fills=[SOLID:rgb(20,101,246)] strokes=[] "Price Drop" 13px
+  TEXT "Label" [3:2012] (29x16 @ 76,268) abs(534,1658) fills=[SOLID:rgb(86,97,118)] strokes=[] "₹425" 12px
+  VECTOR "Price drop highlight" [3:2011] (78x33 @ 0,260) abs(458,1650) fills=[SOLID:rgb(248,214,91)] strokes=[] r=0
+  TEXT "Label" [3:2010] (60x34 @ 7,259) abs(465,1649) fills=[SOLID:rgb(52,52,52)] strokes=[] "₹331" 25px
+  TEXT "Label" [3:2009] (68x18 @ 0,244) abs(458,1634) fills=[SOLID:rgb(86,97,118)] strokes=[] "₹166/100 g" 13px
+  FRAME "Add to cart" [3:2007] (77x58 @ 93,182) abs(551,1572) fills=[SOLID:rgb(255,255,255)] strokes=[SOLID] r=13 [CLIPS]
+    TEXT "Label" [3:2008] (77x20 @ 0,17) abs(551,1589) fills=[SOLID:rgb(40,130,30)] strokes=[] "ADD" 15px
+  FRAME "Vegetarian indicator" [3:2005] (22x22 @ 130,151) abs(588,1541) fills=[SOLID:rgb(255,255,255)] strokes=[SOLID] r=5 [CLIPS]
+    ELLIPSE "Vegetarian mark" [3:2006] (12x12 @ 5,5) abs(593,1546) fills=[SOLID:rgb(33,153,65)] strokes=[] r=0
+  FRAME "Image pagination" [3:2000] (55x13 @ 9,169) abs(467,1559) fills=[] strokes=[] r=0 [CLIPS]
+    ELLIPSE "Pagination dot" [3:2004] (8x8 @ 45,0) abs(512,1559) fills=[SOLID:rgb(191,193,202)] strokes=[SOLID] r=0
+    ELLIPSE "Pagination dot" [3:2003] (8x8 @ 30,0) abs(497,1559) fills=[SOLID:rgb(191,193,202)] strokes=[SOLID] r=0
+    ELLIPSE "Pagination dot" [3:2002] (8x8 @ 15,0) abs(482,1559) fills=[SOLID:rgb(191,193,202)] strokes=[SOLID] r=0
+    ELLIPSE "Pagination dot" [3:2001] (12x12 @ 0,0) abs(467,1559) fills=[SOLID:rgb(52,59,61)] strokes=[SOLID] r=0
+  FRAME "heart" [3:2162] (18x19 @ 133,15) abs(591,1405) fills=[] strokes=[] r=0 [CLIPS]
+    VECTOR "Vector" [3:2163] (15.001199722290039x13.471000671386719 @ 1.499400019645691,3.1540000438690186) abs(592.4993896484375,1408.154052734375) fills=[] strokes=[SOLID] r=0
