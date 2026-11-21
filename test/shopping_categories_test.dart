@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:main_user_app/Shop/header/category_icon.dart';
+import 'package:main_user_app/Shop/sdui/media_ref.dart';
 import 'package:main_user_app/Shop/header/category_item.dart';
 import 'package:main_user_app/Shop/header/category_label.dart';
 import 'package:main_user_app/Shop/header/category_selection_indicator.dart';
@@ -85,7 +86,9 @@ void main() {
       await tester.pumpWidget(
         const MaterialApp(
           home: Scaffold(
-            body: CategoryIcon(assetPath: 'assets/header/category_all.png'),
+            body: CategoryIcon(
+              media: MediaRef.bundled('assets/header/category_all.png'),
+            ),
           ),
         ),
       );

@@ -48,7 +48,7 @@ class CategoryItem extends StatelessWidget {
           mainAxisAlignment: MainAxisAlignment.start,
           crossAxisAlignment: CrossAxisAlignment.center,
           children: [
-            CategoryIcon(assetPath: category.iconAsset, size: iconSize),
+            CategoryIcon(media: category.iconMedia, size: iconSize),
             SizedBox(height: gap),
             CategoryLabel(
               text: category.label,

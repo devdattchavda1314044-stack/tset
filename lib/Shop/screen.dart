@@ -30,6 +30,9 @@ import 'top_buys/top_buys.dart';
 import '../Offer/offer_screen.dart';
 import '../app_shell.dart';
 import 'product_list/navigation_helper.dart';
+import 'sdui/home_config.dart';
+import 'sdui/home_config_defaults.dart';
+import 'sdui/home_config_repository.dart';
 
 /// Shop home screen.
 ///
@@ -69,6 +72,33 @@ class ShopScreen extends StatefulWidget {
 }
 
 class _ShopScreenState extends State<ShopScreen> {
+  /// Server-driven content for this screen (Step 3 of 11-home-sdui-build.md).
+  ///
+  /// Starts as the app's compiled-in defaults so the first frame is correct
+  /// and complete, then the cached payload and the network refresh swap in as
+  /// they arrive. The screen is never gated on a request.
+  final HomeConfigRepository _configRepository = HomeConfigRepository();
+  HomeConfig _config = HomeConfigDefaults.config;
+
+  @override
+  void initState() {
+    super.initState();
+    _loadConfig();
+  }
+
+  /// Tier 2 then tier 1 (§8). The disk read is awaited because it is fast and
+  /// avoids a visible swap; the network refresh is not, so a slow connection
+  /// costs nothing on screen.
+  Future<void> _loadConfig() async {
+    final HomeConfig cached = await _configRepository.load();
+    if (!mounted) return;
+    setState(() => _config = cached);
+
+    final HomeConfig? fresh = await _configRepository.refresh();
+    if (!mounted || fresh == null) return;
+    setState(() => _config = fresh);
+  }
+
   /// Drives the outer vertical scroll so a sticky category switch can reset
   /// the offset to the new category's content start (see [_switchCategory]).
   final ScrollController _scrollController = ScrollController();
@@ -194,6 +224,7 @@ class _ShopScreenState extends State<ShopScreen> {
   void dispose() {
     _scrollController.dispose();
     _partyCarouselController.dispose();
+    _configRepository.dispose();
     super.dispose();
   }
 
@@ -241,6 +272,7 @@ class _ShopScreenState extends State<ShopScreen> {
                         crossAxisAlignment: CrossAxisAlignment.stretch,
                         children: [
                           HeaderSection(
+                            config: _config.header,
                             hideSearchAndCategories: _stickyActive,
                             selectedCategory: _selectedCategory,
                             onCategoryTap: _onCategoryTap,
@@ -291,6 +323,7 @@ class _ShopScreenState extends State<ShopScreen> {
                     child: Offstage(
                       offstage: !_stickyActive,
                       child: StickySearchCategoryBar(
+                        config: _config.header,
                         selectedCategory: _selectedCategory,
                         onCategoryTap: _onCategoryTap,
                       ),

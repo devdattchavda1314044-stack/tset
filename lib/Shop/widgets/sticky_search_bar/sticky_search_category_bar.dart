@@ -1,5 +1,7 @@
 import 'package:flutter/material.dart';
 
+import '../../sdui/home_config.dart';
+import '../../sdui/home_config_defaults.dart';
 import '../../header/header_bg.dart';
 import '../../header/header_section.dart';
 import '../../header/search_field.dart';
@@ -47,9 +49,16 @@ import '../../header/shopping_category.dart';
 class StickySearchCategoryBar extends StatelessWidget {
   const StickySearchCategoryBar({
     super.key,
+    this.config = HomeConfigDefaults.header,
     this.selectedCategory = 'All',
     this.onCategoryTap,
   });
+
+  /// The same config the scrolling [HeaderSection] renders. The pinned bar is
+  /// meant to be indistinguishable from it, so it must follow the server too —
+  /// otherwise crossing the sticky threshold would change the placeholder or
+  /// the category icons mid-gesture.
+  final HeaderConfig config;
 
   final String selectedCategory;
   final void Function(String categoryLabel)? onCategoryTap;
@@ -132,7 +141,7 @@ class StickySearchCategoryBar extends StatelessWidget {
                 child: FittedBox(
                   fit: isLandscape ? BoxFit.fitWidth : BoxFit.cover,
                   alignment: Alignment.topCenter,
-                  child: const HeaderBackground(),
+                  child: HeaderBackground(background: config.background),
                 ),
               ),
               // ── SearchField — positioned barTop px from the top ─────────
@@ -141,7 +150,10 @@ class StickySearchCategoryBar extends StatelessWidget {
                 left: searchInset,
                 right: searchInset,
                 height: searchHeight,
-                child: SearchField(height: searchHeight),
+                child: SearchField(
+                  height: searchHeight,
+                  placeholder: config.searchPlaceholder,
+                ),
               ),
               // ── ShoppingCategories — positioned below SearchField ──
               Positioned(
@@ -152,10 +164,12 @@ class StickySearchCategoryBar extends StatelessWidget {
                 child: ShoppingCategories(
                   height: catsHeight,
                   scale: scale,
-                  categories: kShoppingCategories.map((cat) {
+                  categories: config.categories.map((cat) {
                     return ShoppingCategory(
                       label: cat.label,
-                      iconAsset: cat.iconAsset,
+                      iconAsset: cat.icon.asset ?? '',
+                      icon: cat.icon,
+                      categoryKey: cat.key,
                       isSelected:
                           isCategoryMatching(cat.label, selectedCategory),
                     );

@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 
+import '../sdui/media_ref.dart';
 import 'delivery_address_section.dart';
 import 'profile_icon.dart';
 
@@ -22,12 +23,16 @@ class DeliverySummary extends StatelessWidget {
     this.deliveryTime = '8 minutes',
     this.address = 'HOME - B/h nature park, 130 manas ⌄',
     this.onProfileTap,
+    this.profileIcon,
   });
 
   final String brand;
   final String deliveryTime;
   final String address;
   final VoidCallback? onProfileTap;
+
+  /// Server-driven profile icon (Step 3); null renders the bundled export.
+  final MediaRef? profileIcon;
 
   static const double referenceHeight = 70.0;
   static const double horizontalPadding = 13.0;
@@ -50,7 +55,7 @@ class DeliverySummary extends StatelessWidget {
               ),
             ),
             const SizedBox(width: 12.0),
-            ProfileIcon(onTap: onProfileTap),
+            ProfileIcon(onTap: onProfileTap, media: profileIcon),
           ],
         ),
       ),

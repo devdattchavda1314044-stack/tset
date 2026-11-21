@@ -1,0 +1,222 @@
+import 'package:flutter/material.dart';
+
+import 'media_ref.dart';
+
+/// The Shop home screen's server-driven content
+/// (UDUR Backend Docs/11-home-sdui-build.md §5).
+///
+/// Parsing rule throughout: **every `fromJson` takes the defaults and falls
+/// back field by field.** A missing key, a wrong type or a bad value costs
+/// that one field, never the section and never the screen. This is the app
+/// half of fail-soft rules 1, 2 and 5 in 10-sdui.md §6.3.
+@immutable
+class HomeConfig {
+  const HomeConfig({required this.header});
+
+  final HeaderConfig header;
+
+  /// Builds from a `/surfaces/shops.home` payload.
+  ///
+  /// A section type the app does not know is skipped silently (rule 1), and a
+  /// section the payload omits keeps its default — which is what lets the
+  /// server send only what it means to change.
+  factory HomeConfig.fromPayload(
+    Map<String, dynamic> payload, {
+    required HomeConfig fallback,
+  }) {
+    HeaderConfig header = fallback.header;
+
+    final Object? sections = payload['sections'];
+    if (sections is List) {
+      for (final Object? section in sections) {
+        if (section is! Map) continue;
+        if (section['type'] != 'home_header') continue;
+
+        final Object? config = section['config'];
+        header = HeaderConfig.fromJson(
+          config is Map ? Map<String, dynamic>.from(config) : const <String, dynamic>{},
+          items: section['items'] is List ? section['items'] as List<Object?> : const <Object?>[],
+          fallback: fallback.header,
+        );
+      }
+    }
+
+    return HomeConfig(header: header);
+  }
+}
+
+/// The header section: `lib/Shop/header/header_section.dart`.
+@immutable
+class HeaderConfig {
+  const HeaderConfig({
+    required this.background,
+    required this.brand,
+    required this.deliveryTime,
+    required this.address,
+    required this.profileIcon,
+    required this.searchPlaceholder,
+    required this.categories,
+  });
+
+  final BackgroundSpec background;
+  final String brand;
+  final String deliveryTime;
+  final String address;
+  final MediaRef profileIcon;
+  final String searchPlaceholder;
+  final List<HeaderCategory> categories;
+
+  factory HeaderConfig.fromJson(
+    Map<String, dynamic> config, {
+    required List<Object?> items,
+    required HeaderConfig fallback,
+  }) {
+    final List<HeaderCategory> parsed = <HeaderCategory>[];
+    for (final Object? item in items) {
+      if (item is! Map) continue;
+      final HeaderCategory? category = HeaderCategory.fromJson(
+        Map<String, dynamic>.from(item),
+        fallback: fallback.categories,
+      );
+      if (category != null) parsed.add(category);
+    }
+
+    return HeaderConfig(
+      background: BackgroundSpec.fromJson(
+        config['background'],
+        fallback: fallback.background,
+      ),
+      brand: _string(config['brand'], fallback.brand),
+      deliveryTime: _string(config['delivery_time'], fallback.deliveryTime),
+      address: _string(config['address'], fallback.address),
+      profileIcon: MediaRef.fromJson(
+        config['profile_icon'],
+        fallback: fallback.profileIcon,
+      ),
+      searchPlaceholder:
+          _string(config['search_placeholder'], fallback.searchPlaceholder),
+      // An empty list is far more likely a payload mistake than an intent to
+      // ship a header with no navigation, so the bundled set is kept.
+      categories: parsed.isEmpty ? fallback.categories : parsed,
+    );
+  }
+}
+
+/// One entry in the header's category row.
+@immutable
+class HeaderCategory {
+  const HeaderCategory({
+    required this.key,
+    required this.label,
+    required this.icon,
+  });
+
+  /// Stable identity. Selection matches on this, never on [label] — see
+  /// 11-home-sdui-build.md §4.1, where renaming a category must not change
+  /// which content a tap shows.
+  final String key;
+  final String label;
+  final MediaRef icon;
+
+  /// Returns null for a row with no usable label, so a malformed entry
+  /// disappears instead of rendering as a blank tab.
+  static HeaderCategory? fromJson(
+    Map<String, dynamic> json, {
+    required List<HeaderCategory> fallback,
+  }) {
+    final String label = _string(json['label'], '');
+    if (label.isEmpty) return null;
+
+    final String key = _string(json['key'], label.toLowerCase());
+
+    // If the server sends no icon for a key the app already ships, reuse the
+    // bundled one rather than rendering an empty square.
+    MediaRef bundled = const MediaRef();
+    for (final HeaderCategory candidate in fallback) {
+      if (candidate.key == key) {
+        bundled = candidate.icon;
+        break;
+      }
+    }
+
+    return HeaderCategory(
+      key: key,
+      label: label,
+      icon: MediaRef.fromJson(json['icon'], fallback: bundled),
+    );
+  }
+}
+
+/// A section background: an image or GIF, or a gradient.
+@immutable
+class BackgroundSpec {
+  const BackgroundSpec({this.media, this.gradient});
+
+  final MediaRef? media;
+  final Gradient? gradient;
+
+  bool get isGradient => gradient != null;
+
+  static BackgroundSpec fromJson(
+    Object? value, {
+    required BackgroundSpec fallback,
+  }) {
+    if (value is! Map) return fallback;
+
+    final String kind = _string(value['kind'], 'image');
+
+    if (kind == 'gradient') {
+      final Gradient? gradient = _gradient(value['stops']);
+      return gradient == null ? fallback : BackgroundSpec(gradient: gradient);
+    }
+
+    return BackgroundSpec(
+      media: MediaRef.fromJson(
+        value,
+        fallback: fallback.media ?? const MediaRef(),
+      ),
+    );
+  }
+
+  /// `[{"color": "#RRGGBB", "at": 0.0}, …]`. Needs at least two usable stops;
+  /// anything less is not a gradient, and falling back beats guessing.
+  static Gradient? _gradient(Object? raw) {
+    if (raw is! List || raw.length < 2) return null;
+
+    final List<Color> colors = <Color>[];
+    final List<double> stops = <double>[];
+
+    for (final Object? entry in raw) {
+      if (entry is! Map) continue;
+      final Color? color = _color(entry['color']);
+      if (color == null) continue;
+      final Object? at = entry['at'];
+      colors.add(color);
+      stops.add(at is num ? at.toDouble().clamp(0.0, 1.0) : stops.length.toDouble());
+    }
+
+    if (colors.length < 2) return null;
+
+    return LinearGradient(
+      begin: Alignment.topCenter,
+      end: Alignment.bottomCenter,
+      colors: colors,
+      stops: stops,
+    );
+  }
+
+  static Color? _color(Object? value) {
+    if (value is! String) return null;
+    final String hex = value.replaceFirst('#', '').trim();
+    if (hex.length != 6 && hex.length != 8) return null;
+    final int? parsed =
+        int.tryParse(hex.length == 6 ? 'FF$hex' : hex, radix: 16);
+    return parsed == null ? null : Color(parsed);
+  }
+}
+
+String _string(Object? value, String fallback) {
+  if (value is! String) return fallback;
+  final String trimmed = value.trim();
+  return trimmed.isEmpty ? fallback : trimmed;
+}

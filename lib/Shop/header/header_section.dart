@@ -1,5 +1,7 @@
 import 'package:flutter/material.dart';
 
+import '../sdui/home_config.dart';
+import '../sdui/home_config_defaults.dart';
 import 'delivery_summary.dart';
 import 'header_bg.dart';
 import 'search_field.dart';
@@ -20,11 +22,12 @@ import 'shopping_category.dart';
 class HeaderSection extends StatelessWidget {
   const HeaderSection({
     super.key,
-    this.brand = 'Blinkit in',
-    this.deliveryTime = '8 minutes',
-    this.address = 'HOME - B/h nature park, 130 manas ⌄',
+    this.config = HomeConfigDefaults.header,
+    this.brand,
+    this.deliveryTime,
+    this.address,
     this.onProfileTap,
-    this.searchPlaceholder = 'Search "healthy snacks"',
+    this.searchPlaceholder,
     this.onSearchTap,
     this.onMicTap,
     this.hideSearchAndCategories = false,
@@ -33,11 +36,19 @@ class HeaderSection extends StatelessWidget {
     this.onCategoryTap,
   });
 
-  final String brand;
-  final String deliveryTime;
-  final String address;
+  /// Server-driven content (Step 3 of 11-home-sdui-build.md).
+  ///
+  /// Defaults to the app's own constants, so `const HeaderSection()` renders
+  /// exactly what it always did with no server and no network (H4).
+  final HeaderConfig config;
+
+  /// Explicit overrides. Kept nullable so existing callers and tests that
+  /// pass a literal still win over [config]; null means "use the config".
+  final String? brand;
+  final String? deliveryTime;
+  final String? address;
   final VoidCallback? onProfileTap;
-  final String searchPlaceholder;
+  final String? searchPlaceholder;
   final VoidCallback? onSearchTap;
   final VoidCallback? onMicTap;
   final String selectedCategory;
@@ -148,7 +159,7 @@ class HeaderSection extends StatelessWidget {
                 child: FittedBox(
                   fit: bgFit,
                   alignment: Alignment.topCenter,
-                  child: const HeaderBackground(),
+                  child: HeaderBackground(background: config.background),
                 ),
               ),
               Positioned(
@@ -157,10 +168,11 @@ class HeaderSection extends StatelessWidget {
                 right: 0,
                 height: summaryHeight,
                 child: DeliverySummary(
-                  brand: brand,
-                  deliveryTime: deliveryTime,
-                  address: address,
+                  brand: brand ?? config.brand,
+                  deliveryTime: deliveryTime ?? config.deliveryTime,
+                  address: address ?? config.address,
                   onProfileTap: onProfileTap,
+                  profileIcon: config.profileIcon,
                 ),
               ),
               Positioned(
@@ -171,7 +183,7 @@ class HeaderSection extends StatelessWidget {
                 child: Offstage(
                   offstage: hideSearchAndCategories,
                   child: SearchField(
-                    placeholder: searchPlaceholder,
+                    placeholder: searchPlaceholder ?? config.searchPlaceholder,
                     onTap: onSearchTap,
                     onMicTap: onMicTap,
                     height: searchHeight,
@@ -188,10 +200,15 @@ class HeaderSection extends StatelessWidget {
                   child: ShoppingCategories(
                     height: catsHeight,
                     scale: catsScale,
-                    categories: kShoppingCategories.map((cat) {
+                    categories: config.categories.map((cat) {
                       return ShoppingCategory(
                         label: cat.label,
-                        iconAsset: cat.iconAsset,
+                        // The bundled path still travels alongside the ref so
+                        // a remote icon that fails has something to fall back
+                        // to; `icon` is what actually gets drawn.
+                        iconAsset: cat.icon.asset ?? '',
+                        icon: cat.icon,
+                        categoryKey: cat.key,
                         isSelected: isCategoryMatching(
                           cat.label,
                           selectedCategory,
