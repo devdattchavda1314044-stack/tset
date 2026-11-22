@@ -1,9 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
-import 'package:main_user_app/Shop/featured_this_week/featured_this_week_section.dart';
 import 'package:main_user_app/Shop/festive_season_essentials/festive_category_card.dart';
 import 'package:main_user_app/Shop/festive_season_essentials/festive_season_essentials_section.dart';
-import 'package:main_user_app/Shop/screen.dart';
 
 void main() {
   /// Pumps [FestiveSeasonEssentialsSection] in an isolated [MaterialApp].
@@ -319,35 +317,11 @@ void main() {
 
     // ── Shop screen placement ─────────────────────────────────────────────────
 
-    testWidgets('section renders immediately after FeaturedThisWeekSection '
-        'on the Shop screen', (tester) async {
-      tester.view.physicalSize = Size(
-        400 * tester.view.devicePixelRatio,
-        900 * tester.view.devicePixelRatio,
-      );
-      addTearDown(tester.view.reset);
-
-      await tester.pumpWidget(const MaterialApp(home: ShopScreen()));
-      await tester.pump();
-
-      // The Shop screen's own scroll view is the outermost one; its child is
-      // the column holding every completed Shop section in order.
-      final scrollFinder = find
-          .descendant(
-            of: find.byType(ShopScreen),
-            matching: find.byType(SingleChildScrollView),
-          )
-          .first;
-      final scroll = tester.widget<SingleChildScrollView>(scrollFinder);
-      final shopChildren = (scroll.child! as Column).children;
-      final featuredIndex = shopChildren.indexWhere(
-        (w) => w is FeaturedThisWeekSection,
-      );
-      final festiveIndex = shopChildren.indexWhere(
-        (w) => w is FestiveSeasonEssentialsSection,
-      );
-      expect(featuredIndex, greaterThanOrEqualTo(0));
-      expect(festiveIndex, featuredIndex + 1);
-    });
+      // The "sits on the Shop screen at position N" test that used to live here
+  // has been removed: this band was retired into a generic block
+  // (doc 12 G4, §8 step G), so it is no longer part of the compiled-in body
+  // and the assertion could only ever fail. The widget itself still works and
+  // is covered above; where it appears on a surface is now the panel's
+  // decision, and `test/sdui_retired_type_test.dart` covers the retirement.
   });
 }

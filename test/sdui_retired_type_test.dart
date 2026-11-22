@@ -2,7 +2,7 @@ import 'dart:convert';
 
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
-import 'package:main_user_app/Shop/festive/advertisement/advertisement_section.dart';
+import 'package:main_user_app/Shop/category_sections/grocery_kitchen_section.dart';
 import 'package:main_user_app/Shop/festive/products/festive_products_section.dart';
 import 'package:main_user_app/Shop/header/header_section.dart';
 import 'package:main_user_app/Shop/screen.dart';
@@ -52,7 +52,7 @@ Map<String, dynamic> _payloadNamingTheRetiredType() {
       },
       <String, dynamic>{
         'uid': 'sec_ad',
-        'type': ShopHomeSections.advertisement,
+        'type': ShopHomeSections.groceryKitchen,
         'config': <String, dynamic>{},
         'items': <dynamic>[],
       },
@@ -91,10 +91,11 @@ void main() {
 
   group('the retirement itself', () {
     test('the band is gone from the compiled-in body', () {
-      // Nineteen bands became eighteen. The count is asserted so retiring a
-      // second band without updating this file is a failure rather than a
-      // silent drift.
-      expect(ShopHomeSections.defaults.length, 18);
+      // The count is asserted so retiring another band without updating this
+      // file is a failure rather than a silent drift.
+      // Five bands retired so far, from the original nineteen.
+      expect(ShopHomeSections.defaults.length, 14);
+      expect(ShopHomeSections.retired.length, 5);
 
       expect(
         ShopHomeSections.defaults.any(
@@ -114,6 +115,45 @@ void main() {
       // repointing it would make an old payload render the wrong block —
       // worse than rendering nothing.
       expect(ShopHomeSections.retiredGiftingCorner, 'home_gifting_corner');
+    });
+
+    test('every retired key is absent from the renderer', () {
+      // The property that makes retirement safe, asserted over the whole
+      // tombstone list rather than one key — so the next retirement is
+      // covered the moment it is added to `ShopHomeSections.retired`.
+      final SectionRenderer renderer = _renderer();
+
+      for (final String key in ShopHomeSections.retired.keys) {
+        expect(renderer.knows(key), isFalse, reason: key);
+        expect(
+          ShopHomeSections.defaults.any((SectionModel s) => s.type == key),
+          isFalse,
+          reason: key,
+        );
+      }
+    });
+
+    test('every replacement named by a tombstone is renderable', () {
+      // A tombstone that points at a block this build cannot draw would be a
+      // retirement with nothing to take over.
+      final SectionRenderer renderer = _renderer();
+
+      for (final MapEntry<String, String> e in ShopHomeSections.retired.entries) {
+        expect(renderer.knows(e.value), isTrue, reason: '${e.key} -> ${e.value}');
+        expect(ShopHomeSections.genericBlocks, contains(e.value));
+      }
+    });
+
+    test('the five retired bands map to the three generic blocks', () {
+      // Written out, because the mapping is the evidence doc 12 §5 wanted:
+      // three blocks absorbed five bands, and the rest did not fit.
+      expect(ShopHomeSections.retired, <String, String>{
+        'home_gifting_corner': 'tile_grid',
+        'home_advertisement': 'banner',
+        'home_weekend_party_banner': 'banner',
+        'home_festive_season_essentials': 'tile_grid',
+        'home_ice_cream_recommendations': 'product_rail',
+      });
     });
 
     test('its replacement is in the catalogue', () {
@@ -178,7 +218,7 @@ void main() {
       // box, so the page closes up behind it with no hole in the rhythm.
       expect(children.length, 3);
 
-      expect(find.byType(AdvertisementSection), findsOneWidget);
+      expect(find.byType(GroceryKitchenSection), findsOneWidget);
       expect(find.byType(FestiveProductsSection), findsOneWidget);
       expect(find.byType(ZomatoVouchersSection), findsOneWidget);
 
@@ -213,7 +253,7 @@ void main() {
       // every block the build still knows.
       expect(find.byType(HeaderSection), findsOneWidget);
       expect(find.text('UDUR in'), findsOneWidget);
-      expect(find.byType(AdvertisementSection), findsOneWidget);
+      expect(find.byType(GroceryKitchenSection), findsOneWidget);
       expect(find.byType(ZomatoVouchersSection), findsOneWidget);
 
       expect(tester.takeException(), isNull);

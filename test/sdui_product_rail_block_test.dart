@@ -353,12 +353,25 @@ void main() {
       );
     });
 
-    test('the bands it will replace are still registered (G4)', () {
+    test('one of its three bands is retired; two do not fit', () {
       final SectionRenderer renderer = _renderer();
 
+      // Ice-cream recommendations was a plain run of product cards.
+      expect(renderer.knows(ShopHomeSections.retiredIceCreamRecommendations), isFalse);
+
+      // The party carousel stays: its contents are chosen by the tab strip
+      // above it, and a rail has no concept of being driven from outside.
+      // It is blocked on `tab_strip`, not on anything a rail is missing.
       expect(renderer.knows(ShopHomeSections.partyCarousel), isTrue);
-      expect(renderer.knows(ShopHomeSections.iceCreamRecommendations), isTrue);
+
+      // "Browse frequent purchases" stays because it is not a rail at all —
+      // one bordered box with an assortment image and "See all products".
+      // doc 12 §5 calls that a `cta_strip`.
       expect(renderer.knows(ShopHomeSections.browseFrequentPurchases), isTrue);
+
+      // The duplicate ice-cream band is a separate widget and still live —
+      // the obvious next retirement, needing no new block.
+      expect(renderer.knows(ShopHomeSections.iceCreamRecommendationsEncore), isTrue);
     });
   });
 }

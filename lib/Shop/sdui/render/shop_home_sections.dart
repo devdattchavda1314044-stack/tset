@@ -7,18 +7,14 @@ import '../../category_sections/beauty_personal_care_section.dart';
 import '../../category_sections/grocery_kitchen_section.dart';
 import '../../category_sections/snacks_drinks_section.dart';
 import '../../featured_this_week/featured_this_week_section.dart';
-import '../../festive/advertisement/advertisement_section.dart';
 import '../../festive/products/festive_products_section.dart';
-import '../../festive_season_essentials/festive_season_essentials_section.dart';
 import '../../frequently_bought/browse_frequent_purchases.dart';
 import '../../recommendation_duplicates/duplicate_ice_cream_recommendation_section.dart';
-import '../../recommendations/ice_cream_recommendation_section.dart';
 import '../../vouchers/zomato_vouchers_section.dart';
 import '../../weekend_party_deals/browse_party_products_section.dart';
 import '../../weekend_party_deals/party_collections_section.dart';
 import '../../weekend_party_deals/party_product_carousel.dart';
 import '../../weekend_party_deals/party_product_groups.dart';
-import '../../weekend_party_deals/weekend_party_deals_section.dart';
 import 'blocks/banner_block.dart';
 import 'blocks/product_rail_block.dart';
 import 'blocks/tile_grid_block.dart';
@@ -51,7 +47,11 @@ import 'section_renderer.dart';
 class ShopHomeSections {
   const ShopHomeSections._();
 
-  static const String advertisement = 'home_advertisement';
+  /// **Retired.** Replaced by `banner` (doc 12 G4, §8 step G).
+  ///
+  /// The cleanest fit in the catalogue: the band was a single bundled image
+  /// with no layout of its own, which is exactly what a banner is.
+  static const String retiredAdvertisement = 'home_advertisement';
   static const String festiveProducts = 'home_festive_products';
   /// **Retired.** `home_gifting_corner` was the first bespoke band replaced by
   /// a generic block (doc 12 G4, step G): a `tile_grid` of three tiles now
@@ -68,20 +68,34 @@ class ShopHomeSections {
   /// taken and why, rather than reintroducing it.
   static const String retiredGiftingCorner = 'home_gifting_corner';
   static const String zomatoVouchers = 'home_zomato_vouchers';
-  static const String weekendPartyBanner = 'home_weekend_party_banner';
+  /// **Retired.** Replaced by `banner` (doc 12 G4, §8 step G).
+  ///
+  /// A short artwork band. The original composited four PNGs — two ornamental
+  /// borders and two illustrations — at `scale = width / 400`; the replacement
+  /// takes one piece of artwork, so the panel needs a flattened asset to match
+  /// it exactly. Structurally it was always one band of art across the width.
+  static const String retiredWeekendPartyBanner = 'home_weekend_party_banner';
   static const String partyCollections = 'home_party_collections';
   static const String partyCarousel = 'home_party_carousel';
   static const String browsePartyProducts = 'home_browse_party_products';
   static const String browseFrequentPurchases =
       'home_browse_frequent_purchases';
   static const String featuredThisWeek = 'home_featured_this_week';
-  static const String festiveSeasonEssentials =
-      'home_festive_season_essentials';
+  /// **Retired.** Replaced by `tile_grid` (doc 12 G4, §8 step G).
+  ///
+  /// Four uniform tiles across — a `tile_grid` with `columns: 4` and nothing
+  /// else to say about it.
+  static const String retiredFestiveSeasonEssentials = 'home_festive_season_essentials';
   static const String groceryKitchen = 'home_grocery_kitchen';
   static const String snacksDrinks = 'home_snacks_drinks';
   static const String beautyPersonalCare = 'home_beauty_personal_care';
-  static const String iceCreamRecommendations =
-      'home_ice_cream_recommendations';
+  /// **Retired.** Replaced by `product_rail` (doc 12 G4, §8 step G).
+  ///
+  /// A horizontal run of product cards with unit and price — a `product_rail`
+  /// exactly. Note `home_ice_cream_recommendations_encore` is a *different*
+  /// widget (`DuplicateIceCreamRecommendationSection`) and is still live; it is
+  /// the obvious next retirement and needs no new block.
+  static const String retiredIceCreamRecommendations = 'home_ice_cream_recommendations';
   static const String groceryKitchenEncore = 'home_grocery_kitchen_encore';
   static const String snacksDrinksEncore = 'home_snacks_drinks_encore';
   static const String beautyPersonalCareEncore =
@@ -105,6 +119,25 @@ class ShopHomeSections {
   /// ice-cream recommendations and the frequently-bought band.
   static const String productRail = 'product_rail';
 
+  /// Every band that was real and is not any more, and what replaced it.
+  ///
+  /// The mirror of `SectionTypeRegistry::RETIRED` on the server, and the
+  /// reason the tombstone constants above are kept rather than deleted.
+  ///
+  /// Two rules follow from it. A retired key must never be **reused** for
+  /// something else: `surface_versions` rows are immutable and a phone's disk
+  /// cache can replay one months later, so repointing a key would make an old
+  /// payload render the wrong block — worse than rendering nothing. And a
+  /// retired key must stay **absent from the renderer**, which is what makes
+  /// fail-soft rule 1 skip it. `test/sdui_retired_type_test.dart` pins both.
+  static const Map<String, String> retired = <String, String>{
+    retiredGiftingCorner: tileGrid,
+    retiredAdvertisement: banner,
+    retiredWeekendPartyBanner: banner,
+    retiredFestiveSeasonEssentials: tileGrid,
+    retiredIceCreamRecommendations: productRail,
+  };
+
   /// Every generic block this build can draw.
   ///
   /// Not in [defaults] — a generic block has no compiled-in instance, because
@@ -124,13 +157,8 @@ class ShopHomeSections {
   /// keep the two occurrences separately addressable so the panel can move or
   /// hide one without touching the other.
   static const List<SectionModel> defaults = <SectionModel>[
-    SectionModel(uid: 'default_advertisement', type: advertisement),
     SectionModel(uid: 'default_festive_products', type: festiveProducts),
     SectionModel(uid: 'default_zomato_vouchers', type: zomatoVouchers),
-    SectionModel(
-      uid: 'default_weekend_party_banner',
-      type: weekendPartyBanner,
-    ),
     SectionModel(uid: 'default_party_collections', type: partyCollections),
     SectionModel(uid: 'default_party_carousel', type: partyCarousel),
     SectionModel(
@@ -142,19 +170,11 @@ class ShopHomeSections {
       type: browseFrequentPurchases,
     ),
     SectionModel(uid: 'default_featured_this_week', type: featuredThisWeek),
-    SectionModel(
-      uid: 'default_festive_season_essentials',
-      type: festiveSeasonEssentials,
-    ),
     SectionModel(uid: 'default_grocery_kitchen', type: groceryKitchen),
     SectionModel(uid: 'default_snacks_drinks', type: snacksDrinks),
     SectionModel(
       uid: 'default_beauty_personal_care',
       type: beautyPersonalCare,
-    ),
-    SectionModel(
-      uid: 'default_ice_cream_recommendations',
-      type: iceCreamRecommendations,
     ),
     SectionModel(
       uid: 'default_grocery_kitchen_encore',
@@ -207,10 +227,8 @@ class ShopHomeSections {
             section: section,
             onAction: onBlockAction,
           ),
-      advertisement: (_, _) => const AdvertisementSection(),
       festiveProducts: (_, _) => const FestiveProductsSection(),
       zomatoVouchers: (_, _) => const ZomatoVouchersSection(),
-      weekendPartyBanner: (_, _) => const WeekendPartyDealsBanner(),
       partyCollections: (_, _) => PartyCollectionsSection(
             initialIndex: partyTabIndex,
             onTabSelected: onPartyTabSelected,
@@ -226,11 +244,9 @@ class ShopHomeSections {
             onTap: onBrowseProducts,
           ),
       featuredThisWeek: (_, _) => const FeaturedThisWeekSection(),
-      festiveSeasonEssentials: (_, _) => const FestiveSeasonEssentialsSection(),
       groceryKitchen: (_, _) => const GroceryKitchenSection(),
       snacksDrinks: (_, _) => const SnacksDrinksSection(),
       beautyPersonalCare: (_, _) => const BeautyPersonalCareSection(),
-      iceCreamRecommendations: (_, _) => const IceCreamRecommendationSection(),
       groceryKitchenEncore: (_, _) => const DuplicateGroceryKitchenSection(),
       snacksDrinksEncore: (_, _) => const DuplicateSnacksDrinksSection(),
       beautyPersonalCareEncore: (_, _) =>

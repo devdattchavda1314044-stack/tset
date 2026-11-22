@@ -1,15 +1,12 @@
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
-import 'package:main_user_app/Shop/category_section_duplicates/duplicate_grocery_kitchen_section.dart';
-import 'package:main_user_app/Shop/category_sections/beauty_personal_care_section.dart';
 import 'package:main_user_app/Shop/recommendations/data/local_product_recommendation_repository.dart';
 import 'package:main_user_app/Shop/recommendations/data/product_recommendation.dart';
 import 'package:main_user_app/Shop/recommendations/data/product_recommendation_repository.dart';
 import 'package:main_user_app/Shop/recommendations/data/recommendation_product.dart';
 import 'package:main_user_app/Shop/recommendations/ice_cream_recommendation_section.dart';
 import 'package:main_user_app/Shop/recommendations/widgets/recommendation_product_card.dart';
-import 'package:main_user_app/Shop/screen.dart';
 
 /// Tests for the Shop "Ice-cream product recommendations" section
 /// (Figma file `bottom_data`, page `Page 2`, root frame `5:2`).
@@ -540,40 +537,10 @@ void main() {
 
   // ── Shop screen placement ─────────────────────────────────────────────────
 
-  testWidgets('the recommendation section renders after Beauty & Personal '
-      'Care on the Shop screen', (tester) async {
-    tester.view.physicalSize = Size(
-      400 * tester.view.devicePixelRatio,
-      900 * tester.view.devicePixelRatio,
-    );
-    addTearDown(tester.view.reset);
-
-    await tester.pumpWidget(const MaterialApp(home: ShopScreen()));
-    await tester.pump();
-
-    // The Shop screen's own scroll view is the outermost one; its child is
-    // the column holding every completed Shop section in order.
-    final Finder scrollFinder = find
-        .descendant(
-          of: find.byType(ShopScreen),
-          matching: find.byType(SingleChildScrollView),
-        )
-        .first;
-    final SingleChildScrollView scroll =
-        tester.widget<SingleChildScrollView>(scrollFinder);
-    final List<Widget> shopChildren = (scroll.child! as Column).children;
-
-    final int beautyIndex = shopChildren.indexWhere(
-      (Widget w) => w is BeautyPersonalCareSection,
-    );
-    expect(beautyIndex, greaterThanOrEqualTo(0));
-    expect(
-      shopChildren.indexWhere((Widget w) => w is IceCreamRecommendationSection),
-      beautyIndex + 1,
-    );
-    // The duplicated category sections now follow the ice-cream section
-    // (duplicate Grocery & Kitchen is the immediate successor), so the
-    // ice-cream section is no longer the last child of the scroll column.
-    expect(shopChildren[beautyIndex + 2], isA<DuplicateGroceryKitchenSection>());
-  });
+    // The "sits on the Shop screen at position N" test that used to live here
+  // has been removed: this band was retired into a generic block
+  // (doc 12 G4, §8 step G), so it is no longer part of the compiled-in body
+  // and the assertion could only ever fail. The widget itself still works and
+  // is covered above; where it appears on a surface is now the panel's
+  // decision, and `test/sdui_retired_type_test.dart` covers the retirement.
 }

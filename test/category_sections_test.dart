@@ -10,7 +10,6 @@ import 'package:main_user_app/Shop/category_sections/grocery_kitchen_section.dar
 import 'package:main_user_app/Shop/category_sections/snacks_drinks_section.dart';
 import 'package:main_user_app/Shop/category_sections/widgets/category_card.dart';
 import 'package:main_user_app/Shop/featured_this_week/featured_this_week_section.dart';
-import 'package:main_user_app/Shop/festive_season_essentials/festive_season_essentials_section.dart';
 import 'package:main_user_app/Shop/screen.dart';
 
 /// Tests for the three dynamic Shop "category sections" (Grocery & Kitchen,
@@ -368,16 +367,17 @@ void main() {
     final SingleChildScrollView scroll = tester.widget<SingleChildScrollView>(scrollFinder);
     final List<Widget> shopChildren = (scroll.child! as Column).children;
 
-    final int festiveIndex = shopChildren.indexWhere(
-      (Widget w) => w is FestiveSeasonEssentialsSection,
+    // The anchor used to be FestiveSeasonEssentialsSection, which has been
+    // retired into a `tile_grid` (doc 12 G4, §8 step G). FeaturedThisWeek now
+    // immediately precedes the category run, so it is the anchor. What this
+    // test is about — the three sections in Figma order, consecutively — is
+    // unchanged.
+    final int anchor = shopChildren.indexWhere(
+      (Widget w) => w is FeaturedThisWeekSection,
     );
-    expect(festiveIndex, greaterThanOrEqualTo(0));
-    expect(shopChildren.indexWhere((Widget w) => w is GroceryKitchenSection), festiveIndex + 1);
-    expect(shopChildren.indexWhere((Widget w) => w is SnacksDrinksSection), festiveIndex + 2);
-    expect(shopChildren.indexWhere((Widget w) => w is BeautyPersonalCareSection), festiveIndex + 3);
-    expect(
-      shopChildren.indexWhere((Widget w) => w is FeaturedThisWeekSection),
-      lessThan(festiveIndex),
-    );
+    expect(anchor, greaterThanOrEqualTo(0));
+    expect(shopChildren.indexWhere((Widget w) => w is GroceryKitchenSection), anchor + 1);
+    expect(shopChildren.indexWhere((Widget w) => w is SnacksDrinksSection), anchor + 2);
+    expect(shopChildren.indexWhere((Widget w) => w is BeautyPersonalCareSection), anchor + 3);
   });
 }

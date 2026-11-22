@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:main_user_app/Shop/category_sections/beauty_personal_care_section.dart';
 import 'package:main_user_app/Shop/category_section_duplicates/duplicate_beauty_personal_care_section.dart';
 import 'package:main_user_app/Shop/category_section_duplicates/duplicate_grocery_kitchen_section.dart';
 import 'package:main_user_app/Shop/category_section_duplicates/duplicate_snacks_drinks_section.dart';
@@ -362,8 +363,12 @@ void main() {
 
     // Full second-occurrence block in order: duplicate categories, then the
     // duplicate ice-cream section.
+    // The anchor used to be IceCreamRecommendationSection, retired into a
+    // `product_rail` (doc 12 G4, §8 step G). BeautyPersonalCare now closes the
+    // first category run, so the duplicates follow it. The ordering this test
+    // is about is unchanged.
     final int iceCreamIndex = shopChildren.indexWhere(
-      (Widget w) => w is IceCreamRecommendationSection,
+      (Widget w) => w is BeautyPersonalCareSection,
     );
     expect(iceCreamIndex, greaterThanOrEqualTo(0));
     expect(

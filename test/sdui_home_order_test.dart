@@ -2,7 +2,7 @@ import 'dart:convert';
 
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
-import 'package:main_user_app/Shop/festive/advertisement/advertisement_section.dart';
+import 'package:main_user_app/Shop/category_sections/grocery_kitchen_section.dart';
 import 'package:main_user_app/Shop/featured_this_week/featured_this_week_section.dart';
 import 'package:main_user_app/Shop/header/header_section.dart';
 import 'package:main_user_app/Shop/recommendation_duplicates/duplicate_ice_cream_recommendation_section.dart';
@@ -66,8 +66,8 @@ void main() {
       final HomeConfig config = HomeConfig.fromPayload(
         _payload(body: <String>[
           ShopHomeSections.featuredThisWeek,
-          ShopHomeSections.advertisement,
-          ShopHomeSections.festiveSeasonEssentials,
+          ShopHomeSections.groceryKitchen,
+          ShopHomeSections.snacksDrinks,
         ]),
         fallback: HomeConfigDefaults.config,
       );
@@ -76,15 +76,15 @@ void main() {
         config.sections.map((SectionModel s) => s.type).toList(),
         <String>[
           ShopHomeSections.featuredThisWeek,
-          ShopHomeSections.advertisement,
-          ShopHomeSections.festiveSeasonEssentials,
+          ShopHomeSections.groceryKitchen,
+          ShopHomeSections.snacksDrinks,
         ],
       );
     });
 
     test('a composed payload owns membership, so omission hides', () {
       final HomeConfig config = HomeConfig.fromPayload(
-        _payload(body: <String>[ShopHomeSections.advertisement]),
+        _payload(body: <String>[ShopHomeSections.groceryKitchen]),
         fallback: HomeConfigDefaults.config,
       );
 
@@ -102,7 +102,7 @@ void main() {
       // thresholds against HeaderSection.referenceHeight, so a header the
       // panel had moved would leave the pinned bar measuring thin air.
       final HomeConfig config = HomeConfig.fromPayload(
-        _payload(body: <String>[ShopHomeSections.advertisement]),
+        _payload(body: <String>[ShopHomeSections.groceryKitchen]),
         fallback: HomeConfigDefaults.config,
       );
 
@@ -174,7 +174,7 @@ void main() {
       // concerns apart is why a newer panel cannot break an older build.
       final HomeConfig config = HomeConfig.fromPayload(
         _payload(body: <String>[
-          ShopHomeSections.advertisement,
+          ShopHomeSections.groceryKitchen,
           'home_block_from_a_newer_panel',
         ]),
         fallback: HomeConfigDefaults.config,
@@ -185,29 +185,35 @@ void main() {
   });
 
   group('the compiled-in body', () {
-    test('is the eighteen bands screen.dart still hardcodes', () {
-      // Eighteen, not nineteen: `home_gifting_corner` was retired in favour
-      // of a `tile_grid` (doc 12 G4, step G). See sdui_retired_type_test.dart.
-      expect(ShopHomeSections.defaults.length, 18);
+    test('is the fourteen bands screen.dart still hardcodes', () {
+      // Fourteen: five of the original nineteen bands have been retired into
+      // the three generic blocks (doc 12 G4, §8 step G). See
+      // sdui_retired_type_test.dart for the tombstones and why they are kept.
+      expect(ShopHomeSections.defaults.length, 14);
 
-      // The first, a repeat in the middle, and the last: the three places a
-      // reordering mistake would show up.
+      // The first and the last: the two places a reordering mistake shows up.
+      // `home_advertisement` used to be first and is now retired, which is
+      // why this moved.
       expect(
         ShopHomeSections.defaults.first.type,
-        ShopHomeSections.advertisement,
+        ShopHomeSections.festiveProducts,
       );
       expect(
         ShopHomeSections.defaults.last.type,
         ShopHomeSections.iceCreamRecommendationsEncore,
       );
+
+      // The category run and its second pass, still in order. The screen
+      // really does repeat these bands, so the `_encore` keys exist to keep
+      // the two occurrences separately addressable.
       expect(
         ShopHomeSections.defaults.map((SectionModel s) => s.type).toList(),
         containsAllInOrder(<String>[
           ShopHomeSections.groceryKitchen,
           ShopHomeSections.snacksDrinks,
           ShopHomeSections.beautyPersonalCare,
-          ShopHomeSections.iceCreamRecommendations,
           ShopHomeSections.groceryKitchenEncore,
+          ShopHomeSections.snacksDrinksEncore,
         ]),
       );
     });
@@ -257,7 +263,7 @@ void main() {
       await tester.pump();
 
       expect(find.byType(HeaderSection), findsOneWidget);
-      expect(find.byType(AdvertisementSection), findsOneWidget);
+      expect(find.byType(GroceryKitchenSection), findsOneWidget);
       expect(find.byType(ZomatoVouchersSection), findsOneWidget);
       expect(find.byType(DuplicateIceCreamRecommendationSection), findsOneWidget);
 
@@ -271,7 +277,7 @@ void main() {
       // asks for it first. This is the panel's reorder, seen from the app.
       _seedCache(_payload(body: <String>[
         ShopHomeSections.featuredThisWeek,
-        ShopHomeSections.advertisement,
+        ShopHomeSections.groceryKitchen,
       ]));
 
       tester.view.physicalSize = const Size(400, 1600);
@@ -282,11 +288,11 @@ void main() {
       await tester.pumpAndSettle();
 
       expect(find.byType(FeaturedThisWeekSection), findsOneWidget);
-      expect(find.byType(AdvertisementSection), findsOneWidget);
+      expect(find.byType(GroceryKitchenSection), findsOneWidget);
 
       expect(
         tester.getTopLeft(find.byType(FeaturedThisWeekSection)).dy,
-        lessThan(tester.getTopLeft(find.byType(AdvertisementSection)).dy),
+        lessThan(tester.getTopLeft(find.byType(GroceryKitchenSection)).dy),
       );
 
       // The header keeps its place at the top whatever the payload says.
@@ -304,8 +310,8 @@ void main() {
       // The panel's "hide", seen from the app: vouchers is enabled in the
       // app's own body and absent from this payload.
       _seedCache(_payload(body: <String>[
-        ShopHomeSections.advertisement,
-        ShopHomeSections.festiveSeasonEssentials,
+        ShopHomeSections.groceryKitchen,
+        ShopHomeSections.snacksDrinks,
       ]));
 
       tester.view.physicalSize = const Size(400, 1200);
@@ -315,7 +321,7 @@ void main() {
       await tester.pumpWidget(const MaterialApp(home: ShopScreen()));
       await tester.pumpAndSettle();
 
-      expect(find.byType(AdvertisementSection), findsOneWidget);
+      expect(find.byType(GroceryKitchenSection), findsOneWidget);
       expect(find.byType(ZomatoVouchersSection), findsNothing);
     });
 
@@ -337,7 +343,7 @@ void main() {
       expect(find.byType(HeaderSection), findsOneWidget);
       expect(find.text('UDUR in'), findsOneWidget);
 
-      expect(find.byType(AdvertisementSection), findsNothing);
+      expect(find.byType(GroceryKitchenSection), findsNothing);
       expect(find.byType(ZomatoVouchersSection), findsNothing);
       expect(find.byType(FeaturedThisWeekSection), findsNothing);
       expect(find.byType(DuplicateIceCreamRecommendationSection), findsNothing);
@@ -347,7 +353,7 @@ void main() {
         (WidgetTester tester) async {
       _seedCache(_payload(body: <String>[
         'home_block_from_a_newer_panel',
-        ShopHomeSections.advertisement,
+        ShopHomeSections.groceryKitchen,
       ]));
 
       tester.view.physicalSize = const Size(400, 900);
@@ -357,7 +363,7 @@ void main() {
       await tester.pumpWidget(const MaterialApp(home: ShopScreen()));
       await tester.pumpAndSettle();
 
-      expect(find.byType(AdvertisementSection), findsOneWidget);
+      expect(find.byType(GroceryKitchenSection), findsOneWidget);
       expect(tester.takeException(), isNull);
     });
 
@@ -374,7 +380,7 @@ void main() {
       await tester.pumpWidget(const MaterialApp(home: ShopScreen()));
       await tester.pump();
 
-      expect(find.byType(AdvertisementSection), findsOneWidget);
+      expect(find.byType(GroceryKitchenSection), findsOneWidget);
       expect(find.byType(ZomatoVouchersSection), findsOneWidget);
     });
   });

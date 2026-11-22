@@ -13,7 +13,6 @@ import 'package:main_user_app/Shop/category_sections/data/shop_category.dart';
 import 'package:main_user_app/Shop/category_sections/grocery_kitchen_section.dart';
 import 'package:main_user_app/Shop/category_sections/snacks_drinks_section.dart';
 import 'package:main_user_app/Shop/recommendation_duplicates/duplicate_ice_cream_recommendation_section.dart';
-import 'package:main_user_app/Shop/recommendations/ice_cream_recommendation_section.dart';
 import 'package:main_user_app/Shop/screen.dart';
 
 /// Tests for the duplicated Shop category sections (Grocery & Kitchen,
@@ -335,8 +334,12 @@ void main() {
         tester.widget<SingleChildScrollView>(scrollFinder);
     final List<Widget> shopChildren = (scroll.child! as Column).children;
 
+    // The anchor used to be IceCreamRecommendationSection, retired into a
+    // `product_rail` (doc 12 G4, §8 step G). BeautyPersonalCare now closes the
+    // first category run, so the duplicates follow it. The ordering this test
+    // is about is unchanged.
     final int iceCreamIndex = shopChildren.indexWhere(
-      (Widget w) => w is IceCreamRecommendationSection,
+      (Widget w) => w is BeautyPersonalCareSection,
     );
     expect(iceCreamIndex, greaterThanOrEqualTo(0));
     expect(
@@ -365,9 +368,11 @@ void main() {
       shopChildren.indexWhere((Widget w) => w is SnacksDrinksSection),
       lessThan(iceCreamIndex),
     );
+    // BeautyPersonalCare *is* the anchor now, so it closes the first run
+    // rather than preceding it.
     expect(
       shopChildren.indexWhere((Widget w) => w is BeautyPersonalCareSection),
-      lessThan(iceCreamIndex),
+      iceCreamIndex,
     );
   });
 }

@@ -408,13 +408,18 @@ void main() {
       );
     });
 
-    test('the bands it will replace are still registered (G4)', () {
-      // Festive products and festive season essentials stay until their
-      // screens are rebuilt. Only the gifting corner has been retired.
+    test('two of its three bands are retired; the third does not fit', () {
       final SectionRenderer renderer = _renderer();
 
+      // Gifting corner (3 tiles) and festive season essentials (4 tiles) are
+      // gone: both were uniform grids and nothing else.
+      expect(renderer.knows(ShopHomeSections.retiredGiftingCorner), isFalse);
+      expect(renderer.knows(ShopHomeSections.retiredFestiveSeasonEssentials), isFalse);
+
+      // Festive products stays. Its first tile spans two rows, and a span is
+      // per-item geometry, which 03-design-system.md §4.3 refuses outright.
+      // It needs a block of its own — see doc 12 §5.
       expect(renderer.knows(ShopHomeSections.festiveProducts), isTrue);
-      expect(renderer.knows(ShopHomeSections.festiveSeasonEssentials), isTrue);
     });
   });
 }

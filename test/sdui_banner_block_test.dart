@@ -391,18 +391,20 @@ void main() {
             .any((SectionModel s) => s.type == ShopHomeSections.banner),
         isFalse,
       );
-      // Eighteen, not nineteen: `home_gifting_corner` was retired in favour
-      // of a `tile_grid` (doc 12 G4, step G).
-      expect(ShopHomeSections.defaults.length, 18);
+      // Fourteen: five of the original nineteen bands have been retired into
+      // the three generic blocks (doc 12 G4, §8 step G).
+      expect(ShopHomeSections.defaults.length, 14);
     });
 
-    test('the two bespoke banners are still registered (G4)', () {
-      // They retire when their screens are rebuilt, not when the generic
-      // block arrives.
+    test('both bespoke banners are now retired', () {
+      // They were still registered when this block was built (G4 keeps a band
+      // working until its replacement is placed). Both have since been
+      // retired, so `banner` is the only thing that draws a banner.
       final SectionRenderer renderer = _renderer();
 
-      expect(renderer.knows(ShopHomeSections.advertisement), isTrue);
-      expect(renderer.knows(ShopHomeSections.weekendPartyBanner), isTrue);
+      expect(renderer.knows(ShopHomeSections.retiredAdvertisement), isFalse);
+      expect(renderer.knows(ShopHomeSections.retiredWeekendPartyBanner), isFalse);
+      expect(renderer.knows(ShopHomeSections.banner), isTrue);
     });
   });
 }

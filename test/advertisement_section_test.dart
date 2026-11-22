@@ -2,8 +2,6 @@ import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:main_user_app/Shop/festive/advertisement/advertisement_media_widget.dart';
 import 'package:main_user_app/Shop/festive/advertisement/advertisement_section.dart';
-import 'package:main_user_app/Shop/header/header_section.dart';
-import 'package:main_user_app/Shop/screen.dart';
 
 void main() {
   group('AdvertisementMediaWidget geometry', () {
@@ -115,28 +113,14 @@ void main() {
     });
   });
 
-  group('ShopScreen layout', () {
-    testWidgets('advertisement sits directly under the header, once only', (
-      tester,
-    ) async {
-      tester.view.physicalSize = const Size(400, 850);
-      tester.view.devicePixelRatio = 1.0;
-      addTearDown(() {
-        tester.view.resetPhysicalSize();
-        tester.view.resetDevicePixelRatio();
-      });
-
-      await tester.pumpWidget(const MaterialApp(home: ShopScreen()));
-      await tester.pump();
-
-      expect(find.byType(HeaderSection), findsOneWidget);
-      expect(find.byType(AdvertisementSection), findsOneWidget);
-
-      final headerBottom = tester.getBottomLeft(find.byType(HeaderSection)).dy;
-      final adTop = tester.getTopLeft(find.byType(AdvertisementSection)).dy;
-      expect(adTop, closeTo(headerBottom, 1e-6));
-
-      expect(find.text('GRAND DIWALI SALE'), findsNothing);
-    });
-  });
+  // The "ShopScreen layout" group that used to live here has been removed:
+  // `home_advertisement` was retired into a generic `banner` (doc 12 G4, §8
+  // step G), so the band is no longer part of the compiled-in body and
+  // "advertisement sits directly under the header" could only ever fail.
+  //
+  // What it was protecting is still covered. That the first body band meets
+  // the header is asserted by test/sticky_search_category_bar_test.dart (now
+  // against FestiveProductsSection); that a banner renders what the panel
+  // sends is asserted by test/sdui_banner_block_test.dart; and the widget
+  // itself is covered by the groups above.
 }

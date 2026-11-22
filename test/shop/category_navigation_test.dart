@@ -7,8 +7,10 @@ import 'package:main_user_app/Shop/header/shopping_categories.dart';
 import 'package:main_user_app/Shop/screen.dart';
 import 'package:main_user_app/Shop/sub_home_screen.dart';
 import 'package:main_user_app/Shop/top_buys/top_buys.dart';
-import 'package:main_user_app/Shop/weekend_party_deals/weekend_party_deals_section.dart';
+import 'package:main_user_app/Shop/vouchers/zomato_vouchers_section.dart';
 
+// `home_weekend_party_banner` was retired into a `banner` (doc 12 G4), so the
+// "is the Home body showing?" probe below is a band that is still compiled in.
 void main() {
   Finder indicatorFor(String label) {
     return find.descendant(
@@ -34,7 +36,7 @@ void main() {
       expect(find.byType(ShopScreen), findsOneWidget);
       expect(find.byType(SubHomeScreen), findsNothing);
       expect(find.byType(HeaderSection), findsOneWidget);
-      expect(find.byType(WeekendPartyDealsBanner), findsOneWidget);
+      expect(find.byType(ZomatoVouchersSection), findsOneWidget);
       expect(find.byType(TopBuysSection), findsNothing);
 
       expect(indicatorFor('All'), findsOneWidget);
@@ -58,7 +60,7 @@ void main() {
       expect(find.byType(SubHomeScreen), findsNothing);
       expect(find.byType(HeaderSection), findsOneWidget);
       expect(find.byType(TopBuysSection), findsOneWidget);
-      expect(find.byType(WeekendPartyDealsBanner), findsNothing);
+      expect(find.byType(ZomatoVouchersSection), findsNothing);
 
       expect(indicatorFor('Party'), findsOneWidget);
       expect(indicatorFor('All'), findsNothing);
@@ -169,13 +171,13 @@ void main() {
       await tester.tap(find.text('Party').first);
       await tester.pumpAndSettle();
       expect(find.byType(TopBuysSection), findsOneWidget);
-      expect(find.byType(WeekendPartyDealsBanner), findsNothing);
+      expect(find.byType(ZomatoVouchersSection), findsNothing);
       expect(indicatorFor('Party'), findsOneWidget);
 
       await tester.tap(find.text('All').first);
       await tester.pumpAndSettle();
 
-      expect(find.byType(WeekendPartyDealsBanner), findsOneWidget);
+      expect(find.byType(ZomatoVouchersSection), findsOneWidget);
       expect(find.byType(TopBuysSection), findsNothing);
       expect(indicatorFor('All'), findsOneWidget);
       expect(find.byType(CategorySelectionIndicator), findsOneWidget);
@@ -201,7 +203,7 @@ void main() {
       await tester.pumpAndSettle();
 
       expect(find.byType(ShopScreen), findsOneWidget);
-      expect(find.byType(WeekendPartyDealsBanner), findsOneWidget);
+      expect(find.byType(ZomatoVouchersSection), findsOneWidget);
       expect(find.byType(TopBuysSection), findsNothing);
       expect(indicatorFor('All'), findsOneWidget);
       expect(find.byType(CategorySelectionIndicator), findsOneWidget);

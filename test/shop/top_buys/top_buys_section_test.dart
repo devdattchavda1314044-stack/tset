@@ -424,8 +424,11 @@ void main() {
     await tester.pumpAndSettle();
 
     expect(find.byType(TopBuysSection), findsNothing);
-    // Home shows the title twice: the original section and its duplicate.
-    expect(find.text('Indulgent ice-cream you must try'), findsNWidgets(2));
+    // Home shows the title once now. It used to appear twice — the original
+    // band and its duplicate — but `home_ice_cream_recommendations` was
+    // retired into a `product_rail` (doc 12 G4, §8 step G), leaving only
+    // `home_ice_cream_recommendations_encore`, which is a separate widget.
+    expect(find.text('Indulgent ice-cream you must try'), findsOneWidget);
 
     await tester.tap(find.text('Party').first);
     await tester.pumpAndSettle();
@@ -439,6 +442,6 @@ void main() {
     await tester.pumpAndSettle();
 
     expect(find.byType(TopBuysSection), findsNothing);
-    expect(find.text('Indulgent ice-cream you must try'), findsNWidgets(2));
+    expect(find.text('Indulgent ice-cream you must try'), findsOneWidget);
   });
 }
