@@ -281,6 +281,143 @@ void main() {
     });
   });
 
+  group('the copy band, and why icon_row is not a second type', () {
+    // 12-sdui-generic-catalogue.md §5 names an `icon_row` — "Header
+    // categories, shop by brand" — and §5.6 distinguishes it from a
+    // `tab_strip`: tappable cards that each open somewhere and drive nothing.
+    // That is this block with the price fields left empty, which makes it one
+    // block, not two (§9 as §5.6 reads it). These tests pin the one thing
+    // that genuinely did not fit: the copy band's height.
+
+    test('a card carrying everything keeps exactly the old fixed band', () {
+      // The guarantee that makes this change safe: every rail rendering
+      // today has unit and price, so its geometry is unchanged to the pixel.
+      final List<ProductRailEntry> full = ProductRailEntry.parseAll(
+        <Map<String, Object?>>[
+          _item('Magnum', unit: '80 ml', price: '₹120', mrp: '₹140'),
+        ],
+      );
+
+      expect(ProductRailBlock.copyHeightFor(full), ProductRailBlock.copyHeight);
+      expect(ProductRailBlock.copyHeight, 74);
+    });
+
+    test('a label-only rail asks for a shorter band', () {
+      final List<ProductRailEntry> icons = ProductRailEntry.parseAll(
+        <Map<String, Object?>>[_item('Farmley'), _item('Happilo')],
+      );
+
+      expect(
+        ProductRailBlock.copyHeightFor(icons),
+        ProductRailBlock.copyGap + ProductRailBlock.labelHeight,
+      );
+      expect(
+        ProductRailBlock.copyHeightFor(icons),
+        lessThan(ProductRailBlock.copyHeight),
+      );
+    });
+
+    test('one card with a price is enough to give the whole rail the band',
+        () {
+      // A rail's children must agree on a height — that is what makes it a
+      // rail — so the band is the widest any card needs, not per card.
+      final List<ProductRailEntry> mixed = ProductRailEntry.parseAll(
+        <Map<String, Object?>>[
+          _item('Farmley'),
+          _item('Magnum', price: '₹120'),
+        ],
+      );
+
+      expect(
+        ProductRailBlock.copyHeightFor(mixed),
+        ProductRailBlock.copyGap +
+            ProductRailBlock.labelHeight +
+            ProductRailBlock.priceHeight,
+      );
+    });
+
+    test('an mrp with no price still earns the price row', () {
+      final List<ProductRailEntry> mrpOnly = ProductRailEntry.parseAll(
+        <Map<String, Object?>>[_item('Magnum', mrp: '₹140')],
+      );
+
+      expect(
+        ProductRailBlock.copyHeightFor(mrpOnly),
+        ProductRailBlock.copyGap +
+            ProductRailBlock.labelHeight +
+            ProductRailBlock.priceHeight,
+      );
+    });
+
+    testWidgets('an icon row renders and each card opens its own target',
+        (WidgetTester tester) async {
+      // The whole of `icon_row`, through this block: artwork, a label, a tap
+      // target, nothing else. If this passes there is nothing left for a
+      // second type to do.
+      final List<Map<String, Object?>> tapped = <Map<String, Object?>>[];
+
+      await _pump(
+        tester,
+        _rail(
+          config: <String, Object?>{'heading': 'Shop by brands'},
+          style: <String, Object?>{'aspect': '1:1', 'card_size': 's'},
+          items: <Map<String, Object?>>[
+            _item(
+              'Farmley',
+              action: <String, Object?>{'kind': 'category', 'uid': 'cat_1'},
+            ),
+            _item(
+              'Happilo',
+              action: <String, Object?>{'kind': 'category', 'uid': 'cat_2'},
+            ),
+          ],
+        ),
+        onAction: tapped.add,
+      );
+
+      expect(find.text('Shop by brands'), findsOneWidget);
+      expect(find.text('Farmley'), findsOneWidget);
+      expect(find.text('Happilo'), findsOneWidget);
+
+      await tester.tap(find.text('Happilo'));
+      await tester.pump();
+
+      expect(tapped, hasLength(1));
+      expect(tapped.single['uid'], 'cat_2');
+    });
+
+    testWidgets('an icon row is shorter than the same rail with prices',
+        (WidgetTester tester) async {
+      // The dead space, measured. 38dp of empty band under a one-line label
+      // was the only thing that made `icon_row` look like it needed its own
+      // type.
+      await _pump(
+        tester,
+        _rail(
+          items: <Map<String, Object?>>[_item('Farmley'), _item('Happilo')],
+        ),
+      );
+      final double icons = tester.getSize(find.byType(ListView)).height;
+
+      await _pump(
+        tester,
+        _rail(
+          items: <Map<String, Object?>>[
+            _item('Farmley', unit: '200 g', price: '₹199'),
+            _item('Happilo', unit: '200 g', price: '₹249'),
+          ],
+        ),
+      );
+      final double products = tester.getSize(find.byType(ListView)).height;
+
+      expect(icons, lessThan(products));
+      expect(
+        products - icons,
+        ProductRailBlock.unitHeight + ProductRailBlock.priceHeight,
+      );
+    });
+  });
+
   group('heading and its action', () {
     testWidgets('a see-all label fires the block action, not a card action',
         (WidgetTester tester) async {

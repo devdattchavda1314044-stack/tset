@@ -31,15 +31,47 @@ import 'block_text.dart';
 /// `width / referenceWidth` — the trap doc 12 §10.3 names, and what the
 /// bands this replaces all do.
 ///
-/// ## Items are curated, for now
+/// ## Items are curated or queried, and this widget cannot tell
 ///
-/// This is the first block §5 expects to be query-driven, and the named-query
-/// layer does not exist: `query_key` and `query_params` are columns on
-/// `sections`, 05-database.md §4 specifies thirteen queries, and none of them
-/// is implemented — the resolver passes `data_mode` through and resolves
-/// nothing. So the type ships `data_mode: manual`. The switch is additive and
-/// changes nothing here: this widget renders the `items` it is given, however
-/// the server came by them.
+/// This was the first block §5 expected to be query-driven, and the layer now
+/// exists: `App\Domain\Cms\Query` implements two of 05-database.md §4's
+/// thirteen named queries, and the server resolves a rail in `query` mode at
+/// publish time, inlining the rows into the version's payload.
+///
+/// **Nothing changed here, and that is the point.** This widget renders the
+/// `items` it is given, however the server came by them, so there is no
+/// `data_mode` branch in the app and no descriptor for it to resolve. The one
+/// thing worth knowing: a query that resolves to **no rows** omits the
+/// section from the payload altogether (12-sdui-generic-catalogue.md §3.2),
+/// so this block is never handed an empty `items` by a query — the
+/// `SizedBox.shrink()` below stays as the guard for a malformed payload, not
+/// as the empty-feed path.
+///
+/// ## This block is also `icon_row`, and that is why `icon_row` is not built
+///
+/// §5's table names an `icon_row` — "Header categories, shop by brand" — and
+/// §5.6 is careful to distinguish it from a `tab_strip`: a row of tappable
+/// cards that each open somewhere and drive nothing. That is this block with
+/// the price fields left empty.
+///
+/// It is **not** `cta_strip`, which is a single bar with no items at all. It
+/// is this: a heading, a horizontal run of cards, artwork in an `aspect`
+/// frame, a label under it, a tap target per card. The difference between an
+/// icon row and a product rail is which optional `item_schema` fields an
+/// editor fills in — not a token, not a flag, not a field. §9's rule as §5.6
+/// reads it ("two blocks that differ only by a token are one block") makes a
+/// second type the wrong answer, and two types differing by *nothing* an even
+/// worse one.
+///
+/// The one thing that genuinely did not fit was the copy band: a fixed 74dp
+/// left 38dp of dead space under a one-line label. [copyHeightFor] derives it
+/// instead, which is a measurement rather than a new contract. See it.
+///
+/// Note the only icon-row-shaped widget in the app today —
+/// `ShopByBrandsSection` — is on the **product list** screen, not the home
+/// screen. It is not in `ShopHomeSections.defaults`, there is no
+/// `home_shop_by_brands` band, and `shops.category_experience` is not an SDUI
+/// surface yet. So there is nothing to retire for it either.
 class ProductRailBlock extends StatelessWidget {
   const ProductRailBlock({
     super.key,
@@ -72,7 +104,51 @@ class ProductRailBlock extends StatelessWidget {
   /// rail — so the copy area is a fixed band under the artwork rather than
   /// something each card sizes for itself. Two lines of label, a unit line
   /// and a price line, at the type sizes in `block_text.dart`.
+  ///
+  /// This is the band for a card carrying everything. [copyHeightFor] is what
+  /// the rail actually uses; see it for why a fixed 74 was a problem.
   static const double copyHeight = 74;
+
+  /// The gap between the artwork and the copy.
+  static const double copyGap = 6;
+
+  /// Two lines of label at `fontSize: 12, height: 1.25`.
+  static const double labelHeight = 30;
+
+  /// One line of unit at `fontSize: 11, height: 1.3`.
+  static const double unitHeight = 14;
+
+  /// The price row — `BlockPrice`, price and struck-through mrp side by side.
+  static const double priceHeight = 24;
+
+  /// The copy band these particular cards need.
+  ///
+  /// **Why this is derived and not a constant.** A fixed 74 is right for a
+  /// product card and wrong for the other shape this block covers: a run of
+  /// tappable cards carrying artwork and a label and nothing else — what
+  /// 12-sdui-generic-catalogue.md §5 calls `icon_row`. Those cards got 38dp
+  /// of empty band under a one-line label, which reads as a layout bug, and
+  /// it was the only thing making `icon_row` look like it needed a type of
+  /// its own. It does not: §9's rule, read the way §5.6 reads it, says two
+  /// blocks that differ only by a token are one block — and an icon row
+  /// differs from a product rail by no token at all. It is this block with
+  /// the price fields left empty. So the fix belongs here, in a measurement,
+  /// rather than in a second type, a flag or a payload field.
+  ///
+  /// A card carrying unit and price gets exactly [copyHeight], so every rail
+  /// that renders today keeps the geometry it has — same band, same card
+  /// height, same goldens.
+  static double copyHeightFor(List<ProductRailEntry> cards) {
+    final bool anyUnit = cards.any((ProductRailEntry c) => c.unit != null);
+    final bool anyPrice = cards.any(
+      (ProductRailEntry c) => c.price != null || c.mrp != null,
+    );
+
+    return copyGap +
+        labelHeight +
+        (anyUnit ? unitHeight : 0) +
+        (anyPrice ? priceHeight : 0);
+  }
 
   @override
   Widget build(BuildContext context) {
@@ -89,9 +165,11 @@ class ProductRailBlock extends StatelessWidget {
     final double cardWidth = style.cardSize.width;
 
     final Widget rail = SizedBox(
-      // The card's artwork plus its fixed copy band. Computed rather than
-      // guessed so the rail is exactly as tall as its tallest legal card.
-      height: cardWidth / style.aspect.ratio + copyHeight,
+      // The card's artwork plus the copy band these cards need. Computed
+      // rather than guessed so the rail is exactly as tall as its tallest
+      // legal card — and no taller, which is what lets one type serve both a
+      // product rail and a row of label-only cards.
+      height: cardWidth / style.aspect.ratio + copyHeightFor(cards),
       child: ListView.separated(
         scrollDirection: Axis.horizontal,
         // The rail is inside a vertically scrolling screen, so it must never
