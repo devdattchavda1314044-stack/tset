@@ -1,5 +1,6 @@
 import 'home_config.dart';
 import 'media_ref.dart';
+import 'render/shop_home_sections.dart';
 
 /// The app's compiled-in defaults — decision H4 of
 /// UDUR Backend Docs/11-home-sdui-build.md.
@@ -18,10 +19,18 @@ import 'media_ref.dart';
 ///   lib/Shop/header/shopping_category.dart kShoppingCategories
 ///
 /// If one of those constants changes, change it here too — they are a pair.
+///
+/// The body is the second half of the same promise: `ShopHomeSections.defaults`
+/// is the ordered list of bands `screen.dart` used to hold as a hardcoded
+/// `Column`, so an app with no network and no cache renders the whole home
+/// screen, not just its header.
 class HomeConfigDefaults {
   const HomeConfigDefaults._();
 
-  static const HomeConfig config = HomeConfig(header: header);
+  static const HomeConfig config = HomeConfig(
+    header: header,
+    sections: ShopHomeSections.defaults,
+  );
 
   static const HeaderConfig header = HeaderConfig(
     background: BackgroundSpec(

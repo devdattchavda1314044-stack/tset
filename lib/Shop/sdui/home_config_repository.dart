@@ -28,6 +28,15 @@ class HomeConfigRepository {
   static const String _payloadPrefsKey = 'sdui.shops_home.payload';
   static const String _etagPrefsKey = 'sdui.shops_home.etag';
 
+  /// The disk-cache keys, so a test can seed tier 2 or prove tier 3 with it
+  /// empty. Exposed rather than duplicated: a test that hardcoded the string
+  /// would keep passing after a rename while testing nothing.
+  @visibleForTesting
+  static const String payloadCacheKey = _payloadPrefsKey;
+
+  @visibleForTesting
+  static const String etagCacheKey = _etagPrefsKey;
+
   final SurfaceClient _client;
 
   /// Tier 2 then 3. Fast, synchronous-feeling, never touches the network.

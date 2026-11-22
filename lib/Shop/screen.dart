@@ -1,27 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:flutter/rendering.dart';
 
-import 'festive/advertisement/advertisement_section.dart';
-import 'festive/products/festive_products_section.dart';
-import 'category_sections/beauty_personal_care_section.dart';
-import 'category_sections/grocery_kitchen_section.dart';
-import 'category_sections/snacks_drinks_section.dart';
-import 'category_section_duplicates/duplicate_beauty_personal_care_section.dart';
-import 'category_section_duplicates/duplicate_grocery_kitchen_section.dart';
-import 'category_section_duplicates/duplicate_snacks_drinks_section.dart';
-import 'recommendation_duplicates/duplicate_ice_cream_recommendation_section.dart';
-import 'featured_this_week/featured_this_week_section.dart';
-import 'frequently_bought/browse_frequent_purchases.dart';
-import 'festive_season_essentials/festive_season_essentials_section.dart';
-import 'gifting/gifting_corner_section.dart';
 import 'header/header_section.dart';
-import 'recommendations/ice_cream_recommendation_section.dart';
-import 'vouchers/zomato_vouchers_section.dart';
-import 'weekend_party_deals/weekend_party_deals_section.dart';
-import 'weekend_party_deals/party_collections_section.dart';
-import 'weekend_party_deals/party_product_carousel.dart';
-import 'weekend_party_deals/party_product_groups.dart';
-import 'weekend_party_deals/browse_party_products_section.dart';
 import 'widgets/bottom_navigation_bar/bottom_navigation_bar.dart';
 import 'widgets/sticky_search_bar/sticky_search_category_bar.dart';
 import 'upcoming_events/upcoming_events_section.dart';
@@ -33,6 +13,9 @@ import 'product_list/navigation_helper.dart';
 import 'sdui/home_config.dart';
 import 'sdui/home_config_defaults.dart';
 import 'sdui/home_config_repository.dart';
+import 'sdui/render/section_renderer.dart';
+import 'sdui/render/shop_home_sections.dart';
+import 'sdui/surface_view.dart';
 
 /// Shop home screen.
 ///
@@ -198,6 +181,32 @@ class _ShopScreenState extends State<ShopScreen> {
     }
   }
 
+  /// The "All" body, in the order the payload asks for.
+  ///
+  /// This is Step D of 12-sdui-generic-catalogue.md. The list used to be
+  /// nineteen hardcoded lines here; it is now `_config.sections`, which is
+  /// either the published payload's ordered blocks or — with no payload, no
+  /// cache, or a payload that does not claim to compose this surface — the
+  /// identical compiled-in list in `ShopHomeSections.defaults`.
+  ///
+  /// Nothing was deleted: every band still exists and still renders. What
+  /// changed is who decides the order, and whether a band appears at all.
+  ///
+  /// The four bands that need this screen's state get it through the renderer
+  /// rather than reaching for it, which is why the renderer is rebuilt here
+  /// on every build instead of being held as a field — `_partyTabIndex`
+  /// changes and the carousel below must follow it.
+  List<Widget> _buildBody(BuildContext context) {
+    final SectionRenderer renderer = ShopHomeSections.renderer(
+      partyTabIndex: _partyTabIndex,
+      onPartyTabSelected: _onPartyTabSelected,
+      partyCarouselController: _partyCarouselController,
+      onBrowseProducts: () => openProductListScreen(context),
+    );
+
+    return SurfaceView.children(context, _config.sections, renderer);
+  }
+
   int _bottomNavIndex = 0;
 
   void _onBottomNavTabChanged(int index) {
@@ -277,37 +286,9 @@ class _ShopScreenState extends State<ShopScreen> {
                             selectedCategory: _selectedCategory,
                             onCategoryTap: _onCategoryTap,
                           ),
-                          if (_selectedCategory == 'All') ...[
-                            const AdvertisementSection(),
-                            const FestiveProductsSection(),
-                            const GiftingCornerSection(),
-                            const ZomatoVouchersSection(),
-                            const WeekendPartyDealsBanner(),
-                            PartyCollectionsSection(
-                              initialIndex: _partyTabIndex,
-                              onTabSelected: _onPartyTabSelected,
-                            ),
-                            PartyProductCarousel(
-                              products: PartyProductGroups.forIndex(_partyTabIndex),
-                              scrollController: _partyCarouselController,
-                            ),
-                            BrowsePartyProductsSection(
-                              onTap: () => openProductListScreen(context),
-                            ),
-                            BrowseFrequentPurchases(
-                              onTap: () => openProductListScreen(context),
-                            ),
-                            const FeaturedThisWeekSection(),
-                            const FestiveSeasonEssentialsSection(),
-                            const GroceryKitchenSection(),
-                            const SnacksDrinksSection(),
-                            const BeautyPersonalCareSection(),
-                            const IceCreamRecommendationSection(),
-                            const DuplicateGroceryKitchenSection(),
-                            const DuplicateSnacksDrinksSection(),
-                            const DuplicateBeautyPersonalCareSection(),
-                            const DuplicateIceCreamRecommendationSection(),
-                          ] else ...[
+                          if (_selectedCategory == 'All')
+                            ..._buildBody(context)
+                          else ...[
                             const TopBuysSection(),
                             const UpcomingEventsSection(),
                             const CuratedGiftBoxesSection(),

@@ -1,0 +1,202 @@
+import 'package:flutter/material.dart';
+
+import '../../category_section_duplicates/duplicate_beauty_personal_care_section.dart';
+import '../../category_section_duplicates/duplicate_grocery_kitchen_section.dart';
+import '../../category_section_duplicates/duplicate_snacks_drinks_section.dart';
+import '../../category_sections/beauty_personal_care_section.dart';
+import '../../category_sections/grocery_kitchen_section.dart';
+import '../../category_sections/snacks_drinks_section.dart';
+import '../../featured_this_week/featured_this_week_section.dart';
+import '../../festive/advertisement/advertisement_section.dart';
+import '../../festive/products/festive_products_section.dart';
+import '../../festive_season_essentials/festive_season_essentials_section.dart';
+import '../../frequently_bought/browse_frequent_purchases.dart';
+import '../../gifting/gifting_corner_section.dart';
+import '../../recommendation_duplicates/duplicate_ice_cream_recommendation_section.dart';
+import '../../recommendations/ice_cream_recommendation_section.dart';
+import '../../vouchers/zomato_vouchers_section.dart';
+import '../../weekend_party_deals/browse_party_products_section.dart';
+import '../../weekend_party_deals/party_collections_section.dart';
+import '../../weekend_party_deals/party_product_carousel.dart';
+import '../../weekend_party_deals/party_product_groups.dart';
+import '../../weekend_party_deals/weekend_party_deals_section.dart';
+import 'blocks/banner_block.dart';
+import 'section_model.dart';
+import 'section_renderer.dart';
+
+/// The Shop home screen's body, as a catalogue.
+///
+/// Every band that used to be a hardcoded line in `screen.dart`'s `Column` is
+/// registered here under a stable type key. Two things come out of that:
+///
+/// * [defaults] is the compiled-in fallback — the same bands, in the same
+///   order, for when there is no payload at all (tier 3 of
+///   `HomeConfigRepository`). It is pure data and declares no styling.
+/// * [renderer] is the type -> widget map. A payload naming these keys in a
+///   different order renders in that order; a payload omitting one hides it.
+///
+/// These are the bespoke types of 12-sdui-generic-catalogue.md G4, kept
+/// working through the transition and retired block by block as the generic
+/// catalogue (§5) replaces them. The keys are the contract with the panel, so
+/// they are written out rather than derived from class names — renaming a
+/// Dart class must not silently repoint a published payload.
+///
+/// **The header is not here.** `home_header` renders above this list and
+/// outside it, permanently: `screen.dart` derives both sticky-scroll
+/// thresholds from `HeaderSection.referenceHeight`, so a payload that hid or
+/// moved the header would leave the pinned bar measuring against a header
+/// that is not on screen. Its *content* is server-driven as before; its
+/// *placement* is not negotiable.
+class ShopHomeSections {
+  const ShopHomeSections._();
+
+  static const String advertisement = 'home_advertisement';
+  static const String festiveProducts = 'home_festive_products';
+  static const String giftingCorner = 'home_gifting_corner';
+  static const String zomatoVouchers = 'home_zomato_vouchers';
+  static const String weekendPartyBanner = 'home_weekend_party_banner';
+  static const String partyCollections = 'home_party_collections';
+  static const String partyCarousel = 'home_party_carousel';
+  static const String browsePartyProducts = 'home_browse_party_products';
+  static const String browseFrequentPurchases =
+      'home_browse_frequent_purchases';
+  static const String featuredThisWeek = 'home_featured_this_week';
+  static const String festiveSeasonEssentials =
+      'home_festive_season_essentials';
+  static const String groceryKitchen = 'home_grocery_kitchen';
+  static const String snacksDrinks = 'home_snacks_drinks';
+  static const String beautyPersonalCare = 'home_beauty_personal_care';
+  static const String iceCreamRecommendations =
+      'home_ice_cream_recommendations';
+  static const String groceryKitchenEncore = 'home_grocery_kitchen_encore';
+  static const String snacksDrinksEncore = 'home_snacks_drinks_encore';
+  static const String beautyPersonalCareEncore =
+      'home_beauty_personal_care_encore';
+  static const String iceCreamRecommendationsEncore =
+      'home_ice_cream_recommendations_encore';
+
+  /// The first generic catalogue block (doc 12 step E).
+  ///
+  /// Not in [defaults]: a generic block has no compiled-in instance, because
+  /// its content comes from the panel. It appears on screen when an editor
+  /// places one and publishes, and it may appear many times.
+  static const String banner = 'banner';
+
+  /// The body the app ships with, in the order it has always rendered.
+  ///
+  /// This is the third tier: with no network and no cache, these are the
+  /// blocks that paint. The second occurrence of the category bands is
+  /// deliberate — the screen really does repeat them, and the `_encore` keys
+  /// keep the two occurrences separately addressable so the panel can move or
+  /// hide one without touching the other.
+  static const List<SectionModel> defaults = <SectionModel>[
+    SectionModel(uid: 'default_advertisement', type: advertisement),
+    SectionModel(uid: 'default_festive_products', type: festiveProducts),
+    SectionModel(uid: 'default_gifting_corner', type: giftingCorner),
+    SectionModel(uid: 'default_zomato_vouchers', type: zomatoVouchers),
+    SectionModel(
+      uid: 'default_weekend_party_banner',
+      type: weekendPartyBanner,
+    ),
+    SectionModel(uid: 'default_party_collections', type: partyCollections),
+    SectionModel(uid: 'default_party_carousel', type: partyCarousel),
+    SectionModel(
+      uid: 'default_browse_party_products',
+      type: browsePartyProducts,
+    ),
+    SectionModel(
+      uid: 'default_browse_frequent_purchases',
+      type: browseFrequentPurchases,
+    ),
+    SectionModel(uid: 'default_featured_this_week', type: featuredThisWeek),
+    SectionModel(
+      uid: 'default_festive_season_essentials',
+      type: festiveSeasonEssentials,
+    ),
+    SectionModel(uid: 'default_grocery_kitchen', type: groceryKitchen),
+    SectionModel(uid: 'default_snacks_drinks', type: snacksDrinks),
+    SectionModel(
+      uid: 'default_beauty_personal_care',
+      type: beautyPersonalCare,
+    ),
+    SectionModel(
+      uid: 'default_ice_cream_recommendations',
+      type: iceCreamRecommendations,
+    ),
+    SectionModel(
+      uid: 'default_grocery_kitchen_encore',
+      type: groceryKitchenEncore,
+    ),
+    SectionModel(
+      uid: 'default_snacks_drinks_encore',
+      type: snacksDrinksEncore,
+    ),
+    SectionModel(
+      uid: 'default_beauty_personal_care_encore',
+      type: beautyPersonalCareEncore,
+    ),
+    SectionModel(
+      uid: 'default_ice_cream_recommendations_encore',
+      type: iceCreamRecommendationsEncore,
+    ),
+  ];
+
+  /// Type -> widget for the Shop home body.
+  ///
+  /// The four stateful bands need the screen's own state, so they are passed
+  /// in rather than reached for: the renderer stays a pure map and the screen
+  /// keeps owning its scroll controllers and selected tab.
+  ///
+  /// Every builder returns the same `const` instance the hardcoded `Column`
+  /// used to hold, so an unstyled default render is identical to what shipped
+  /// — same widgets, same identity, same geometry.
+  static SectionRenderer renderer({
+    required int partyTabIndex,
+    required ValueChanged<int> onPartyTabSelected,
+    required ScrollController partyCarouselController,
+    required VoidCallback onBrowseProducts,
+    void Function(Map<String, Object?> action)? onBlockAction,
+  }) {
+    return SectionRenderer(<String, SectionWidgetBuilder>{
+      // The generic catalogue. Unlike the bands below, this one reads its
+      // content from the payload, so the model is passed through rather than
+      // ignored — and it can appear more than once with a different style
+      // each time.
+      banner: (_, SectionModel section) => BannerBlock(
+            section: section,
+            onAction: onBlockAction,
+          ),
+      advertisement: (_, _) => const AdvertisementSection(),
+      festiveProducts: (_, _) => const FestiveProductsSection(),
+      giftingCorner: (_, _) => const GiftingCornerSection(),
+      zomatoVouchers: (_, _) => const ZomatoVouchersSection(),
+      weekendPartyBanner: (_, _) => const WeekendPartyDealsBanner(),
+      partyCollections: (_, _) => PartyCollectionsSection(
+            initialIndex: partyTabIndex,
+            onTabSelected: onPartyTabSelected,
+          ),
+      partyCarousel: (_, _) => PartyProductCarousel(
+            products: PartyProductGroups.forIndex(partyTabIndex),
+            scrollController: partyCarouselController,
+          ),
+      browsePartyProducts: (_, _) => BrowsePartyProductsSection(
+            onTap: onBrowseProducts,
+          ),
+      browseFrequentPurchases: (_, _) => BrowseFrequentPurchases(
+            onTap: onBrowseProducts,
+          ),
+      featuredThisWeek: (_, _) => const FeaturedThisWeekSection(),
+      festiveSeasonEssentials: (_, _) => const FestiveSeasonEssentialsSection(),
+      groceryKitchen: (_, _) => const GroceryKitchenSection(),
+      snacksDrinks: (_, _) => const SnacksDrinksSection(),
+      beautyPersonalCare: (_, _) => const BeautyPersonalCareSection(),
+      iceCreamRecommendations: (_, _) => const IceCreamRecommendationSection(),
+      groceryKitchenEncore: (_, _) => const DuplicateGroceryKitchenSection(),
+      snacksDrinksEncore: (_, _) => const DuplicateSnacksDrinksSection(),
+      beautyPersonalCareEncore: (_, _) =>
+          const DuplicateBeautyPersonalCareSection(),
+      iceCreamRecommendationsEncore: (_, _) =>
+          const DuplicateIceCreamRecommendationSection(),
+    });
+  }
+}

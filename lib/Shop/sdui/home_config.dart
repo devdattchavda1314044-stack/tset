@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 
 import 'media_ref.dart';
+import 'render/section_model.dart';
 
 /// The Shop home screen's server-driven content
 /// (UDUR Backend Docs/11-home-sdui-build.md §5).
@@ -11,37 +12,86 @@ import 'media_ref.dart';
 /// half of fail-soft rules 1, 2 and 5 in 10-sdui.md §6.3.
 @immutable
 class HomeConfig {
-  const HomeConfig({required this.header});
+  const HomeConfig({required this.header, required this.sections});
 
+  /// The header. Always rendered, always first, never reorderable — see
+  /// `ShopHomeSections` for why its placement is not server-driven even
+  /// though its content is.
   final HeaderConfig header;
+
+  /// The body, in the order it renders. Never empty: with no payload, or a
+  /// payload that does not compose this surface, it is the app's own
+  /// compiled-in list.
+  final List<SectionModel> sections;
+
+  /// The payload key that hands the body over to the server.
+  ///
+  /// See [HomeConfig.fromPayload] for what it means and why it has to exist.
+  static const String composedKey = 'composed';
+
+  /// The one section type whose placement the app owns rather than the panel.
+  static const String headerType = 'home_header';
 
   /// Builds from a `/surfaces/shops.home` payload.
   ///
-  /// A section type the app does not know is skipped silently (rule 1), and a
-  /// section the payload omits keeps its default — which is what lets the
-  /// server send only what it means to change.
+  /// Two separate things happen here, and they have different rules.
+  ///
+  /// **The header's content** is merged field by field over [fallback], as it
+  /// always was: a key the payload omits keeps the app's default, which is
+  /// what lets the server send only what it means to change.
+  ///
+  /// **The body** is taken wholesale, but only when the payload says
+  /// `"composed": true`. That flag is the difference between "the panel is
+  /// overriding some content" and "the panel owns this page", and it exists
+  /// because the two cannot be told apart from an omission:
+  ///
+  /// * Without it, a payload listing fewer blocks than the app ships is
+  ///   ambiguous — it could mean *hide the rest*, or it could simply be an
+  ///   older payload from before those blocks were placed. Reading it as
+  ///   "hide" would blank most of the home screen the moment a cached v4
+  ///   payload (which carries only `home_header`) was replayed on a build
+  ///   that understands ordering. Reading it as "keep" would make hiding
+  ///   impossible, which is half of what Step D is for.
+  /// * With it, both work: an un-composed payload drives content only and the
+  ///   app's own body renders, while a composed payload is authoritative over
+  ///   order *and* membership, so a block removed in the panel disappears.
+  ///
+  /// `composed` is additive, so an old build ignores it and keeps its own
+  /// body — exactly the degradation rule 4 requires.
   factory HomeConfig.fromPayload(
     Map<String, dynamic> payload, {
     required HomeConfig fallback,
   }) {
     HeaderConfig header = fallback.header;
 
-    final Object? sections = payload['sections'];
-    if (sections is List) {
-      for (final Object? section in sections) {
+    final Object? rawSections = payload['sections'];
+
+    if (rawSections is List) {
+      for (final Object? section in rawSections) {
         if (section is! Map) continue;
-        if (section['type'] != 'home_header') continue;
+        if (section['type'] != headerType) continue;
 
         final Object? config = section['config'];
         header = HeaderConfig.fromJson(
-          config is Map ? Map<String, dynamic>.from(config) : const <String, dynamic>{},
-          items: section['items'] is List ? section['items'] as List<Object?> : const <Object?>[],
+          config is Map
+              ? Map<String, dynamic>.from(config)
+              : const <String, dynamic>{},
+          items: section['items'] is List
+              ? section['items'] as List<Object?>
+              : const <Object?>[],
           fallback: fallback.header,
         );
       }
     }
 
-    return HomeConfig(header: header);
+    return HomeConfig(
+      header: header,
+      sections: payload[composedKey] == true
+          ? SectionModel.listFrom(rawSections)
+              .where((SectionModel s) => s.type != headerType)
+              .toList(growable: false)
+          : fallback.sections,
+    );
   }
 }
 
