@@ -58,7 +58,6 @@ SectionRenderer _renderer() => ShopHomeSections.renderer(
       partyTabIndex: 0,
       onPartyTabSelected: (_) {},
       partyCarouselController: ScrollController(),
-      onBrowseProducts: () {},
     );
 
 Future<void> _pump(
@@ -353,25 +352,41 @@ void main() {
       );
     });
 
-    test('one of its three bands is retired; two do not fit', () {
+    test('of its three §5 bands, two are retired and one is blocked', () {
       final SectionRenderer renderer = _renderer();
 
-      // Ice-cream recommendations was a plain run of product cards.
-      expect(renderer.knows(ShopHomeSections.retiredIceCreamRecommendations), isFalse);
+      // Retired by this block: a plain run of product cards.
+      expect(
+        renderer.knows(ShopHomeSections.retiredIceCreamRecommendations),
+        isFalse,
+      );
 
-      // The party carousel stays: its contents are chosen by the tab strip
-      // above it, and a rail has no concept of being driven from outside.
-      // It is blocked on `tab_strip`, not on anything a rail is missing.
+      // Retired, but by `cta_strip`, not this one. The §5 table filed
+      // "Browse frequent purchases" under `product_rail`; §5.4 corrected it —
+      // one bordered box with an assortment image and "See all products" has
+      // no cards and nothing to scroll.
+      expect(
+        renderer.knows(ShopHomeSections.retiredBrowseFrequentPurchases),
+        isFalse,
+      );
+      expect(
+        ShopHomeSections
+            .retired[ShopHomeSections.retiredBrowseFrequentPurchases],
+        ShopHomeSections.ctaStrip,
+      );
+
+      // Still live: the party carousel's contents are chosen by the tab strip
+      // above it, and a rail has no concept of being driven from outside. It
+      // is blocked on the composite §5.6 decides, not on anything a rail is
+      // missing.
       expect(renderer.knows(ShopHomeSections.partyCarousel), isTrue);
 
-      // "Browse frequent purchases" stays because it is not a rail at all —
-      // one bordered box with an assortment image and "See all products".
-      // doc 12 §5 calls that a `cta_strip`.
-      expect(renderer.knows(ShopHomeSections.browseFrequentPurchases), isTrue);
-
-      // The duplicate ice-cream band is a separate widget and still live —
-      // the obvious next retirement, needing no new block.
-      expect(renderer.knows(ShopHomeSections.iceCreamRecommendationsEncore), isTrue);
+      // Also still live: the duplicate ice-cream band is a separate widget
+      // and the cheapest retirement left, needing no new block.
+      expect(
+        renderer.knows(ShopHomeSections.iceCreamRecommendationsEncore),
+        isTrue,
+      );
     });
   });
 }

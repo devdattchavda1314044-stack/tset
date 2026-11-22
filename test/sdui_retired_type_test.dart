@@ -83,7 +83,6 @@ SectionRenderer _renderer() => ShopHomeSections.renderer(
       partyTabIndex: 0,
       onPartyTabSelected: (_) {},
       partyCarouselController: ScrollController(),
-      onBrowseProducts: () {},
     );
 
 void main() {
@@ -93,9 +92,9 @@ void main() {
     test('the band is gone from the compiled-in body', () {
       // The count is asserted so retiring another band without updating this
       // file is a failure rather than a silent drift.
-      // Five bands retired so far, from the original nineteen.
-      expect(ShopHomeSections.defaults.length, 14);
-      expect(ShopHomeSections.retired.length, 5);
+      // Seven bands retired so far, from the original nineteen.
+      expect(ShopHomeSections.defaults.length, 12);
+      expect(ShopHomeSections.retired.length, 7);
 
       expect(
         ShopHomeSections.defaults.any(
@@ -144,16 +143,29 @@ void main() {
       }
     });
 
-    test('the five retired bands map to the three generic blocks', () {
+    test('the seven retired bands map to the four generic blocks', () {
       // Written out, because the mapping is the evidence doc 12 §5 wanted:
-      // three blocks absorbed five bands, and the rest did not fit.
+      // four blocks absorbed seven bands, and §5.1-§5.6 record why the rest
+      // did not fit — three different reasons, only one of them a missing
+      // block.
       expect(ShopHomeSections.retired, <String, String>{
         'home_gifting_corner': 'tile_grid',
         'home_advertisement': 'banner',
         'home_weekend_party_banner': 'banner',
         'home_festive_season_essentials': 'tile_grid',
         'home_ice_cream_recommendations': 'product_rail',
+        'home_browse_party_products': 'cta_strip',
+        'home_browse_frequent_purchases': 'cta_strip',
       });
+    });
+
+    test('a retired key is never reused by a live type', () {
+      // The rule that keeps an immutable published version honest: an old
+      // payload still names these, and repointing a key at a different block
+      // would make it render the wrong thing — worse than nothing.
+      for (final String key in ShopHomeSections.retired.keys) {
+        expect(ShopHomeSections.genericBlocks, isNot(contains(key)), reason: key);
+      }
     });
 
     test('its replacement is in the catalogue', () {

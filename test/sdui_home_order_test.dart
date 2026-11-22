@@ -185,11 +185,11 @@ void main() {
   });
 
   group('the compiled-in body', () {
-    test('is the fourteen bands screen.dart still hardcodes', () {
-      // Fourteen: five of the original nineteen bands have been retired into
-      // the three generic blocks (doc 12 G4, §8 step G). See
+    test('is the twelve bands screen.dart still hardcodes', () {
+      // Twelve: seven of the original nineteen bands have been retired into
+      // the four generic blocks (doc 12 G4, §8 step G). See
       // sdui_retired_type_test.dart for the tombstones and why they are kept.
-      expect(ShopHomeSections.defaults.length, 14);
+      expect(ShopHomeSections.defaults.length, 12);
 
       // The first and the last: the two places a reordering mistake shows up.
       // `home_advertisement` used to be first and is now retired, which is
@@ -226,7 +226,6 @@ void main() {
         partyTabIndex: 0,
         onPartyTabSelected: (_) {},
         partyCarouselController: ScrollController(),
-        onBrowseProducts: () {},
       ).knownTypes;
 
       for (final SectionModel section in ShopHomeSections.defaults) {

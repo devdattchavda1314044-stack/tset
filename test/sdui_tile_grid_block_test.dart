@@ -52,7 +52,6 @@ SectionRenderer _renderer() => ShopHomeSections.renderer(
       partyTabIndex: 0,
       onPartyTabSelected: (_) {},
       partyCarouselController: ScrollController(),
-      onBrowseProducts: () {},
     );
 
 Future<void> _pump(

@@ -40,7 +40,6 @@ SectionRenderer _renderer() => ShopHomeSections.renderer(
       partyTabIndex: 0,
       onPartyTabSelected: (_) {},
       partyCarouselController: ScrollController(),
-      onBrowseProducts: () {},
     );
 
 Future<void> _pumpBanner(
@@ -391,9 +390,9 @@ void main() {
             .any((SectionModel s) => s.type == ShopHomeSections.banner),
         isFalse,
       );
-      // Fourteen: five of the original nineteen bands have been retired into
-      // the three generic blocks (doc 12 G4, §8 step G).
-      expect(ShopHomeSections.defaults.length, 14);
+      // Twelve: seven of the original nineteen bands have been retired into
+      // the four generic blocks (doc 12 G4, §8 step G).
+      expect(ShopHomeSections.defaults.length, 12);
     });
 
     test('both bespoke banners are now retired', () {

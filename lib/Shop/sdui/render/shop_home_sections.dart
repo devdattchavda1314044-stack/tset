@@ -8,14 +8,13 @@ import '../../category_sections/grocery_kitchen_section.dart';
 import '../../category_sections/snacks_drinks_section.dart';
 import '../../featured_this_week/featured_this_week_section.dart';
 import '../../festive/products/festive_products_section.dart';
-import '../../frequently_bought/browse_frequent_purchases.dart';
 import '../../recommendation_duplicates/duplicate_ice_cream_recommendation_section.dart';
 import '../../vouchers/zomato_vouchers_section.dart';
-import '../../weekend_party_deals/browse_party_products_section.dart';
 import '../../weekend_party_deals/party_collections_section.dart';
 import '../../weekend_party_deals/party_product_carousel.dart';
 import '../../weekend_party_deals/party_product_groups.dart';
 import 'blocks/banner_block.dart';
+import 'blocks/cta_strip_block.dart';
 import 'blocks/product_rail_block.dart';
 import 'blocks/tile_grid_block.dart';
 import 'section_model.dart';
@@ -77,9 +76,18 @@ class ShopHomeSections {
   static const String retiredWeekendPartyBanner = 'home_weekend_party_banner';
   static const String partyCollections = 'home_party_collections';
   static const String partyCarousel = 'home_party_carousel';
-  static const String browsePartyProducts = 'home_browse_party_products';
-  static const String browseFrequentPurchases =
-      'home_browse_frequent_purchases';
+  /// **Retired.** Replaced by `cta_strip` (doc 12 G4, §8 step G, §5.4).
+  ///
+  /// One outlined bar: assortment image, "See all products", chevron. The §5
+  /// table filed it under `product_rail`; §5.4 corrected that — it has no
+  /// cards and nothing to scroll.
+  static const String retiredBrowsePartyProducts = 'home_browse_party_products';
+  /// **Retired.** Replaced by `cta_strip` (doc 12 G4, §8 step G, §5.4).
+  ///
+  /// The same widget pattern as the party-products bar, and the band whose
+  /// mis-classification in the §5 table is what surfaced `cta_strip` as the
+  /// cheapest remaining block.
+  static const String retiredBrowseFrequentPurchases = 'home_browse_frequent_purchases';
   static const String featuredThisWeek = 'home_featured_this_week';
   /// **Retired.** Replaced by `tile_grid` (doc 12 G4, §8 step G).
   ///
@@ -119,6 +127,10 @@ class ShopHomeSections {
   /// ice-cream recommendations and the frequently-bought band.
   static const String productRail = 'product_rail';
 
+  /// One tappable bar: artwork, a label, somewhere to go. Replaces the two
+  /// "See all products" bands, which the §5 table had mis-filed as rails.
+  static const String ctaStrip = 'cta_strip';
+
   /// Every band that was real and is not any more, and what replaced it.
   ///
   /// The mirror of `SectionTypeRegistry::RETIRED` on the server, and the
@@ -136,6 +148,8 @@ class ShopHomeSections {
     retiredWeekendPartyBanner: banner,
     retiredFestiveSeasonEssentials: tileGrid,
     retiredIceCreamRecommendations: productRail,
+    retiredBrowsePartyProducts: ctaStrip,
+    retiredBrowseFrequentPurchases: ctaStrip,
   };
 
   /// Every generic block this build can draw.
@@ -147,6 +161,7 @@ class ShopHomeSections {
     banner,
     tileGrid,
     productRail,
+    ctaStrip,
   ];
 
   /// The body the app ships with, in the order it has always rendered.
@@ -161,14 +176,6 @@ class ShopHomeSections {
     SectionModel(uid: 'default_zomato_vouchers', type: zomatoVouchers),
     SectionModel(uid: 'default_party_collections', type: partyCollections),
     SectionModel(uid: 'default_party_carousel', type: partyCarousel),
-    SectionModel(
-      uid: 'default_browse_party_products',
-      type: browsePartyProducts,
-    ),
-    SectionModel(
-      uid: 'default_browse_frequent_purchases',
-      type: browseFrequentPurchases,
-    ),
     SectionModel(uid: 'default_featured_this_week', type: featuredThisWeek),
     SectionModel(uid: 'default_grocery_kitchen', type: groceryKitchen),
     SectionModel(uid: 'default_snacks_drinks', type: snacksDrinks),
@@ -207,7 +214,6 @@ class ShopHomeSections {
     required int partyTabIndex,
     required ValueChanged<int> onPartyTabSelected,
     required ScrollController partyCarouselController,
-    required VoidCallback onBrowseProducts,
     void Function(Map<String, Object?> action)? onBlockAction,
   }) {
     return SectionRenderer(<String, SectionWidgetBuilder>{
@@ -227,6 +233,10 @@ class ShopHomeSections {
             section: section,
             onAction: onBlockAction,
           ),
+      ctaStrip: (_, SectionModel section) => CtaStripBlock(
+            section: section,
+            onAction: onBlockAction,
+          ),
       festiveProducts: (_, _) => const FestiveProductsSection(),
       zomatoVouchers: (_, _) => const ZomatoVouchersSection(),
       partyCollections: (_, _) => PartyCollectionsSection(
@@ -236,12 +246,6 @@ class ShopHomeSections {
       partyCarousel: (_, _) => PartyProductCarousel(
             products: PartyProductGroups.forIndex(partyTabIndex),
             scrollController: partyCarouselController,
-          ),
-      browsePartyProducts: (_, _) => BrowsePartyProductsSection(
-            onTap: onBrowseProducts,
-          ),
-      browseFrequentPurchases: (_, _) => BrowseFrequentPurchases(
-            onTap: onBrowseProducts,
           ),
       featuredThisWeek: (_, _) => const FeaturedThisWeekSection(),
       groceryKitchen: (_, _) => const GroceryKitchenSection(),

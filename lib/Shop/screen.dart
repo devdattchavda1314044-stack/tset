@@ -181,6 +181,39 @@ class _ShopScreenState extends State<ShopScreen> {
     }
   }
 
+  /// Where a generic block's tap target goes.
+  ///
+  /// Every catalogue block carries an `action` from the payload — a banner, a
+  /// tile, a product card, a CTA strip — and until now nothing passed a
+  /// handler in, so **every one of those taps was silently a no-op.** That
+  /// went unnoticed while the blocks were decorative; a `cta_strip` exists
+  /// only to be tapped, which is what surfaced it.
+  ///
+  /// What it can honestly do today is limited, and deliberately so:
+  ///
+  /// * `surface` and `category` both open the product list. That is exactly
+  ///   what the two retired CTA bands did — both called
+  ///   `openProductListScreen` — so behaviour is preserved rather than
+  ///   invented. It is a stand-in: the app has no surface router because
+  ///   `shops.home` is the only surface it renders (doc 12 G3, step F). When
+  ///   other surfaces land, this is the one place to route them.
+  /// * `url` is **not** launched. That needs `url_launcher`, and opening an
+  ///   arbitrary payload-supplied address from a merchandising block is a
+  ///   decision about external navigation, not a rendering detail. It is
+  ///   logged and ignored rather than half-implemented.
+  void _onBlockAction(BuildContext context, Map<String, Object?> action) {
+    switch (action['kind']) {
+      case 'surface':
+      case 'category':
+        openProductListScreen(context);
+      default:
+        debugPrint(
+          'SDUI: block action ${action['kind']} is not routable yet '
+          '(${action['target'] ?? action['url'] ?? action['uid']})',
+        );
+    }
+  }
+
   /// The "All" body, in the order the payload asks for.
   ///
   /// This is Step D of 12-sdui-generic-catalogue.md. The list used to be
@@ -201,7 +234,8 @@ class _ShopScreenState extends State<ShopScreen> {
       partyTabIndex: _partyTabIndex,
       onPartyTabSelected: _onPartyTabSelected,
       partyCarouselController: _partyCarouselController,
-      onBrowseProducts: () => openProductListScreen(context),
+      onBlockAction: (Map<String, Object?> action) =>
+          _onBlockAction(context, action),
     );
 
     return SurfaceView.children(context, _config.sections, renderer);
