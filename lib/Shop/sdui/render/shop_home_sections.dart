@@ -11,7 +11,6 @@ import '../../festive/advertisement/advertisement_section.dart';
 import '../../festive/products/festive_products_section.dart';
 import '../../festive_season_essentials/festive_season_essentials_section.dart';
 import '../../frequently_bought/browse_frequent_purchases.dart';
-import '../../gifting/gifting_corner_section.dart';
 import '../../recommendation_duplicates/duplicate_ice_cream_recommendation_section.dart';
 import '../../recommendations/ice_cream_recommendation_section.dart';
 import '../../vouchers/zomato_vouchers_section.dart';
@@ -21,6 +20,8 @@ import '../../weekend_party_deals/party_product_carousel.dart';
 import '../../weekend_party_deals/party_product_groups.dart';
 import '../../weekend_party_deals/weekend_party_deals_section.dart';
 import 'blocks/banner_block.dart';
+import 'blocks/product_rail_block.dart';
+import 'blocks/tile_grid_block.dart';
 import 'section_model.dart';
 import 'section_renderer.dart';
 
@@ -52,7 +53,20 @@ class ShopHomeSections {
 
   static const String advertisement = 'home_advertisement';
   static const String festiveProducts = 'home_festive_products';
-  static const String giftingCorner = 'home_gifting_corner';
+  /// **Retired.** `home_gifting_corner` was the first bespoke band replaced by
+  /// a generic block (doc 12 G4, step G): a `tile_grid` of three tiles now
+  /// does its job, configured from the panel.
+  ///
+  /// The key is kept, and only the key. It is not in [defaults] and has no
+  /// builder, so a payload that still names it — every version published
+  /// before the swap, including whatever sits in a phone's disk cache — hits
+  /// fail-soft rule 1 and is skipped with one log line while the rest of the
+  /// screen renders. That is the whole safety argument for retiring anything,
+  /// and `test/sdui_retired_type_test.dart` pins it.
+  ///
+  /// It stays listed so the next person to read this file learns the key is
+  /// taken and why, rather than reintroducing it.
+  static const String retiredGiftingCorner = 'home_gifting_corner';
   static const String zomatoVouchers = 'home_zomato_vouchers';
   static const String weekendPartyBanner = 'home_weekend_party_banner';
   static const String partyCollections = 'home_party_collections';
@@ -82,6 +96,26 @@ class ShopHomeSections {
   /// places one and publishes, and it may appear many times.
   static const String banner = 'banner';
 
+  /// A grid of tiles. Replaces festive products, the gifting corner and
+  /// festive season essentials — three bands that differ only in how many
+  /// tiles sit across.
+  static const String tileGrid = 'tile_grid';
+
+  /// A horizontal run of product cards. Replaces the party carousel, the
+  /// ice-cream recommendations and the frequently-bought band.
+  static const String productRail = 'product_rail';
+
+  /// Every generic block this build can draw.
+  ///
+  /// Not in [defaults] — a generic block has no compiled-in instance, because
+  /// its content comes from the panel. Listed so a test can assert that the
+  /// catalogue and the renderer agree without restating the set.
+  static const List<String> genericBlocks = <String>[
+    banner,
+    tileGrid,
+    productRail,
+  ];
+
   /// The body the app ships with, in the order it has always rendered.
   ///
   /// This is the third tier: with no network and no cache, these are the
@@ -92,7 +126,6 @@ class ShopHomeSections {
   static const List<SectionModel> defaults = <SectionModel>[
     SectionModel(uid: 'default_advertisement', type: advertisement),
     SectionModel(uid: 'default_festive_products', type: festiveProducts),
-    SectionModel(uid: 'default_gifting_corner', type: giftingCorner),
     SectionModel(uid: 'default_zomato_vouchers', type: zomatoVouchers),
     SectionModel(
       uid: 'default_weekend_party_banner',
@@ -158,17 +191,24 @@ class ShopHomeSections {
     void Function(Map<String, Object?> action)? onBlockAction,
   }) {
     return SectionRenderer(<String, SectionWidgetBuilder>{
-      // The generic catalogue. Unlike the bands below, this one reads its
+      // The generic catalogue. Unlike the bands below, these read their
       // content from the payload, so the model is passed through rather than
-      // ignored — and it can appear more than once with a different style
-      // each time.
+      // ignored — and each can appear more than once with a different style
+      // and different items every time.
       banner: (_, SectionModel section) => BannerBlock(
+            section: section,
+            onAction: onBlockAction,
+          ),
+      tileGrid: (_, SectionModel section) => TileGridBlock(
+            section: section,
+            onAction: onBlockAction,
+          ),
+      productRail: (_, SectionModel section) => ProductRailBlock(
             section: section,
             onAction: onBlockAction,
           ),
       advertisement: (_, _) => const AdvertisementSection(),
       festiveProducts: (_, _) => const FestiveProductsSection(),
-      giftingCorner: (_, _) => const GiftingCornerSection(),
       zomatoVouchers: (_, _) => const ZomatoVouchersSection(),
       weekendPartyBanner: (_, _) => const WeekendPartyDealsBanner(),
       partyCollections: (_, _) => PartyCollectionsSection(

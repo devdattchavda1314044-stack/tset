@@ -391,7 +391,9 @@ void main() {
             .any((SectionModel s) => s.type == ShopHomeSections.banner),
         isFalse,
       );
-      expect(ShopHomeSections.defaults.length, 19);
+      // Eighteen, not nineteen: `home_gifting_corner` was retired in favour
+      // of a `tile_grid` (doc 12 G4, step G).
+      expect(ShopHomeSections.defaults.length, 18);
     });
 
     test('the two bespoke banners are still registered (G4)', () {

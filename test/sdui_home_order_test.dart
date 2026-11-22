@@ -67,7 +67,7 @@ void main() {
         _payload(body: <String>[
           ShopHomeSections.featuredThisWeek,
           ShopHomeSections.advertisement,
-          ShopHomeSections.giftingCorner,
+          ShopHomeSections.festiveSeasonEssentials,
         ]),
         fallback: HomeConfigDefaults.config,
       );
@@ -77,7 +77,7 @@ void main() {
         <String>[
           ShopHomeSections.featuredThisWeek,
           ShopHomeSections.advertisement,
-          ShopHomeSections.giftingCorner,
+          ShopHomeSections.festiveSeasonEssentials,
         ],
       );
     });
@@ -185,8 +185,10 @@ void main() {
   });
 
   group('the compiled-in body', () {
-    test('is the nineteen bands screen.dart used to hardcode', () {
-      expect(ShopHomeSections.defaults.length, 19);
+    test('is the eighteen bands screen.dart still hardcodes', () {
+      // Eighteen, not nineteen: `home_gifting_corner` was retired in favour
+      // of a `tile_grid` (doc 12 G4, step G). See sdui_retired_type_test.dart.
+      expect(ShopHomeSections.defaults.length, 18);
 
       // The first, a repeat in the middle, and the last: the three places a
       // reordering mistake would show up.
@@ -303,7 +305,7 @@ void main() {
       // app's own body and absent from this payload.
       _seedCache(_payload(body: <String>[
         ShopHomeSections.advertisement,
-        ShopHomeSections.giftingCorner,
+        ShopHomeSections.festiveSeasonEssentials,
       ]));
 
       tester.view.physicalSize = const Size(400, 1200);
