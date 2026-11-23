@@ -177,16 +177,13 @@ class TileGridEntry {
   /// draw and nothing to read, so the row is skipped rather than rendered as
   /// an empty square.
   static TileGridEntry? parse(Map<String, Object?> row) {
-    final MediaRef remote = MediaRef.fromJson(
-      row['image'],
-      fallback: const MediaRef(),
-    );
+    final MediaRef? image = blockImage(row, 'image', TileGridBlock.fallbackAsset);
     final String? label = blockText(row, 'label');
 
-    if (!remote.hasRemote || label == null) return null;
+    if (image == null || label == null) return null;
 
     return TileGridEntry(
-      image: MediaRef(asset: TileGridBlock.fallbackAsset, url: remote.url),
+      image: image,
       label: label,
       price: blockText(row, 'price'),
       mrp: blockText(row, 'mrp'),

@@ -99,17 +99,23 @@ bool _onlyOverflows(List<Object> errors) => errors.every(
 
 void main() {
   group('the catalogue is shared, not re-registered', () {
-    test('the offers renderer draws the same four generic blocks', () {
+    test('the offers renderer draws the same generic blocks as home', () {
       // If this surface had needed its own copy of a block — an
       // `OffersBannerBlock`, or a `banner` with an offers flag — the
-      // catalogue would not be a catalogue. It needed neither.
+      // catalogue would not be a catalogue. It needed neither. The blocks
+      // offers draws are the same blocks home draws; home simply has two more
+      // (`feature_grid`, `tab_strip`) that this merchandising page does not.
       final SectionRenderer renderer = OfferSections.renderer();
 
       for (final String type in OfferSections.genericBlocks) {
         expect(renderer.knows(type), isTrue, reason: type);
       }
 
-      expect(OfferSections.genericBlocks, ShopHomeSections.genericBlocks);
+      // The catalogue is shared: every block offers draws is one home draws.
+      expect(
+        ShopHomeSections.genericBlocks,
+        containsAll(OfferSections.genericBlocks),
+      );
     });
 
     testWidgets('a generic block resolves to the same widget class',

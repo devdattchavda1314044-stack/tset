@@ -24,30 +24,60 @@ class MediaRef {
 
   bool get hasRemote => url != null && url!.isNotEmpty;
 
-  /// Reads a server value while keeping [fallback]'s bundled asset.
+  /// Reads one image, keeping [fallback]'s bundled asset when there is a URL.
   ///
-  /// Accepts either a bare string or `{"url": "..."}`, because the payload
-  /// uses both shapes (§5). §5 also requires absolute URLs, so a relative
-  /// path, an empty string or the wrong type is treated as absent rather than
-  /// guessed at — the bundled asset is always the safer answer.
+  /// Three shapes come through here, two trusted and one the panel's:
+  ///
+  /// * a map with a `url` — the media library's payload (the server). §5
+  ///   requires the URL to be absolute, and [fallback]'s bundled asset is
+  ///   kept behind it as the placeholder and error image.
+  /// * a bare `http(s)` string — the same, the shape a hand-written payload
+  ///   uses (§5).
+  /// * a bundled asset path — a scheme-less string rooted at `assets/` (or
+  ///   `packages/`), which is what the compiled-in default payload carries
+  ///   (12-sdui-generic-catalogue.md §2, H4 reframed). It renders the bundled
+  ///   art on its own, with no network — the half of H4 that lets a generic
+  ///   block be the tier-3 fallback rather than only the bespoke widgets it
+  ///   replaces.
+  ///
+  /// Anything else — a relative path, a `file:`/`javascript:` URI, the wrong
+  /// type — is absent rather than guessed at, exactly as before.
   static MediaRef fromJson(Object? value, {required MediaRef fallback}) {
-    String? url;
-
-    if (value is String) {
-      url = value;
-    } else if (value is Map) {
-      final Object? candidate = value['url'];
-      if (candidate is String) url = candidate;
+    if (value is Map) {
+      final Object? urlCandidate = value['url'];
+      if (urlCandidate is String && _isAbsolute(urlCandidate)) {
+        return MediaRef(asset: fallback.asset, url: urlCandidate);
+      }
+      final Object? assetCandidate = value['asset'];
+      if (assetCandidate is String && _isAssetPath(assetCandidate)) {
+        return MediaRef(asset: assetCandidate);
+      }
+      return fallback;
     }
 
-    if (url == null || !_isAbsolute(url)) return fallback;
+    if (value is String) {
+      if (_isAbsolute(value)) return MediaRef(asset: fallback.asset, url: value);
+      if (_isAssetPath(value)) return MediaRef(asset: value);
+    }
 
-    return MediaRef(asset: fallback.asset, url: url);
+    return fallback;
   }
 
   static bool _isAbsolute(String url) {
     final Uri? uri = Uri.tryParse(url);
     return uri != null && (uri.isScheme('http') || uri.isScheme('https'));
+  }
+
+  /// A Flutter asset path the app ships with: scheme-less and rooted at
+  /// `assets/` (or `packages/`). A relative path, anything with a scheme, or
+  /// the wrong shape is not an asset and is treated as absent — the same
+  /// fail-soft as an unparseable URL, so a payload cannot talk a block into
+  /// loading something that is not bundled art.
+  static bool _isAssetPath(String value) {
+    if (value.isEmpty) return false;
+    final Uri? uri = Uri.tryParse(value);
+    if (uri != null && uri.scheme.isNotEmpty) return false;
+    return value.startsWith('assets/') || value.startsWith('packages/');
   }
 
   /// Renders at a fixed box, remote when there is a URL, bundled otherwise.

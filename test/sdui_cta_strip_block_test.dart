@@ -269,15 +269,16 @@ void main() {
       );
     });
 
-    test('the tab/rail pair is deliberately still bespoke', () {
-      // §5.6: the composite that owns tabs and rail together is decided but
-      // not built, and a presentational `tab_strip` was rejected because it
-      // collapses into `icon_row`. So both stay live and coupled.
+    test('the tab/rail composite is built (§5.6 override)', () {
+      // §5.6 decided the composite that owns tabs and rail together; the spec
+      // override built it now as `tab_strip`. A presentational `tab_strip` was
+      // rejected because it collapses into `icon_row`, so the composite owns
+      // the selection. The bespoke party pair retires into it — the tombstones
+      // are in `ShopHomeSections.retired` (see sdui_retired_type_test).
       final SectionRenderer renderer = _renderer();
 
-      expect(renderer.knows(ShopHomeSections.partyCollections), isTrue);
-      expect(renderer.knows(ShopHomeSections.partyCarousel), isTrue);
-      expect(ShopHomeSections.genericBlocks, isNot(contains('tab_strip')));
+      expect(renderer.knows(ShopHomeSections.tabStrip), isTrue);
+      expect(ShopHomeSections.genericBlocks, contains('tab_strip'));
     });
   });
 }

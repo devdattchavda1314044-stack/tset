@@ -244,16 +244,14 @@ class ProductRailEntry {
   final Map<String, Object?>? action;
 
   static ProductRailEntry? parse(Map<String, Object?> row) {
-    final MediaRef remote = MediaRef.fromJson(
-      row['image'],
-      fallback: const MediaRef(),
-    );
+    final MediaRef? image =
+        blockImage(row, 'image', ProductRailBlock.fallbackAsset);
     final String? label = blockText(row, 'label');
 
-    if (!remote.hasRemote || label == null) return null;
+    if (image == null || label == null) return null;
 
     return ProductRailEntry(
-      image: MediaRef(asset: ProductRailBlock.fallbackAsset, url: remote.url),
+      image: image,
       label: label,
       unit: blockText(row, 'unit'),
       price: blockText(row, 'price'),

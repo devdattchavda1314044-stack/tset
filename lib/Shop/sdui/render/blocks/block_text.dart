@@ -14,6 +14,8 @@ library;
 
 import 'package:flutter/material.dart';
 
+import '../../media_ref.dart';
+
 /// A trimmed, non-empty string from [map], or null.
 ///
 /// Wrong type, missing, blank and whitespace-only all read as absent, because
@@ -40,6 +42,62 @@ Map<String, Object?>? blockAction(Object? value) {
   if (kind is! String || kind.isEmpty || kind == 'none') return null;
 
   return action;
+}
+
+/// A block item's image, or null when the row carries none a renderer can use.
+///
+/// A remote URL keeps [fallbackAsset] behind it as the placeholder and error
+/// image — the panel's media. A bundled asset path (a compiled-in default
+/// payload) stands on its own, with no network: that is what lets a generic
+/// block be the tier-3 fallback, so the offline screen is the same blocks the
+/// online screen is, only the JSON's origin differs
+/// (12-sdui-generic-catalogue.md §2, H4 reframed).
+///
+/// A row with neither — a relative path, an unknown scheme, the wrong type —
+/// has no image, and the caller drops the item rather than rendering a gap.
+MediaRef? blockImage(
+  Map<String, Object?> row,
+  String key,
+  String fallbackAsset,
+) {
+  final MediaRef resolved = MediaRef.fromJson(
+    row[key],
+    fallback: const MediaRef(),
+  );
+
+  if (!resolved.hasRemote && resolved.asset == null) return null;
+
+  return resolved.hasRemote
+      ? MediaRef(asset: fallbackAsset, url: resolved.url)
+      : resolved;
+}
+
+/// Coerces a raw payload list of maps into the typed `List<Map<String,Object?>>`
+/// the block parsers expect — the same coercion [SectionModel.listFrom] applies
+/// to a surface's `sections`, lifted so a **nested** items field can get it.
+///
+/// `item_schema` was a flat list of flat maps until `tab_strip` (§5.6), whose
+/// tabs each carry their own `products`. Those nested rows do not pass through
+/// [SectionModel]'s top-level coercion, so a block that nests items coerces
+/// them itself, here, so the parsers downstream see the same shape whether the
+/// JSON came from a const payload or a `jsonDecode`.
+List<Map<String, Object?>> blockItems(Object? raw) {
+  if (raw is! List) return const <Map<String, Object?>>[];
+
+  final List<Map<String, Object?>> rows = <Map<String, Object?>>[];
+  for (final Object? row in raw) {
+    if (row is Map) {
+      rows.add(
+        Map<String, Object?>.fromEntries(
+          row.entries
+              .where((MapEntry<Object?, Object?> e) => e.key is String)
+              .map((MapEntry<Object?, Object?> e) =>
+                  MapEntry<String, Object?>(e.key! as String, e.value)),
+        ),
+      );
+    }
+  }
+  return rows;
 }
 
 /// A block's heading, and its tagline when it has one.

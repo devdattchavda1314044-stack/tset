@@ -15,8 +15,11 @@ import '../../weekend_party_deals/party_product_carousel.dart';
 import '../../weekend_party_deals/party_product_groups.dart';
 import 'blocks/banner_block.dart';
 import 'blocks/cta_strip_block.dart';
+import 'blocks/feature_grid_block.dart';
 import 'blocks/product_rail_block.dart';
+import 'blocks/tab_strip_block.dart';
 import 'blocks/tile_grid_block.dart';
+import '../home_config_defaults.dart';
 import 'section_model.dart';
 import 'section_renderer.dart';
 
@@ -131,6 +134,19 @@ class ShopHomeSections {
   /// "See all products" bands, which the §5 table had mis-filed as rails.
   static const String ctaStrip = 'cta_strip';
 
+  /// One hero tile plus a uniform remainder — a fixed composition, not a
+  /// general span system (§5.2). Replaces `home_festive_products`, whose first
+  /// tile spans two rows; the block knows `items[0]` is the hero, so no
+  /// per-item geometry is needed.
+  static const String featureGrid = 'feature_grid';
+
+  /// One composite block owning tabs and the rail together (§5.6). Replaces
+  /// `home_party_collections` + `home_party_carousel`: the tabs drive the rail,
+  /// and the selection is the block's own state — not a cross-block channel.
+  /// The first block whose content is nested: each tab carries its own
+  /// `products`.
+  static const String tabStrip = 'tab_strip';
+
   /// Every band that was real and is not any more, and what replaced it.
   ///
   /// The mirror of `SectionTypeRegistry::RETIRED` on the server, and the
@@ -162,44 +178,22 @@ class ShopHomeSections {
     tileGrid,
     productRail,
     ctaStrip,
+    featureGrid,
+    tabStrip,
   ];
 
-  /// The body the app ships with, in the order it has always rendered.
+  /// The compiled-in body, parsed from the bundled default payload
+  /// (`HomeConfigDefaults.payload`) by the same parser a server response goes
+  /// through — one rendering path, one description of the screen
+  /// (12-sdui-generic-catalogue.md §2, H4 reframed). Derived rather than
+  /// hand-maintained, so it cannot drift from the payload.
   ///
   /// This is the third tier: with no network and no cache, these are the
   /// blocks that paint. The second occurrence of the category bands is
   /// deliberate — the screen really does repeat them, and the `_encore` keys
   /// keep the two occurrences separately addressable so the panel can move or
   /// hide one without touching the other.
-  static const List<SectionModel> defaults = <SectionModel>[
-    SectionModel(uid: 'default_festive_products', type: festiveProducts),
-    SectionModel(uid: 'default_zomato_vouchers', type: zomatoVouchers),
-    SectionModel(uid: 'default_party_collections', type: partyCollections),
-    SectionModel(uid: 'default_party_carousel', type: partyCarousel),
-    SectionModel(uid: 'default_featured_this_week', type: featuredThisWeek),
-    SectionModel(uid: 'default_grocery_kitchen', type: groceryKitchen),
-    SectionModel(uid: 'default_snacks_drinks', type: snacksDrinks),
-    SectionModel(
-      uid: 'default_beauty_personal_care',
-      type: beautyPersonalCare,
-    ),
-    SectionModel(
-      uid: 'default_grocery_kitchen_encore',
-      type: groceryKitchenEncore,
-    ),
-    SectionModel(
-      uid: 'default_snacks_drinks_encore',
-      type: snacksDrinksEncore,
-    ),
-    SectionModel(
-      uid: 'default_beauty_personal_care_encore',
-      type: beautyPersonalCareEncore,
-    ),
-    SectionModel(
-      uid: 'default_ice_cream_recommendations_encore',
-      type: iceCreamRecommendationsEncore,
-    ),
-  ];
+  static List<SectionModel> get defaults => HomeConfigDefaults.config.sections;
 
   /// Type -> widget for the Shop home body.
   ///
@@ -234,6 +228,14 @@ class ShopHomeSections {
             onAction: onBlockAction,
           ),
       ctaStrip: (_, SectionModel section) => CtaStripBlock(
+            section: section,
+            onAction: onBlockAction,
+          ),
+      featureGrid: (_, SectionModel section) => FeatureGridBlock(
+            section: section,
+            onAction: onBlockAction,
+          ),
+      tabStrip: (_, SectionModel section) => TabStripBlock(
             section: section,
             onAction: onBlockAction,
           ),
