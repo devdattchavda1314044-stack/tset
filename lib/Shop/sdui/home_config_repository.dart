@@ -1,134 +1,63 @@
-import 'dart:convert';
-
 import 'package:flutter/foundation.dart';
-import 'package:shared_preferences/shared_preferences.dart';
 
 import 'home_config.dart';
 import 'home_config_defaults.dart';
 import 'surface_client.dart';
+import 'surface_repository.dart';
 
 /// Three-tier resolution for the Shop home screen
 /// (UDUR Backend Docs/11-home-sdui-build.md §8).
 ///
-///   1. **Network** — a fresh payload, written to disk with its ETag.
-///   2. **Disk cache** — the last good payload, shown *immediately* on launch.
-///   3. **Compiled-in defaults** — [HomeConfigDefaults], the app's own
-///      constants. A first launch with no network renders a correct, complete
-///      home screen.
+/// **The tiers now live in [SurfaceRepository]**, which is generic over the
+/// surface key and the config type. This class is what is left once the
+/// home-specific part is separated out: which key, which defaults, and how to
+/// parse. Nothing about its public API changed, which is the point — the home
+/// screen and its tests did not move a line (doc 12 §8 step F: a second
+/// surface must not be a second copy of the three-tier logic).
 ///
-/// The ordering matters as much as the tiers: [load] never awaits the network,
-/// so the home screen is never gated on a request. [refresh] arrives later and
-/// swaps in, which is why a slow connection costs nothing visible.
+/// The cache keys are unchanged too, and deliberately so:
+/// `SurfaceRepository.payloadKeyFor('shops.home')` is
+/// `sdui.shops_home.payload`, exactly the string this class used to spell out.
+/// An install upgrading to this build keeps the cache it already had, so a
+/// cold launch stays instant instead of falling to tier 3 once.
 class HomeConfigRepository {
   HomeConfigRepository({SurfaceClient? client})
-      : _client = client ?? SurfaceClient();
+      : _surface = SurfaceRepository<HomeConfig>(
+          surfaceKey: surfaceKey,
+          defaults: HomeConfigDefaults.config,
+          parse: _parse,
+          client: client,
+        );
 
   static const String surfaceKey = 'shops.home';
 
-  static const String _payloadPrefsKey = 'sdui.shops_home.payload';
-  static const String _etagPrefsKey = 'sdui.shops_home.etag';
+  final SurfaceRepository<HomeConfig> _surface;
 
   /// The disk-cache keys, so a test can seed tier 2 or prove tier 3 with it
   /// empty. Exposed rather than duplicated: a test that hardcoded the string
   /// would keep passing after a rename while testing nothing.
   @visibleForTesting
-  static const String payloadCacheKey = _payloadPrefsKey;
+  static final String payloadCacheKey =
+      SurfaceRepository.payloadKeyFor(surfaceKey);
 
   @visibleForTesting
-  static const String etagCacheKey = _etagPrefsKey;
-
-  final SurfaceClient _client;
+  static final String etagCacheKey = SurfaceRepository.etagKeyFor(surfaceKey);
 
   /// Tier 2 then 3. Fast, synchronous-feeling, never touches the network.
-  Future<HomeConfig> load() async {
-    final Map<String, dynamic>? cached = await _readCache();
-    if (cached == null) return HomeConfigDefaults.config;
-
-    return _parse(cached);
-  }
+  Future<HomeConfig> load() => _surface.load();
 
   /// Tier 1. Returns null when nothing changed or nothing could be fetched,
   /// so a caller can skip a rebuild.
-  ///
-  /// Nothing in here is allowed to throw. `SharedPreferences` needs a
-  /// platform channel, which a widget test does not have, and this runs
-  /// unawaited from `initState` — an escaping error there is an unhandled
-  /// async failure that takes the test, or the frame, with it.
-  Future<HomeConfig?> refresh() async {
-    SharedPreferences? prefs;
-    String? etag;
+  Future<HomeConfig?> refresh() => _surface.refresh();
 
-    try {
-      prefs = await SharedPreferences.getInstance();
-      etag = prefs.getString(_etagPrefsKey);
-    } catch (error) {
-      // No storage available. Still worth fetching; it just cannot be
-      // conditional, and the result cannot be cached.
-      debugPrint('HomeConfigRepository: preferences unavailable ($error)');
-    }
+  /// Drops the home screen's cache and its ETag — not the offers screen's.
+  Future<void> clearCache() => _surface.clearCache();
 
-    final SurfaceResult? result = await _client.fetch(surfaceKey, etag: etag);
+  /// Parsing falls back to the compiled-in defaults field by field, so a
+  /// malformed payload degrades to the app's own look rather than throwing on
+  /// a build.
+  static HomeConfig _parse(Map<String, dynamic> payload) =>
+      HomeConfig.fromPayload(payload, fallback: HomeConfigDefaults.config);
 
-    if (result == null || result.notModified) return null;
-
-    final Map<String, dynamic> payload = result.payload!;
-
-    if (prefs != null) {
-      try {
-        await prefs.setString(_payloadPrefsKey, jsonEncode(payload));
-        if (result.etag != null) {
-          await prefs.setString(_etagPrefsKey, result.etag!);
-        }
-      } catch (error) {
-        // A cache that cannot be written is not a reason to drop a good
-        // payload; it only costs the next launch its head start.
-        debugPrint('HomeConfigRepository: cache write failed ($error)');
-      }
-    }
-
-    return _parse(payload);
-  }
-
-  /// Drops the cache and its ETag. Useful after a sign-out or a city change,
-  /// and the obvious thing to call if a payload is ever suspected bad.
-  Future<void> clearCache() async {
-    try {
-      final SharedPreferences prefs = await SharedPreferences.getInstance();
-      await prefs.remove(_payloadPrefsKey);
-      await prefs.remove(_etagPrefsKey);
-    } catch (error) {
-      debugPrint('HomeConfigRepository: cache clear failed ($error)');
-    }
-  }
-
-  /// Parsing always falls back to the compiled-in defaults, field by field,
-  /// so a malformed payload degrades to the app's own look rather than
-  /// throwing on a build.
-  HomeConfig _parse(Map<String, dynamic> payload) {
-    try {
-      return HomeConfig.fromPayload(
-        payload,
-        fallback: HomeConfigDefaults.config,
-      );
-    } catch (error) {
-      debugPrint('HomeConfigRepository: payload unusable ($error)');
-      return HomeConfigDefaults.config;
-    }
-  }
-
-  Future<Map<String, dynamic>?> _readCache() async {
-    try {
-      final SharedPreferences prefs = await SharedPreferences.getInstance();
-      final String? raw = prefs.getString(_payloadPrefsKey);
-      if (raw == null || raw.isEmpty) return null;
-
-      final Object? decoded = jsonDecode(raw);
-      return decoded is Map ? Map<String, dynamic>.from(decoded) : null;
-    } catch (error) {
-      debugPrint('HomeConfigRepository: cache unreadable ($error)');
-      return null;
-    }
-  }
-
-  void dispose() => _client.dispose();
+  void dispose() => _surface.dispose();
 }

@@ -9,10 +9,10 @@ import 'curated_gift_boxes/curated_gift_boxes_section.dart';
 import 'top_buys/top_buys.dart';
 import '../Offer/offer_screen.dart';
 import '../app_shell.dart';
-import 'product_list/navigation_helper.dart';
 import 'sdui/home_config.dart';
 import 'sdui/home_config_defaults.dart';
 import 'sdui/home_config_repository.dart';
+import 'sdui/surface_route.dart';
 import 'sdui/render/section_renderer.dart';
 import 'sdui/render/shop_home_sections.dart';
 import 'sdui/surface_view.dart';
@@ -189,29 +189,18 @@ class _ShopScreenState extends State<ShopScreen> {
   /// went unnoticed while the blocks were decorative; a `cta_strip` exists
   /// only to be tapped, which is what surfaced it.
   ///
-  /// What it can honestly do today is limited, and deliberately so:
+  /// **`surface` is a real route now.** It used to open the product list
+  /// alongside `category`, with a comment saying that was a stand-in because
+  /// `shops.home` was the only surface the app rendered. `shops.offers` landed
+  /// (doc 12 §8 step F), so a `cta_strip` here whose action targets
+  /// `shops.offers` opens the offers surface — the first time one
+  /// server-driven page links to another.
   ///
-  /// * `surface` and `category` both open the product list. That is exactly
-  ///   what the two retired CTA bands did — both called
-  ///   `openProductListScreen` — so behaviour is preserved rather than
-  ///   invented. It is a stand-in: the app has no surface router because
-  ///   `shops.home` is the only surface it renders (doc 12 G3, step F). When
-  ///   other surfaces land, this is the one place to route them.
-  /// * `url` is **not** launched. That needs `url_launcher`, and opening an
-  ///   arbitrary payload-supplied address from a merchandising block is a
-  ///   decision about external navigation, not a rendering detail. It is
-  ///   logged and ignored rather than half-implemented.
+  /// The map lives in [SurfaceRoute] rather than here, because the offers
+  /// screen needs the same routing for its own blocks, and two copies of a
+  /// navigation table is how a link starts going to the wrong page.
   void _onBlockAction(BuildContext context, Map<String, Object?> action) {
-    switch (action['kind']) {
-      case 'surface':
-      case 'category':
-        openProductListScreen(context);
-      default:
-        debugPrint(
-          'SDUI: block action ${action['kind']} is not routable yet '
-          '(${action['target'] ?? action['url'] ?? action['uid']})',
-        );
-    }
+    SurfaceRoute.follow(context, action);
   }
 
   /// The "All" body, in the order the payload asks for.

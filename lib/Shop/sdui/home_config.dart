@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 
 import 'media_ref.dart';
 import 'render/section_model.dart';
+import 'surface_body.dart';
 
 /// The Shop home screen's server-driven content
 /// (UDUR Backend Docs/11-home-sdui-build.md §5).
@@ -27,10 +28,17 @@ class HomeConfig {
   /// The payload key that hands the body over to the server.
   ///
   /// See [HomeConfig.fromPayload] for what it means and why it has to exist.
-  static const String composedKey = 'composed';
+  /// The rule itself lives in [SurfaceBody], shared with every other surface.
+  static const String composedKey = SurfaceBody.composedKey;
 
-  /// The one section type whose placement the app owns rather than the panel.
+  /// The one section type whose placement the app owns rather than the panel,
+  /// **on this surface**. Chrome is per surface: the offers screen has no
+  /// header band at all, and its own chrome was never a section type. See
+  /// `SurfaceRegistry::chrome()` for the server's half of the same fact.
   static const String headerType = 'home_header';
+
+  /// This surface's chrome, in the shape [SurfaceBody.sectionsFrom] takes.
+  static const Set<String> chrome = <String>{headerType};
 
   /// Builds from a `/surfaces/shops.home` payload.
   ///
@@ -64,33 +72,33 @@ class HomeConfig {
   }) {
     HeaderConfig header = fallback.header;
 
-    final Object? rawSections = payload['sections'];
+    // The chrome's *content*, picked out by type rather than by position —
+    // chrome is excluded from the orderable body, so where the header sits in
+    // `sections` carries no meaning.
+    final Map<String, dynamic>? headerSection =
+        SurfaceBody.sectionOfType(payload, headerType);
 
-    if (rawSections is List) {
-      for (final Object? section in rawSections) {
-        if (section is! Map) continue;
-        if (section['type'] != headerType) continue;
-
-        final Object? config = section['config'];
-        header = HeaderConfig.fromJson(
-          config is Map
-              ? Map<String, dynamic>.from(config)
-              : const <String, dynamic>{},
-          items: section['items'] is List
-              ? section['items'] as List<Object?>
-              : const <Object?>[],
-          fallback: fallback.header,
-        );
-      }
+    if (headerSection != null) {
+      final Object? config = headerSection['config'];
+      header = HeaderConfig.fromJson(
+        config is Map
+            ? Map<String, dynamic>.from(config)
+            : const <String, dynamic>{},
+        items: headerSection['items'] is List
+            ? headerSection['items'] as List<Object?>
+            : const <Object?>[],
+        fallback: fallback.header,
+      );
     }
 
     return HomeConfig(
+      // The body, through the one implementation of §3.1 every surface shares.
+      sections: SurfaceBody.sectionsFrom(
+        payload,
+        fallback: fallback.sections,
+        chrome: chrome,
+      ),
       header: header,
-      sections: payload[composedKey] == true
-          ? SectionModel.listFrom(rawSections)
-              .where((SectionModel s) => s.type != headerType)
-              .toList(growable: false)
-          : fallback.sections,
     );
   }
 }
