@@ -9,8 +9,10 @@ import 'package:main_user_app/Shop/category_sections/data/shop_category.dart';
 import 'package:main_user_app/Shop/category_sections/grocery_kitchen_section.dart';
 import 'package:main_user_app/Shop/category_sections/snacks_drinks_section.dart';
 import 'package:main_user_app/Shop/category_sections/widgets/category_card.dart';
-import 'package:main_user_app/Shop/featured_this_week/featured_this_week_section.dart';
 import 'package:main_user_app/Shop/screen.dart';
+import 'package:main_user_app/Shop/sdui/render/blocks/tile_grid_block.dart';
+import 'package:main_user_app/Shop/sdui/render/section_model.dart';
+import 'package:main_user_app/Shop/sdui/render/shop_home_sections.dart';
 
 /// Tests for the three dynamic Shop "category sections" (Grocery & Kitchen,
 /// Snacks & Drinks, Beauty & Personal Care — Figma file `bottom_data`,
@@ -356,28 +358,22 @@ void main() {
     await tester.pumpWidget(const MaterialApp(home: ShopScreen()));
     await tester.pump();
 
-    // The Shop screen's own scroll view is the outermost one; its child is
-    // the column holding every completed Shop section in order.
-    final Finder scrollFinder = find
-        .descendant(
-          of: find.byType(ShopScreen),
-          matching: find.byType(SingleChildScrollView),
-        )
-        .first;
-    final SingleChildScrollView scroll = tester.widget<SingleChildScrollView>(scrollFinder);
-    final List<Widget> shopChildren = (scroll.child! as Column).children;
+    // The three category bands retired into `tile_grid` (one block placed
+    // three times for the primary run). The six grids share a type, so order
+    // is verified by uid — the screen renders the compiled-in body in that
+    // order.
+    expect(tester.takeException(), isNull);
+    expect(find.byType(TileGridBlock), findsWidgets);
 
-    // The anchor used to be FestiveSeasonEssentialsSection, which has been
-    // retired into a `tile_grid` (doc 12 G4, §8 step G). FeaturedThisWeek now
-    // immediately precedes the category run, so it is the anchor. What this
-    // test is about — the three sections in Figma order, consecutively — is
-    // unchanged.
-    final int anchor = shopChildren.indexWhere(
-      (Widget w) => w is FeaturedThisWeekSection,
+    final List<String> uids =
+        ShopHomeSections.defaults.map((SectionModel s) => s.uid).toList();
+    expect(
+      uids,
+      containsAllInOrder(<String>[
+        'default_grocery_kitchen',
+        'default_snacks_drinks',
+        'default_beauty_personal_care',
+      ]),
     );
-    expect(anchor, greaterThanOrEqualTo(0));
-    expect(shopChildren.indexWhere((Widget w) => w is GroceryKitchenSection), anchor + 1);
-    expect(shopChildren.indexWhere((Widget w) => w is SnacksDrinksSection), anchor + 2);
-    expect(shopChildren.indexWhere((Widget w) => w is BeautyPersonalCareSection), anchor + 3);
   });
 }

@@ -390,9 +390,10 @@ void main() {
             .any((SectionModel s) => s.type == ShopHomeSections.banner),
         isFalse,
       );
-      // Twelve: seven of the original nineteen bands have been retired into
-      // the four generic blocks (doc 12 G4, §8 step G).
-      expect(ShopHomeSections.defaults.length, 12);
+      // Eleven: the body is ten generic-block instances plus the one bespoke
+      // band that does not fit a block (`home_zomato_vouchers`). Eighteen of
+      // the original nineteen bespoke bands are now retired.
+      expect(ShopHomeSections.defaults.length, 11);
     });
 
     test('both bespoke banners are now retired', () {

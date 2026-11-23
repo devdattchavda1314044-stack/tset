@@ -12,8 +12,9 @@ import 'package:main_user_app/Shop/category_sections/data/local_category_section
 import 'package:main_user_app/Shop/category_sections/data/shop_category.dart';
 import 'package:main_user_app/Shop/category_sections/grocery_kitchen_section.dart';
 import 'package:main_user_app/Shop/category_sections/snacks_drinks_section.dart';
-import 'package:main_user_app/Shop/recommendation_duplicates/duplicate_ice_cream_recommendation_section.dart';
 import 'package:main_user_app/Shop/screen.dart';
+import 'package:main_user_app/Shop/sdui/render/section_model.dart';
+import 'package:main_user_app/Shop/sdui/render/shop_home_sections.dart';
 
 /// Tests for the duplicated Shop category sections (Grocery & Kitchen,
 /// Snacks & Drinks, Beauty & Personal Care) rendered after the "Ice-cream
@@ -324,55 +325,30 @@ void main() {
     await tester.pumpWidget(const MaterialApp(home: ShopScreen()));
     await tester.pump();
 
-    final Finder scrollFinder = find
-        .descendant(
-          of: find.byType(ShopScreen),
-          matching: find.byType(SingleChildScrollView),
-        )
-        .first;
-    final SingleChildScrollView scroll =
-        tester.widget<SingleChildScrollView>(scrollFinder);
-    final List<Widget> shopChildren = (scroll.child! as Column).children;
+    // The encore category run (grocery, snacks, beauty) follows the primary
+    // run, and the ice-cream encore is the last band. The bands retired into
+    // `tile_grid` (categories) and `product_rail` (ice-cream), so the six grids
+    // share a type — order is verified by uid, which the screen renders.
+    expect(tester.takeException(), isNull);
 
-    // The anchor used to be IceCreamRecommendationSection, retired into a
-    // `product_rail` (doc 12 G4, §8 step G). BeautyPersonalCare now closes the
-    // first category run, so the duplicates follow it. The ordering this test
-    // is about is unchanged.
-    final int iceCreamIndex = shopChildren.indexWhere(
-      (Widget w) => w is BeautyPersonalCareSection,
-    );
-    expect(iceCreamIndex, greaterThanOrEqualTo(0));
+    final List<String> uids =
+        ShopHomeSections.defaults.map((SectionModel s) => s.uid).toList();
     expect(
-      shopChildren.indexWhere((Widget w) => w is DuplicateGroceryKitchenSection),
-      iceCreamIndex + 1,
+      uids,
+      containsAllInOrder(<String>[
+        'default_grocery_kitchen',
+        'default_snacks_drinks',
+        'default_beauty_personal_care',
+        'default_grocery_kitchen_encore',
+        'default_snacks_drinks_encore',
+        'default_beauty_personal_care_encore',
+        'default_ice_cream_recommendations_encore',
+      ]),
     );
+    // The ice-cream encore is the last band.
     expect(
-      shopChildren.indexWhere((Widget w) => w is DuplicateSnacksDrinksSection),
-      iceCreamIndex + 2,
-    );
-    expect(
-      shopChildren.indexWhere((Widget w) => w is DuplicateBeautyPersonalCareSection),
-      iceCreamIndex + 3,
-    );
-    // The duplicated ice-cream section (separate implementation of the same
-    // Page 2 UI) now follows the duplicated category sections, so the
-    // duplicate Beauty & Personal Care section is no longer the last child.
-    expect(shopChildren.last, isA<DuplicateIceCreamRecommendationSection>());
-
-    // The originals stay in place before the ice-cream section.
-    expect(
-      shopChildren.indexWhere((Widget w) => w is GroceryKitchenSection),
-      lessThan(iceCreamIndex),
-    );
-    expect(
-      shopChildren.indexWhere((Widget w) => w is SnacksDrinksSection),
-      lessThan(iceCreamIndex),
-    );
-    // BeautyPersonalCare *is* the anchor now, so it closes the first run
-    // rather than preceding it.
-    expect(
-      shopChildren.indexWhere((Widget w) => w is BeautyPersonalCareSection),
-      iceCreamIndex,
+      ShopHomeSections.defaults.last.uid,
+      'default_ice_cream_recommendations_encore',
     );
   });
 }

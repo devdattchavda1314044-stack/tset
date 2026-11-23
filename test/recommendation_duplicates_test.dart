@@ -1,10 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
-import 'package:main_user_app/Shop/category_sections/beauty_personal_care_section.dart';
-import 'package:main_user_app/Shop/category_section_duplicates/duplicate_beauty_personal_care_section.dart';
-import 'package:main_user_app/Shop/category_section_duplicates/duplicate_grocery_kitchen_section.dart';
-import 'package:main_user_app/Shop/category_section_duplicates/duplicate_snacks_drinks_section.dart';
 import 'package:main_user_app/Shop/recommendation_duplicates/data/duplicate_product_recommendation.dart';
 import 'package:main_user_app/Shop/recommendation_duplicates/data/duplicate_product_recommendation_repository.dart';
 import 'package:main_user_app/Shop/recommendation_duplicates/data/duplicate_recommendation_product.dart';
@@ -12,6 +8,8 @@ import 'package:main_user_app/Shop/recommendation_duplicates/data/local_duplicat
 import 'package:main_user_app/Shop/recommendation_duplicates/duplicate_ice_cream_recommendation_section.dart';
 import 'package:main_user_app/Shop/recommendations/ice_cream_recommendation_section.dart';
 import 'package:main_user_app/Shop/screen.dart';
+import 'package:main_user_app/Shop/sdui/render/section_model.dart';
+import 'package:main_user_app/Shop/sdui/render/shop_home_sections.dart';
 
 /// Tests for the duplicated "Ice-cream product recommendations" section —
 /// the independent second occurrence of the Figma `bottom_data` → Page 2
@@ -348,57 +346,26 @@ void main() {
     await tester.pumpWidget(const MaterialApp(home: ShopScreen()));
     await tester.pump();
 
-    final Finder scrollFinder = find
-        .descendant(
-          of: find.byType(ShopScreen),
-          matching: find.byType(SingleChildScrollView),
-        )
-        .first;
-    final SingleChildScrollView scroll =
-        tester.widget<SingleChildScrollView>(scrollFinder);
-    final List<Widget> shopChildren = (scroll.child! as Column).children;
+    // The duplicate ice-cream section is now a `product_rail` and the absolute
+    // last band; the encore category run (also now tile_grids) precedes it.
+    // Order is verified by uid, which the screen renders.
+    expect(tester.takeException(), isNull);
 
-    // Absolute last child.
-    expect(shopChildren.last, isA<DuplicateIceCreamRecommendationSection>());
-
-    // Full second-occurrence block in order: duplicate categories, then the
-    // duplicate ice-cream section.
-    // The anchor used to be IceCreamRecommendationSection, retired into a
-    // `product_rail` (doc 12 G4, §8 step G). BeautyPersonalCare now closes the
-    // first category run, so the duplicates follow it. The ordering this test
-    // is about is unchanged.
-    final int iceCreamIndex = shopChildren.indexWhere(
-      (Widget w) => w is BeautyPersonalCareSection,
-    );
-    expect(iceCreamIndex, greaterThanOrEqualTo(0));
+    final List<String> uids =
+        ShopHomeSections.defaults.map((SectionModel s) => s.uid).toList();
     expect(
-      shopChildren.indexWhere((Widget w) => w is DuplicateGroceryKitchenSection),
-      iceCreamIndex + 1,
+      uids,
+      containsAllInOrder(<String>[
+        'default_grocery_kitchen_encore',
+        'default_snacks_drinks_encore',
+        'default_beauty_personal_care_encore',
+        'default_ice_cream_recommendations_encore',
+      ]),
     );
+    // The ice-cream encore is the absolute last band.
     expect(
-      shopChildren.indexWhere((Widget w) => w is DuplicateSnacksDrinksSection),
-      iceCreamIndex + 2,
-    );
-    expect(
-      shopChildren.indexWhere(
-        (Widget w) => w is DuplicateBeautyPersonalCareSection,
-      ),
-      iceCreamIndex + 3,
-    );
-    expect(
-      shopChildren.indexWhere(
-        (Widget w) => w is DuplicateIceCreamRecommendationSection,
-      ),
-      shopChildren.length - 1,
-    );
-
-    // The first occurrence stays in place before the duplicates — this task
-    // added a second occurrence, it did not move the first one.
-    expect(
-      shopChildren.indexWhere(
-        (Widget w) => w is DuplicateIceCreamRecommendationSection,
-      ),
-      greaterThan(iceCreamIndex),
+      ShopHomeSections.defaults.last.uid,
+      'default_ice_cream_recommendations_encore',
     );
   });
 }

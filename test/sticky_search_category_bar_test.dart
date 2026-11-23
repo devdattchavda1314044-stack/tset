@@ -1,6 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
-import 'package:main_user_app/Shop/festive/products/festive_products_section.dart';
+import 'package:main_user_app/Shop/sdui/render/blocks/feature_grid_block.dart';
 import 'package:main_user_app/Shop/header/delivery_summary.dart';
 import 'package:main_user_app/Shop/top_buys/top_buys.dart';
 import 'package:main_user_app/Shop/header/header_section.dart';
@@ -23,7 +23,7 @@ import 'package:main_user_app/Shop/widgets/sticky_search_bar/sticky_search_categ
 /// scrolling (both rows, at rest and while pinned), landscape scaling,
 /// and horizontal notifications never activating the sticky bar.
 // `home_advertisement` was retired into a `banner` (doc 12 G4, §8 step G),
-// so the first band of the compiled-in body is now FestiveProductsSection.
+// so the first band of the compiled-in body is now FeatureGridBlock.
 // It is used here purely as a positional landmark — the numbers below are
 // the HEADER's height, not this band's — so the assertions are unchanged.
 void main() {
@@ -76,7 +76,7 @@ void main() {
     );
     expect(
       tester.getBottomLeft(find.byType(HeaderSection)).dy,
-      tester.getTopLeft(find.byType(FestiveProductsSection)).dy,
+      tester.getTopLeft(find.byType(FeatureGridBlock)).dy,
     );
   });
 
@@ -147,14 +147,14 @@ void main() {
   testWidgets('no additional vertical space while sticky', (tester) async {
     final ScrollPosition position = await pumpShopScreen(tester);
 
-    expect(tester.getTopLeft(find.byType(FestiveProductsSection)).dy, 224);
+    expect(tester.getTopLeft(find.byType(FeatureGridBlock)).dy, 224);
 
     position.jumpTo(95.0);
     await tester.pump();
 
     // The header box is unchanged: its bottom is still exactly 224 − 95.
     expect(tester.getBottomLeft(find.byType(HeaderSection)).dy, 129);
-    expect(tester.getTopLeft(find.byType(FestiveProductsSection)).dy, 129);
+    expect(tester.getTopLeft(find.byType(FeatureGridBlock)).dy, 129);
   });
 
   testWidgets('switching category while sticky keeps content directly below the bar',
@@ -370,7 +370,7 @@ void main() {
         48 * scale,
       ),
     );
-    expect(tester.getTopLeft(find.byType(FestiveProductsSection)).dy,
+    expect(tester.getTopLeft(find.byType(FeatureGridBlock)).dy,
         closeTo(224 * scale, 0.001));
 
     // Just below the scaled threshold (103·scale − gap): still the

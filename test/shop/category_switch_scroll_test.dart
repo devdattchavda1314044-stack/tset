@@ -1,6 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
-import 'package:main_user_app/Shop/festive/products/festive_products_section.dart';
+import 'package:main_user_app/Shop/sdui/render/blocks/feature_grid_block.dart';
 import 'package:main_user_app/Shop/header/delivery_summary.dart';
 import 'package:main_user_app/Shop/header/header_section.dart';
 import 'package:main_user_app/Shop/header/profile_icon.dart';
@@ -42,7 +42,7 @@ import 'package:main_user_app/Shop/widgets/sticky_search_bar/sticky_search_categ
 /// harness artifact, not a screen behavior. At height 800 the viewport is
 /// ~736 px, the max extent ~177, leaving room for the 102 px reset target.
 // `home_advertisement` was retired into a `banner` (doc 12 G4, §8 step G),
-// so the first band of the compiled-in body is now FestiveProductsSection.
+// so the first band of the compiled-in body is now FeatureGridBlock.
 // It is used here purely as a positional landmark — the numbers below are
 // the HEADER's height, not this band's — so the assertions are unchanged.
 void main() {
@@ -120,7 +120,7 @@ void main() {
     );
 
     // The home content starts directly below the header.
-    expect(tester.getTopLeft(find.byType(FestiveProductsSection)).dy, 224.0);
+    expect(tester.getTopLeft(find.byType(FeatureGridBlock)).dy, 224.0);
   });
 
   testWidgets(
@@ -208,9 +208,9 @@ void main() {
     expect(position.pixels, resetOffset);
     expect(find.byType(StickySearchCategoryBar), findsOneWidget);
     expect(find.byType(TopBuysSection), findsNothing);
-    expect(tester.getTopLeft(find.byType(FestiveProductsSection)).dy, barBottom);
+    expect(tester.getTopLeft(find.byType(FeatureGridBlock)).dy, barBottom);
     expect(
-      tester.getTopLeft(find.byType(FestiveProductsSection)).dy,
+      tester.getTopLeft(find.byType(FeatureGridBlock)).dy,
       tester.getBottomLeft(find.byType(StickySearchCategoryBar)).dy,
     );
   });
@@ -241,7 +241,7 @@ void main() {
         reason: 'after switching to $label',
       );
       final double firstSectionTop = label == 'All'
-          ? tester.getTopLeft(find.byType(FestiveProductsSection)).dy
+          ? tester.getTopLeft(find.byType(FeatureGridBlock)).dy
           : tester.getTopLeft(find.byType(TopBuysSection)).dy;
       expect(
         firstSectionTop,
@@ -278,7 +278,7 @@ void main() {
     expect(position.pixels, resetOffset);
     expect(find.byType(StickySearchCategoryBar), findsOneWidget);
     expect(find.byType(TopBuysSection), findsNothing);
-    expect(tester.getTopLeft(find.byType(FestiveProductsSection)).dy, barBottom);
+    expect(tester.getTopLeft(find.byType(FeatureGridBlock)).dy, barBottom);
   });
 
   testWidgets(

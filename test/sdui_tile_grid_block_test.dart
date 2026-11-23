@@ -398,27 +398,41 @@ void main() {
   });
 
   group('catalogue registration', () {
-    test('tile_grid is renderable and is not a compiled-in default', () {
+    test('tile_grid is renderable and is a compiled-in default', () {
+      // Option A (doc 12 §2, H4 reframed): a generic block's compiled-in
+      // instance is its entry in the bundled default payload, not nothing. The
+      // six category bands retired into `tile_grid`, so it is in `defaults`.
       expect(_renderer().knows(ShopHomeSections.tileGrid), isTrue);
       expect(
         ShopHomeSections.defaults
             .any((SectionModel s) => s.type == ShopHomeSections.tileGrid),
-        isFalse,
+        isTrue,
       );
     });
 
-    test('two of its three bands are retired; the third does not fit', () {
+    test('the bands it retired, and the one that retired into its own block', () {
       final SectionRenderer renderer = _renderer();
 
-      // Gifting corner (3 tiles) and festive season essentials (4 tiles) are
-      // gone: both were uniform grids and nothing else.
+      // Retired into this block: uniform grids. Gifting corner (3 tiles) and
+      // festive season essentials (4 tiles), and the six category bands.
       expect(renderer.knows(ShopHomeSections.retiredGiftingCorner), isFalse);
-      expect(renderer.knows(ShopHomeSections.retiredFestiveSeasonEssentials), isFalse);
+      expect(
+        ShopHomeSections.retired[ShopHomeSections.retiredGiftingCorner],
+        ShopHomeSections.tileGrid,
+      );
+      expect(renderer.knows(ShopHomeSections.retiredFestiveSeasonEssentials),
+          isFalse);
+      expect(renderer.knows(ShopHomeSections.retiredGroceryKitchen), isFalse);
 
-      // Festive products stays. Its first tile spans two rows, and a span is
-      // per-item geometry, which 03-design-system.md §4.3 refuses outright.
-      // It needs a block of its own — see doc 12 §5.
-      expect(renderer.knows(ShopHomeSections.festiveProducts), isTrue);
+      // Festive products retired into its own block, `feature_grid` (§5.2): its
+      // first tile spans two rows, a span is per-item geometry, and
+      // 03-design-system.md §4.3 refuses per-item geometry outright — so a
+      // uniform grid could not take it.
+      expect(renderer.knows(ShopHomeSections.retiredFestiveProducts), isFalse);
+      expect(
+        ShopHomeSections.retired[ShopHomeSections.retiredFestiveProducts],
+        ShopHomeSections.featureGrid,
+      );
     });
   });
 }

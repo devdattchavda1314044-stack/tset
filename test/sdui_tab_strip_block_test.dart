@@ -27,15 +27,17 @@ Map<String, Object?> _tab(
   String label, {
   String? startingPrice,
   required List<String> productLabels,
-}) =>
-    <String, Object?>{
+}) {
+    final Map<String, Object?> m = <String, Object?>{
       'label': label,
       'thumbnail': _art,
-      if (startingPrice != null) 'starting_price': startingPrice,
       'products': <Map<String, Object?>>[
         for (final String p in productLabels) _product(p),
       ],
     };
+    if (startingPrice != null) m['starting_price'] = startingPrice;
+    return m;
+  }
 
 SectionModel _strip({
   required List<Map<String, Object?>> tabs,

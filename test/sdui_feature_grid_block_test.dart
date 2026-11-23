@@ -24,15 +24,17 @@ Map<String, Object?> _tile(
   String? mrp,
   String? discount,
   Object? action,
-}) =>
-    <String, Object?>{
+}) {
+    final Map<String, Object?> m = <String, Object?>{
       'image': _art,
       'label': label,
-      if (price != null) 'price': price,
-      if (mrp != null) 'mrp': mrp,
-      if (discount != null) 'discount': discount,
-      if (action != null) 'action': action,
     };
+    if (price != null) m['price'] = price;
+    if (mrp != null) m['mrp'] = mrp;
+    if (discount != null) m['discount'] = discount;
+    if (action != null) m['action'] = action;
+    return m;
+  }
 
 SectionModel _grid({
   required List<Map<String, Object?>> items,

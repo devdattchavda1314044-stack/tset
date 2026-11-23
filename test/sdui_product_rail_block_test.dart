@@ -480,49 +480,54 @@ void main() {
   });
 
   group('catalogue registration', () {
-    test('product_rail is renderable and is not a compiled-in default', () {
+    test('product_rail is renderable and is a compiled-in default', () {
+      // Option A: the featured-this-week and ice-cream-encore bands retired
+      // into `product_rail`, so it is in `defaults`.
       expect(_renderer().knows(ShopHomeSections.productRail), isTrue);
       expect(
         ShopHomeSections.defaults
             .any((SectionModel s) => s.type == ShopHomeSections.productRail),
-        isFalse,
+        isTrue,
       );
     });
 
-    test('of its three §5 bands, two are retired and one is blocked', () {
+    test('the bands it retired, and the ones that retired into other blocks', () {
       final SectionRenderer renderer = _renderer();
 
-      // Retired by this block: a plain run of product cards.
+      // Retired into this block: plain runs of product cards.
+      expect(renderer.knows(ShopHomeSections.retiredIceCreamRecommendations),
+          isFalse);
       expect(
-        renderer.knows(ShopHomeSections.retiredIceCreamRecommendations),
-        isFalse,
+        ShopHomeSections.retired[ShopHomeSections.retiredIceCreamRecommendations],
+        ShopHomeSections.productRail,
       );
-
-      // Retired, but by `cta_strip`, not this one. The §5 table filed
-      // "Browse frequent purchases" under `product_rail`; §5.4 corrected it —
-      // one bordered box with an assortment image and "See all products" has
-      // no cards and nothing to scroll.
+      expect(renderer.knows(ShopHomeSections.retiredFeaturedThisWeek), isFalse);
       expect(
-        renderer.knows(ShopHomeSections.retiredBrowseFrequentPurchases),
-        isFalse,
+        ShopHomeSections.retired[ShopHomeSections.retiredFeaturedThisWeek],
+        ShopHomeSections.productRail,
       );
+      expect(renderer.knows(ShopHomeSections.retiredIceCreamRecommendationsEncore),
+          isFalse);
       expect(
         ShopHomeSections
-            .retired[ShopHomeSections.retiredBrowseFrequentPurchases],
-        ShopHomeSections.ctaStrip,
+            .retired[ShopHomeSections.retiredIceCreamRecommendationsEncore],
+        ShopHomeSections.productRail,
       );
 
-      // Still live: the party carousel's contents are chosen by the tab strip
-      // above it, and a rail has no concept of being driven from outside. It
-      // is blocked on the composite §5.6 decides, not on anything a rail is
-      // missing.
-      expect(renderer.knows(ShopHomeSections.partyCarousel), isTrue);
-
-      // Also still live: the duplicate ice-cream band is a separate widget
-      // and the cheapest retirement left, needing no new block.
+      // Retired into a different block. The party carousel retired into the
+      // `tab_strip` composite (§5.6) — a rail has no concept of being driven
+      // from outside, so the pair goes together. "Browse frequent purchases"
+      // retired into `cta_strip` (§5.4) — one bordered box is not a rail.
+      expect(renderer.knows(ShopHomeSections.retiredPartyCarousel), isFalse);
       expect(
-        renderer.knows(ShopHomeSections.iceCreamRecommendationsEncore),
-        isTrue,
+        ShopHomeSections.retired[ShopHomeSections.retiredPartyCarousel],
+        ShopHomeSections.tabStrip,
+      );
+      expect(renderer.knows(ShopHomeSections.retiredBrowseFrequentPurchases),
+          isFalse);
+      expect(
+        ShopHomeSections.retired[ShopHomeSections.retiredBrowseFrequentPurchases],
+        ShopHomeSections.ctaStrip,
       );
     });
   });
