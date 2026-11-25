@@ -12,7 +12,7 @@ import 'package:main_user_app/Shop/sdui/render/blocks/product_rail_block.dart';
 import 'package:main_user_app/Shop/sdui/render/blocks/tile_grid_block.dart';
 import 'package:main_user_app/Shop/sdui/render/section_model.dart';
 import 'package:main_user_app/Shop/sdui/render/shop_home_sections.dart';
-import 'package:main_user_app/Shop/vouchers/zomato_vouchers_section.dart';
+import 'package:main_user_app/Shop/sdui/render/blocks/voucher_row_block.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
 /// Step D of UDUR Backend Docs/12-sdui-generic-catalogue.md: the Shop home
@@ -78,7 +78,7 @@ void main() {
         _payload(body: <String>[
           ShopHomeSections.productRail,
           ShopHomeSections.tileGrid,
-          ShopHomeSections.zomatoVouchers,
+          ShopHomeSections.voucherRow,
         ]),
         fallback: HomeConfigDefaults.config,
       );
@@ -88,7 +88,7 @@ void main() {
         <String>[
           ShopHomeSections.productRail,
           ShopHomeSections.tileGrid,
-          ShopHomeSections.zomatoVouchers,
+          ShopHomeSections.voucherRow,
         ],
       );
     });
@@ -102,7 +102,7 @@ void main() {
       expect(config.sections.length, 1);
       expect(
         config.sections.any(
-          (SectionModel s) => s.type == ShopHomeSections.zomatoVouchers,
+          (SectionModel s) => s.type == ShopHomeSections.voucherRow,
         ),
         isFalse,
       );
@@ -200,10 +200,11 @@ void main() {
         ShopHomeSections.productRail,
       );
 
-      // The one bespoke band is still in the body, kept rather than forced.
+      // The vouchers band is still in the body — but as a `voucher_row`, the
+      // block it retired into (§5.9), not the bespoke type it used to be.
       expect(
         ShopHomeSections.defaults
-            .any((SectionModel s) => s.type == ShopHomeSections.zomatoVouchers),
+            .any((SectionModel s) => s.type == ShopHomeSections.voucherRow),
         isTrue,
       );
     });
@@ -265,7 +266,7 @@ void main() {
       // bespoke band that does not fit a block still renders.
       expect(find.byType(TileGridBlock), findsWidgets);
       expect(find.byType(ProductRailBlock), findsWidgets);
-      expect(find.byType(ZomatoVouchersSection), findsOneWidget);
+      expect(find.byType(VoucherRowBlock), findsOneWidget);
 
       expect(find.text('Blinkit in'), findsOneWidget);
     });
@@ -314,7 +315,7 @@ void main() {
       await tester.pumpAndSettle();
 
       expect(find.byType(TileGridBlock), findsOneWidget);
-      expect(find.byType(ZomatoVouchersSection), findsNothing);
+      expect(find.byType(VoucherRowBlock), findsNothing);
     });
 
     testWidgets('an all-hidden composed payload renders the header alone',
@@ -331,7 +332,7 @@ void main() {
       expect(find.byType(HeaderSection), findsOneWidget);
       expect(find.text('UDUR in'), findsOneWidget);
       expect(find.byType(TileGridBlock), findsNothing);
-      expect(find.byType(ZomatoVouchersSection), findsNothing);
+      expect(find.byType(VoucherRowBlock), findsNothing);
       expect(find.byType(ProductRailBlock), findsNothing);
     });
 
@@ -367,7 +368,7 @@ void main() {
       await tester.pump();
 
       expect(find.byType(TileGridBlock), findsWidgets);
-      expect(find.byType(ZomatoVouchersSection), findsOneWidget);
+      expect(find.byType(VoucherRowBlock), findsOneWidget);
     });
   });
 }

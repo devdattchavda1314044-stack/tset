@@ -21,10 +21,12 @@ import 'render/section_model.dart';
 /// The body sections are generic blocks carrying the same content the bespoke
 /// widgets used to draw — image paths are bundled assets, so the offline
 /// screen is the same blocks the online screen is, only the JSON's origin
-/// differs. `home_zomato_vouchers` stays bespoke here (doc 12 §5: it does not
-/// fit any block without a flag, so it is left rather than forced). The
-/// bespoke widgets whose bands retired are kept on disk for their isolated
-/// tests; they simply no longer render on this screen.
+/// differs. **Every section here is a generic block** — the vouchers band was
+/// the last holdout and retired into `voucher_row` (§5.9), so there is no
+/// longer any part of this screen whose content is compiled in as widget
+/// constants rather than described by a payload. The bespoke widgets whose
+/// bands retired are kept on disk for their isolated tests; they simply no
+/// longer render on this screen.
 class HomeConfigDefaults {
   const HomeConfigDefaults._();
 
@@ -95,12 +97,42 @@ class HomeConfigDefaults {
     ],
   };
 
-  /// `home_zomato_vouchers` does not fit any block without a flag (§5), so it
-  /// stays bespoke: its widget still renders, content-less here exactly as a
-  /// placement-only band.
+  // ── voucher_row: the vouchers band (§5.9) ────────────────────────────────
+  // The last band to retire, and the last entry here to stop being a bare
+  // `{uid, type}` placement stub: its content is now in the payload like every
+  // other block's, so an editor can change the amounts and the conditions
+  // without an app release.
+  //
+  // No `logo`. The band this replaces draws no artwork — its mark is a
+  // coloured square with a wordmark over it — so the default carries `brand`
+  // and lets `VoucherRowBlock` draw that square. It keeps a third-party logo
+  // out of `pubspec.yaml` while leaving an editor free to upload one.
   static const Map<String, dynamic> _zomatoVouchers = <String, dynamic>{
     'uid': 'default_zomato_vouchers',
-    'type': 'home_zomato_vouchers',
+    'type': 'voucher_row',
+    'config': <String, dynamic>{},
+    // `accent_soft` is the nearest ground in the §4.2 vocabulary to the band's
+    // own cream (#FDF3DB), and `columns: 2` is what it has always shown. This
+    // is the first default section to carry a `style`, which is the point: the
+    // band's appearance was Dart constants and is now tokens.
+    'style': <String, dynamic>{
+      'background': 'accent_soft',
+      'columns': 2,
+      'item_gap': 'sm',
+      'show_heading': false,
+    },
+    'items': <dynamic>[
+      <String, dynamic>{
+        'brand': 'zomato',
+        'label': '₹200 Zomato Voucher',
+        'condition': 'On order above ₹999',
+      },
+      <String, dynamic>{
+        'brand': 'zomato',
+        'label': '₹500 Zomato Voucher',
+        'condition': 'On order above ₹1,999',
+      },
+    ],
   };
 
   // ── tab_strip: the party collections + carousel (§5.6) ──────────────────

@@ -8,19 +8,20 @@ import 'package:main_user_app/Shop/sdui/home_config.dart';
 import 'package:main_user_app/Shop/sdui/home_config_defaults.dart';
 import 'package:main_user_app/Shop/sdui/home_config_repository.dart';
 import 'package:main_user_app/Shop/sdui/render/blocks/tile_grid_block.dart';
+import 'package:main_user_app/Shop/sdui/render/blocks/voucher_row_block.dart';
 import 'package:main_user_app/Shop/sdui/render/section_model.dart';
 import 'package:main_user_app/Shop/sdui/render/section_renderer.dart';
 import 'package:main_user_app/Shop/sdui/render/shop_home_sections.dart';
 import 'package:main_user_app/Shop/sdui/render/unknown_section.dart';
 import 'package:main_user_app/Shop/sdui/surface_view.dart';
-import 'package:main_user_app/Shop/vouchers/zomato_vouchers_section.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
 /// Step G: retiring the bespoke bands safely (doc 12 G4, §8 step G).
 ///
-/// Eleven of the twelve bespoke bands are now retired into the generic
-/// catalogue. `home_zomato_vouchers` is the one that does not fit any block
-/// without a flag (§5), so it stays bespoke — the only live, non-generic band.
+/// **All nineteen bespoke bands are now retired into the generic catalogue.**
+/// The last was `home_zomato_vouchers`, into `voucher_row` (§5.9), so the
+/// renderer no longer registers a single non-generic type and no part of the
+/// home body's content lives in Dart.
 ///
 /// **This file is the safety argument for retiring anything at all.**
 /// `surface_versions` rows are immutable and a phone caches the last good
@@ -32,8 +33,9 @@ import 'package:shared_preferences/shared_preferences.dart';
 /// skipped, one line is logged, and the rest of the screen renders.
 
 /// A payload in the shape `GET /api/v1/surfaces/shops.home` returns. The body
-/// mixes a live generic block (`tile_grid`), the one live bespoke band
-/// (`home_zomato_vouchers`), and a retired type (`home_gifting_corner`).
+/// mixes two live generic blocks (`tile_grid` and `voucher_row`) with a retired
+/// type (`home_gifting_corner`), so the skip can be observed against blocks
+/// that do render.
 Map<String, dynamic> _payloadNamingTheRetiredType() {
   return <String, dynamic>{
     'key': 'shops.home',
@@ -65,12 +67,19 @@ Map<String, dynamic> _payloadNamingTheRetiredType() {
         'config': <String, dynamic>{},
         'items': <dynamic>[],
       },
-      // The one band that stays bespoke.
+      // The band that used to be bespoke, now a generic block with its
+      // content in the payload.
       <String, dynamic>{
         'uid': 'sec_vouchers',
-        'type': ShopHomeSections.zomatoVouchers,
+        'type': ShopHomeSections.voucherRow,
         'config': <String, dynamic>{},
-        'items': <dynamic>[],
+        'items': <dynamic>[
+          <String, dynamic>{
+            'brand': 'zomato',
+            'label': '₹200 Zomato Voucher',
+            'condition': 'On order above ₹999',
+          },
+        ],
       },
     ],
   };
@@ -86,12 +95,12 @@ void main() {
   setUp(UnknownSection.resetLog);
 
   group('the retirement itself', () {
-    test('eleven bands retired; the body is generic blocks plus one bespoke', () {
-      // Twelve bespoke bands became eleven retirements. The compiled-in body is
-      // the generic blocks (ten instances) plus `home_zomato_vouchers`, the one
-      // band that does not fit a block — eleven in all.
+    test('every band retired; the body is generic blocks and nothing else', () {
+      // Nineteen bespoke bands, nineteen retirements. The compiled-in body is
+      // eleven generic-block instances — the last of them `voucher_row`, which
+      // replaced the one band that had held out (§5.9).
       expect(ShopHomeSections.defaults.length, 11);
-      expect(ShopHomeSections.retired.length, 18);
+      expect(ShopHomeSections.retired.length, 19);
 
       // No retired key is in the compiled-in body.
       for (final String key in ShopHomeSections.retired.keys) {
@@ -99,6 +108,18 @@ void main() {
           ShopHomeSections.defaults.any((SectionModel s) => s.type == key),
           isFalse,
           reason: key,
+        );
+      }
+
+      // The claim this round is for, and the one worth a test rather than a
+      // comment: there is no bespoke type left in the body at all. Every
+      // default section is a catalogue block, so the whole screen below the
+      // header is describable by a payload.
+      for (final SectionModel section in ShopHomeSections.defaults) {
+        expect(
+          ShopHomeSections.genericBlocks,
+          contains(section.type),
+          reason: '${section.uid} is a ${section.type}',
         );
       }
     });
@@ -119,10 +140,11 @@ void main() {
       }
     });
 
-    test('the eleven retirements map to the four blocks that absorbed them', () {
+    test('the nineteen retirements map to the seven blocks that absorbed them', () {
       // Written out, because the mapping is the evidence doc 12 §5 wanted:
-      // six blocks absorbed the original nineteen, and this round retired
-      // eleven more into the same six (two new: feature_grid, tab_strip).
+      // seven generic blocks absorbed all nineteen bespoke bands. The last
+      // entry is the one §5.9 had recorded as a miss, and it is the only
+      // retirement that needed a new block rather than an existing one.
       expect(ShopHomeSections.retired, <String, String>{
         'home_gifting_corner': 'tile_grid',
         'home_advertisement': 'banner',
@@ -142,6 +164,7 @@ void main() {
         'home_snacks_drinks_encore': 'tile_grid',
         'home_beauty_personal_care_encore': 'tile_grid',
         'home_ice_cream_recommendations_encore': 'product_rail',
+        'home_zomato_vouchers': 'voucher_row',
       });
     });
 
@@ -195,12 +218,11 @@ void main() {
         ),
       );
 
-      // The tile_grid (generic) and the bespoke vouchers both render; the
-      // retired gifting corner is skipped, not an empty box, so the page
-      // closes up behind it.
+      // Both live blocks render; the retired gifting corner is skipped, not an
+      // empty box, so the page closes up behind it.
       expect(children.length, 2);
       expect(find.byType(TileGridBlock), findsOneWidget);
-      expect(find.byType(ZomatoVouchersSection), findsOneWidget);
+      expect(find.byType(VoucherRowBlock), findsOneWidget);
 
       // Skipped, not thrown.
       expect(tester.takeException(), isNull);
@@ -229,12 +251,12 @@ void main() {
       await tester.pumpAndSettle();
 
       // The header carries the cached payload's copy; the body is the blocks
-      // the build still knows (tile_grid + vouchers), and the retired one is
-      // gone without a hole.
+      // the build still knows (tile_grid + voucher_row), and the retired one
+      // is gone without a hole.
       expect(find.byType(HeaderSection), findsOneWidget);
       expect(find.text('UDUR in'), findsOneWidget);
       expect(find.byType(TileGridBlock), findsOneWidget);
-      expect(find.byType(ZomatoVouchersSection), findsOneWidget);
+      expect(find.byType(VoucherRowBlock), findsOneWidget);
 
       expect(tester.takeException(), isNull);
     });

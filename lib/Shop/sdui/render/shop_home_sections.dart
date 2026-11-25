@@ -1,12 +1,12 @@
 import 'package:flutter/material.dart';
 
-import '../../vouchers/zomato_vouchers_section.dart';
 import 'blocks/banner_block.dart';
 import 'blocks/cta_strip_block.dart';
 import 'blocks/feature_grid_block.dart';
 import 'blocks/product_rail_block.dart';
 import 'blocks/tab_strip_block.dart';
 import 'blocks/tile_grid_block.dart';
+import 'blocks/voucher_row_block.dart';
 import '../home_config_defaults.dart';
 import 'section_model.dart';
 import 'section_renderer.dart';
@@ -19,17 +19,19 @@ import 'section_renderer.dart';
 /// a payload of generic blocks (see `HomeConfigDefaults`). The keys are the
 /// contract with the panel — written out, never derived from class names.
 ///
-/// Eleven of the twelve bespoke bands are now retired into the generic
-/// catalogue. A retired key stays here only as a **tombstone**: it is not in
-/// [defaults], has no builder, and is named in [retired]. So a payload that
-/// still names it — every version published before the swap, including
-/// whatever sits in a phone's disk cache — hits fail-soft rule 1 and is
-/// skipped while the rest of the screen renders. `test/sdui_retired_type_test.dart`
-/// pins that.
+/// **Every bespoke band is now retired.** All nineteen are tombstones and the
+/// renderer below is the generic catalogue and nothing else, which is the
+/// finished state of doc 12 step G for this screen: there is no longer any
+/// part of the home body whose content lives in Dart rather than in a payload.
 ///
-/// `home_zomato_vouchers` is the one band that does **not** fit any block
-/// without a flag (§5), so it stays bespoke: its widget still renders, and its
-/// key stays live here.
+/// A retired key stays here only as a **tombstone**: it is not in [defaults],
+/// has no builder, and is named in [retired]. So a payload that still names it
+/// — every version published before the swap, including whatever sits in a
+/// phone's disk cache — hits fail-soft rule 1 and is skipped while the rest of
+/// the screen renders. `test/sdui_retired_type_test.dart` pins that.
+///
+/// The last to go was `home_zomato_vouchers`, into `voucher_row` (§5.9); see
+/// [retiredZomatoVouchers] for why it took a block of its own.
 ///
 /// **The header is not here.** `home_header` renders above this list and
 /// outside it, permanently: `screen.dart` derives both sticky-scroll
@@ -100,10 +102,15 @@ class ShopHomeSections {
   static const String retiredIceCreamRecommendationsEncore =
       'home_ice_cream_recommendations_encore';
 
-  /// **Live.** `home_zomato_vouchers` does not fit any block without a flag
-  /// (a voucher is a horizontal row with a chevron; `tile_grid` is
-  /// image-above-label), so it is left bespoke rather than forced (§5).
-  static const String zomatoVouchers = 'home_zomato_vouchers';
+  /// Retired → `voucher_row` (§5.9). **The last bespoke band on this screen.**
+  ///
+  /// It was carried as live for three rounds, and the reason is recorded in
+  /// §5.9: a voucher is a horizontal row with a chevron, and `tile_grid` is
+  /// image-above-label while `cta_strip` is a single bar with no items. Both
+  /// observations were right; the conclusion — leave it bespoke — is what
+  /// changed. The answer was a block of its own, not a flag on an existing
+  /// one, which is §9's test applied rather than worked around.
+  static const String retiredZomatoVouchers = 'home_zomato_vouchers';
 
   // ── The generic catalogue. --------------------------------------------
 
@@ -113,6 +120,7 @@ class ShopHomeSections {
   static const String ctaStrip = 'cta_strip';
   static const String featureGrid = 'feature_grid';
   static const String tabStrip = 'tab_strip';
+  static const String voucherRow = 'voucher_row';
 
   /// Every band that was real and is not any more, and what replaced it.
   ///
@@ -140,6 +148,7 @@ class ShopHomeSections {
     retiredSnacksDrinksEncore: tileGrid,
     retiredBeautyPersonalCareEncore: tileGrid,
     retiredIceCreamRecommendationsEncore: productRail,
+    retiredZomatoVouchers: voucherRow,
   };
 
   /// Every generic block this build can draw. A generic block's compiled-in
@@ -152,6 +161,7 @@ class ShopHomeSections {
     ctaStrip,
     featureGrid,
     tabStrip,
+    voucherRow,
   ];
 
   /// The compiled-in body, parsed from the bundled default payload
@@ -163,12 +173,16 @@ class ShopHomeSections {
 
   /// Type -> widget for the Shop home body.
   ///
-  /// The generic catalogue plus the one bespoke band that does not fit a block
-  /// (`zomato_vouchers`). The `partyTabIndex` / `onPartyTabSelected` /
-  /// `partyCarouselController` parameters are vestigial: the party pair retired
-  /// into `tab_strip`, which owns its own selection, so nothing here reads
-  /// them. They stay on the signature only so existing callers need not
-  /// change; a later pass can drop them with the screen's party state.
+  /// **The generic catalogue, and nothing else.** Every entry is a block from
+  /// `blocks/`, reusable across surfaces and configured entirely by the
+  /// payload; no builder here reaches for a bespoke widget or a compiled-in
+  /// constant.
+  ///
+  /// The `partyTabIndex` / `onPartyTabSelected` / `partyCarouselController`
+  /// parameters are vestigial: the party pair retired into `tab_strip`, which
+  /// owns its own selection, so nothing here reads them. They stay on the
+  /// signature only so existing callers need not change; a later pass can drop
+  /// them with the screen's party state.
   static SectionRenderer renderer({
     required int partyTabIndex,
     required ValueChanged<int> onPartyTabSelected,
@@ -188,8 +202,8 @@ class ShopHomeSections {
           FeatureGridBlock(section: section, onAction: onBlockAction),
       tabStrip: (_, SectionModel section) =>
           TabStripBlock(section: section, onAction: onBlockAction),
-      // The one band that does not fit a block — see zomatoVouchers above.
-      zomatoVouchers: (_, _) => const ZomatoVouchersSection(),
+      voucherRow: (_, SectionModel section) =>
+          VoucherRowBlock(section: section, onAction: onBlockAction),
     });
   }
 }
