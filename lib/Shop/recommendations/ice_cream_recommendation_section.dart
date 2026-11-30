@@ -31,7 +31,9 @@ class IceCreamRecommendationSection extends StatelessWidget {
   final ProductRecommendationRepository repository;
 
   @override
-  Widget build(BuildContext context) {
+  Widget build(BuildContext context) => RepaintBoundary(child: _build(context));
+
+  Widget _build(BuildContext context) {
     return ProductRecommendationView(
       sectionId: sectionId,
       repository: repository,

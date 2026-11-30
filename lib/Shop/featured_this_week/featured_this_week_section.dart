@@ -28,9 +28,14 @@ class FeaturedThisWeekSection extends StatelessWidget {
   // Card constants
   static const double _cardW = 116.0;
   static const double _cardH = 138.0;
-  static const double _cardBorderWidth = 2.5;
+  static const double _cardBorderWidth = 0.5;
   static const Color _cardBorderColor = Color(0xFF3478FF);
   static const double _cardRadius = 13.0;
+  /// The exported Figma assets have a ~5px thick blue border baked into
+  /// the PNG raster. We inset the image by this amount on every edge so
+  /// the baked-in border is cropped away, and then draw a thin 0.5px
+  /// code-level border for a crisp result.
+  static const double _assetBorderInset = 5.0;
 
   // Card image assets (exported from Figma card frame nodes at 2× scale:
   //   3:2606, 3:2609, 3:2612, 3:2615 — each 116 × 138 at 1× logical pixels)
@@ -58,7 +63,9 @@ class FeaturedThisWeekSection extends StatelessWidget {
   ];
 
   @override
-  Widget build(BuildContext context) {
+  Widget build(BuildContext context) => RepaintBoundary(child: _build(context));
+
+  Widget _build(BuildContext context) {
     return LayoutBuilder(
       builder: (context, constraints) {
         final double width =
@@ -118,6 +125,7 @@ class FeaturedThisWeekSection extends StatelessWidget {
                               borderWidth: _cardBorderWidth * scale,
                               borderColor: _cardBorderColor,
                               borderRadius: _cardRadius * scale,
+                              assetBorderInset: _assetBorderInset * scale,
                             ),
                           ],
                         ],
@@ -153,9 +161,11 @@ class _CardData {
 /// A single featured brand card.
 ///
 /// The exported asset already contains the correct Figma image crop
-/// (the full card frame node was exported at 2× scale). We display it
-/// with [BoxFit.fill] to exactly reproduce the Figma artwork including
-/// the rounded corners and border applied via [BoxDecoration].
+/// (the full card frame node was exported at 2× scale). The PNG raster
+/// includes a ~5px thick blue border that is part of the bitmap data.
+/// We clip past that baked-in border using a negative inset so the
+/// visible border comes exclusively from the thin [BoxDecoration] border
+/// drawn by the code (~0.5 logical px).
 class _BrandCard extends StatelessWidget {
   const _BrandCard({
     required this.data,
@@ -164,6 +174,7 @@ class _BrandCard extends StatelessWidget {
     required this.borderWidth,
     required this.borderColor,
     required this.borderRadius,
+    required this.assetBorderInset,
   });
 
   final _CardData data;
@@ -172,9 +183,15 @@ class _BrandCard extends StatelessWidget {
   final double borderWidth;
   final Color borderColor;
   final double borderRadius;
+  /// Logical pixels to crop from each edge of the PNG to remove the
+  /// baked-in thick border.
+  final double assetBorderInset;
 
   @override
   Widget build(BuildContext context) {
+    final double innerRadius =
+        (borderRadius - borderWidth).clamp(0.0, double.infinity);
+
     return Container(
       width: width,
       height: height,
@@ -183,15 +200,17 @@ class _BrandCard extends StatelessWidget {
         border: Border.all(color: borderColor, width: borderWidth),
       ),
       child: ClipRRect(
-        borderRadius: BorderRadius.circular(
-          (borderRadius - borderWidth).clamp(0.0, double.infinity),
-        ),
-        child: Image.asset(
-          data.asset,
-          width: width,
-          height: height,
-          fit: BoxFit.fill,
-          semanticLabel: data.label,
+        borderRadius: BorderRadius.circular(innerRadius),
+        child: OverflowBox(
+          maxWidth: width + assetBorderInset * 2,
+          maxHeight: height + assetBorderInset * 2,
+          child: Image.asset(
+            data.asset,
+            width: width + assetBorderInset * 2,
+            height: height + assetBorderInset * 2,
+            fit: BoxFit.fill,
+            semanticLabel: data.label,
+          ),
         ),
       ),
     );

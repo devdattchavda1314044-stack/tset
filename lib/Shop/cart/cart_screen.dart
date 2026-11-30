@@ -1,30 +1,40 @@
 import 'package:flutter/material.dart';
 
-import 'cart_controller.dart';
-import 'cart_scope.dart';
-import 'data/cart_price_math.dart';
-import 'data/cart_tokens.dart';
-import 'sections/cart_bill_section.dart';
-import 'sections/cart_cancellation_section.dart';
-import 'sections/cart_coupons_section.dart';
-import 'sections/cart_delivery_address_bar.dart';
-import 'sections/cart_delivery_instructions_section.dart';
-import 'sections/cart_donation_section.dart';
-import 'sections/cart_gift_section.dart';
-import 'sections/cart_gst_section.dart';
-import 'sections/cart_header_section.dart';
-import 'sections/cart_items_section.dart';
-import 'sections/cart_partner_tip_section.dart';
-import 'sections/cart_payment_footer.dart';
-import 'sections/cart_recipient_section.dart';
-import 'sections/cart_recommendations_section.dart';
-import 'sections/cart_special_deal_section.dart';
-import 'sections/cart_wishlist_section.dart';
+import '../../shared/widgets/skeleton_loading/skeleton_loading.dart';
+import '../skeletons/shop_skeletons.dart';
+import '../cart_state/cart_controller.dart';
+import '../cart_state/cart_scope.dart';
+import 'bill_details/bill_details_section.dart';
+import 'cancellation_policy/cancellation_policy_section.dart';
+import 'coupons/coupon_full_screen.dart';
+import 'coupons/coupons_section.dart';
+import 'delivery_address/delivery_address_section.dart';
+import 'delivery_and_cart_items/delivery_and_cart_items_section.dart';
+import 'header/cart_header.dart';
+import 'order_recipient/order_recipient_section.dart';
+import 'payment_footer/payment_footer_section.dart';
+import 'product_recommendations/product_recommendations_section.dart';
+import 'your_wishlist/your_wishlist_section.dart';
+import '../orders/order_conform_screen.dart';
+
+Future<T?> openCartScreen<T extends Object?>(BuildContext context) {
+  final CartController cartController = CartScope.of(context);
+
+  return Navigator.of(context, rootNavigator: true).push<T>(
+    MaterialPageRoute<T>(
+      builder: (BuildContext _) =>
+          CartScope(controller: cartController, child: const CartScreen()),
+    ),
+  );
+}
 
 class CartScreen extends StatelessWidget {
   const CartScreen({super.key, this.controller});
 
   final CartController? controller;
+
+  static const double referenceWidth = 1080;
+  static const Color pageBackground = Color(0xFFF5F6FB);
 
   void _handleBack(BuildContext context) {
     Navigator.of(context).maybePop();
@@ -32,96 +42,83 @@ class CartScreen extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final CartController? cart = controller ?? CartScope.maybeOf(context);
-    final double scale = CartTokens.scaleOf(context);
-    final double topInset = MediaQuery.paddingOf(context).top;
-    final double bottomInset = MediaQuery.paddingOf(context).bottom;
+    final CartController? scoped = CartScope.maybeOf(context);
+    final CartController effective = controller ?? scoped ?? CartController();
 
-    return PopScope(
-      canPop: true,
-      child: Scaffold(
-        backgroundColor: CartTokens.pageBg,
-        body: cart == null
-            ? const SizedBox.shrink()
-            : ListenableBuilder(
-                listenable: cart,
-                builder: (BuildContext context, Widget? child) {
-                  final CartBillSummary summary = summarizeCart(cart.items);
-                  final double footerTotalHeight =
-                      (120 + 169) * scale + bottomInset;
-
-                  return Stack(
-                    children: <Widget>[
-                      Positioned.fill(
-                        child: SingleChildScrollView(
-                          padding: EdgeInsets.only(
-                            top: topInset + 246 * scale,
-                            bottom: footerTotalHeight + 32 * scale,
-                          ),
-                          child: Column(
-                            crossAxisAlignment: CrossAxisAlignment.start,
-                            children: <Widget>[
-                              SizedBox(height: 32 * scale),
-                              CartRecipientSection(scale: scale),
-                              SizedBox(height: 34 * scale),
-                              CartSpecialDealSection(scale: scale),
-                              SizedBox(height: 34 * scale),
-                              CartItemsSection(scale: scale, cart: cart),
-                              SizedBox(height: 30 * scale),
-                              CartGiftSection(scale: scale),
-                              SizedBox(height: 34 * scale),
-                              CartRecommendationsSection(scale: scale),
-                              SizedBox(height: 32 * scale),
-                              CartWishlistSection(scale: scale),
-                              SizedBox(height: 32 * scale),
-                              CartCouponsSection(scale: scale),
-                              SizedBox(height: 34 * scale),
-                              CartBillSection(scale: scale, summary: summary),
-                              SizedBox(height: 32 * scale),
-                              CartGstSection(scale: scale),
-                              SizedBox(height: 32 * scale),
-                              CartDeliveryInstructionsSection(scale: scale),
-                              SizedBox(height: 34 * scale),
-                              CartDonationSection(scale: scale),
-                              SizedBox(height: 34 * scale),
-                              CartPartnerTipSection(scale: scale),
-                              SizedBox(height: 32 * scale),
-                              CartCancellationSection(scale: scale),
-                            ],
-                          ),
-                        ),
-                      ),
-                      Positioned(
-                        left: 0,
-                        right: 0,
-                        top: 0,
-                        child: CartHeaderSection(
-                          scale: scale,
-                          topInset: topInset,
-                          onBack: () => _handleBack(context),
-                        ),
-                      ),
-                      Positioned(
-                        left: 0,
-                        right: 0,
-                        bottom: 0,
-                        child: Column(
-                          mainAxisSize: MainAxisSize.min,
-                          children: <Widget>[
-                            CartDeliveryAddressBar(scale: scale),
-                            CartPaymentFooter(
-                              scale: scale,
-                              bottomInset: bottomInset,
-                              summary: summary,
-                            ),
-                          ],
-                        ),
-                      ),
-                    ],
+    final Widget scaffold = Scaffold(
+      backgroundColor: pageBackground,
+      body: LayoutBuilder(
+        builder: (BuildContext context, BoxConstraints constraints) {
+          final double scale = constraints.maxWidth / referenceWidth;
+          return SingleChildScrollView(
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: <Widget>[
+                SizedBox(height: MediaQuery.paddingOf(context).top),
+                RepaintBoundary(
+                  child: CartHeader(onBack: () => _handleBack(context)),
+                ),
+                SizedBox(height: 32 * scale),
+                const RepaintBoundary(child: OrderRecipientSection()),
+                SizedBox(height: 34 * scale),
+                const RepaintBoundary(
+                  child: DeliveryAndCartItemsSection(),
+                ),
+                SizedBox(height: 34 * scale),
+                const RepaintBoundary(
+                  child: ProductRecommendationsSection(),
+                ),
+                SizedBox(height: 34 * scale),
+                const RepaintBoundary(child: YourWishlistSection()),
+                SizedBox(height: 34 * scale),
+                RepaintBoundary(
+                  child: CouponsSection(
+                    onTap: () => CouponFullScreen.show(context),
+                  ),
+                ),
+                SizedBox(height: 34 * scale),
+                const RepaintBoundary(child: BillDetailsSection()),
+                SizedBox(height: 20 * scale),
+                const RepaintBoundary(child: CancellationPolicySection()),
+                SizedBox(height: 40 * scale),
+              ],
+            ),
+          );
+        },
+      ),
+      bottomNavigationBar: ColoredBox(
+        color: Colors.white,
+        child: SafeArea(
+          top: false,
+          child: Column(
+            mainAxisSize: MainAxisSize.min,
+            children: <Widget>[
+              const DeliveryAddressSection(),
+              PaymentFooterSection(
+                onPlaceOrder: () {
+                  Navigator.of(context).push(
+                    MaterialPageRoute<void>(
+                      builder: (_) => const OrderConformScreen(),
+                    ),
                   );
                 },
               ),
+            ],
+          ),
+        ),
       ),
     );
+
+    final Widget gated = ScreenSkeletonGate(
+      skeleton: CartSkeleton(
+        scale: MediaQuery.sizeOf(context).width / CartScreen.referenceWidth,
+      ),
+      child: scaffold,
+    );
+
+    if (scoped == null) {
+      return CartScope(controller: effective, child: gated);
+    }
+    return gated;
   }
 }

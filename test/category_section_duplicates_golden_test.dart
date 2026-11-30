@@ -1,4 +1,4 @@
-import 'package:flutter/material.dart';
+﻿import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:main_user_app/Shop/category_section_duplicates/duplicate_beauty_personal_care_section.dart';
@@ -10,38 +10,13 @@ import 'package:main_user_app/Shop/category_section_duplicates/duplicate_snacks_
 ///
 /// Each duplicate section is captured with the exact same setup as
 /// `category_sections_golden_test.dart` (real Poppins fonts, 1080px Figma
-/// reference width, 1× device pixel ratio) — but matched against the
+/// reference width, 1Ã— device pixel ratio) â€” but matched against the
 /// ORIGINAL sections' golden files. A passing comparison means the duplicate
 /// rasterizes bit-for-bit the same image as the original section:
-/// `goldens/category_grocery_kitchen.png` (1080 × 833),
-/// `goldens/category_snacks_drinks.png` (1080 × 833) and
-/// `goldens/category_beauty_personal_care.png` (1080 × 398).
+/// `goldens/category_grocery_kitchen.png` (1080 Ã— 833),
+/// `goldens/category_snacks_drinks.png` (1080 Ã— 833) and
+/// `goldens/category_beauty_personal_care.png` (1080 Ã— 398).
 void main() {
-  /// All category crops, precached before golden capture so the async image
-  /// decodes complete inside the test's real async context.
-  const List<String> allAssets = <String>[
-    'assets/shop/category_sections/category_vegetables_fruits.png',
-    'assets/shop/category_sections/category_atta_rice_dal.png',
-    'assets/shop/category_sections/category_oil_ghee_masala.png',
-    'assets/shop/category_sections/category_dairy_bread_eggs.png',
-    'assets/shop/category_sections/category_bakery_biscuits.png',
-    'assets/shop/category_sections/category_dry_fruits_cereals.png',
-    'assets/shop/category_sections/category_chicken_meat_fish.png',
-    'assets/shop/category_sections/category_kitchenware_appliances.png',
-    'assets/shop/category_sections/category_chips_namkeen.png',
-    'assets/shop/category_sections/category_sweets_chocolates.png',
-    'assets/shop/category_sections/category_drinks_juices.png',
-    'assets/shop/category_sections/category_tea_coffee_milk_drinks.png',
-    'assets/shop/category_sections/category_instant_food.png',
-    'assets/shop/category_sections/category_sauces_spreads.png',
-    'assets/shop/category_sections/category_paan_corner.png',
-    'assets/shop/category_sections/category_ice_creams_more.png',
-    'assets/shop/category_sections/category_bath_body.png',
-    'assets/shop/category_sections/category_hair.png',
-    'assets/shop/category_sections/category_skin_face.png',
-    'assets/shop/category_sections/category_beauty.png',
-  ];
-
   setUpAll(() async {
     TestWidgetsFlutterBinding.ensureInitialized();
 
@@ -75,12 +50,16 @@ void main() {
       ),
     );
 
-    // Force the async image decodes to complete inside the test's real
-    // async context, then rebuild so every Image renders decoded pixels.
+    // Let the FutureBuilder resolve so the real Image widgets exist.
+    await tester.pumpAndSettle();
+
+    // Precache the EXACT providers the widgets use. cacheWidth wraps each
+    // AssetImage in ResizeImage, so precaching a bare AssetImage cannot
+    // populate the image cache the cards read from.
     final BuildContext context = tester.element(find.byType(sectionType));
     await tester.runAsync(() async {
-      for (final String asset in allAssets) {
-        await precacheImage(AssetImage(asset), context);
+      for (final Image image in tester.widgetList<Image>(find.byType(Image))) {
+        await precacheImage(image.image, context);
       }
     });
     await tester.pumpAndSettle();

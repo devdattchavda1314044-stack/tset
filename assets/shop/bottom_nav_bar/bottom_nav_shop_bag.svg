@@ -1,0 +1,8 @@
+<svg width="24" height="24" viewBox="0 0 24 24" fill="none" xmlns="http://www.w3.org/2000/svg">
+  <!-- Duotone shopping bag, Phosphor Icons geometry (MIT License) -->
+  <path d="M9.25 10.5V7.75C9.25 4.85053 11.6005 2.5 14.5 2.5C17.3995 2.5 19.75 4.85053 19.75 7.75V10.5" stroke="#40433F" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/>
+  <path d="M4.6 9.5H19.4L20.55 20.15C20.71 21.19 19.9 22 18.85 22H5.15C4.1 22 3.29 21.19 3.45 20.15L4.6 9.5Z" fill="#E9EAE7"/>
+  <path d="M4.6 9.5H19.4L19.65 15.25H4.35L4.6 9.5Z" fill="#F9CA46"/>
+  <path d="M4.6 9.5H19.4L20.55 20.15C20.71 21.19 19.9 22 18.85 22H5.15C4.1 22 3.29 21.19 3.45 20.15L4.6 9.5Z" stroke="#40433F" stroke-width="1.5" stroke-linejoin="round"/>
+  <path d="M4.35 15.25H19.65" stroke="#40433F" stroke-width="1.25" stroke-linecap="round"/>
+</svg>

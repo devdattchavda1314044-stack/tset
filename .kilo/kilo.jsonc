@@ -11,7 +11,7 @@
         "@clovis500c/figma-bridge@latest"
       ],
       "enabled": true,
-      "timeout": 30000
+      "timeout": 120000
     }
   }
 }

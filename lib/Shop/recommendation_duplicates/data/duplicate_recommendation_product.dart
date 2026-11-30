@@ -37,6 +37,7 @@ class DuplicateRecommendationProduct {
 
   /// Product photograph source: local asset path or absolute http(s) URL.
   final String image;
+  final List<String> imageAssets;
 
   /// Box of the product photograph inside the card, in Figma design units
   /// at the 1080px reference width (e.g. 267 × 175 at (26, 99) for card
@@ -92,6 +93,7 @@ class DuplicateRecommendationProduct {
     required this.id,
     required this.name,
     required this.image,
+    this.imageAssets = const <String>[],
     required this.photoBox,
     required this.quantity,
     required this.price,

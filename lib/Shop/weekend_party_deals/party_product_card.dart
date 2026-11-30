@@ -2,6 +2,8 @@ import 'package:flutter/material.dart';
 
 import '../product_screen/product_detail.dart';
 import '../widgets/add_quantity_button/add_quantity_button.dart';
+import '../widgets/product_card_image_slider/product_card_image_slider.dart';
+import '../widgets/product_card_image_slider/product_image_gallery.dart';
 import 'party_product_data.dart';
 
 class PartyProductCard extends StatelessWidget {
@@ -17,11 +19,7 @@ class PartyProductCard extends StatelessWidget {
   Widget build(BuildContext context) {
     return GestureDetector(
       onTap: () {
-        Navigator.of(context).push(
-          MaterialPageRoute<void>(
-            builder: (_) => const ProductDetailScreen(),
-          ),
-        );
+        openProductDetailScreen(context);
       },
       behavior: HitTestBehavior.opaque,
       child: SizedBox(
@@ -64,11 +62,15 @@ class PartyProductCard extends StatelessWidget {
             child: SizedBox(
               width: 112 * scale,
               height: 129 * scale,
-              child: Image.asset(
-                data.imageAsset,
+              child: ProductCardImageSlider(
+                images: ProductImageGallery.forProduct(
+                  primary: data.imageAsset,
+                  existing: data.imageAssets,
+                ),
                 width: 112 * scale,
                 height: 129 * scale,
                 fit: BoxFit.cover,
+                showDots: true,
               ),
             ),
           ),

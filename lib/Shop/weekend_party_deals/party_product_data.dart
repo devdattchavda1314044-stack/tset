@@ -3,6 +3,7 @@ class PartyProductData {
   final String name;
   final String packSize;
   final String imageAsset;
+  final List<String> imageAssets;
   final String currentPrice;
   final bool hasYellowPriceBadge;
   final String? originalPrice;
@@ -20,6 +21,7 @@ class PartyProductData {
     required this.name,
     required this.packSize,
     required this.imageAsset,
+    this.imageAssets = const <String>[],
     required this.currentPrice,
     this.hasYellowPriceBadge = false,
     this.originalPrice,

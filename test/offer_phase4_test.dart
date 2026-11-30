@@ -1,10 +1,10 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 
-import 'package:main_user_app/Offer/models/offer_product.dart';
-import 'package:main_user_app/Offer/widgets/festive_hero_section.dart';
-import 'package:main_user_app/Offer/widgets/offer_product_card.dart';
-import 'package:main_user_app/Offer/widgets/product_grid_section.dart';
+import 'package:main_user_app/Shop/Offer/models/offer_product.dart';
+import 'package:main_user_app/Shop/Offer/widgets/festive_hero_section.dart';
+import 'package:main_user_app/Shop/Offer/widgets/offer_product_card.dart';
+import 'package:main_user_app/Shop/Offer/widgets/product_grid_section.dart';
 
 void main() {
   testWidgets('Festive hero renders the Figma copy and action', (

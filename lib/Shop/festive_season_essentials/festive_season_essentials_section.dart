@@ -80,7 +80,9 @@ class FestiveSeasonEssentialsSection extends StatelessWidget {
   static const double _categoriesPaddingH = 12.593;
 
   @override
-  Widget build(BuildContext context) {
+  Widget build(BuildContext context) => RepaintBoundary(child: _build(context));
+
+  Widget _build(BuildContext context) {
     return LayoutBuilder(
       builder: (context, constraints) {
         final double width =

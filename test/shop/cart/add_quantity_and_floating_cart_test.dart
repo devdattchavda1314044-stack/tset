@@ -1,7 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
-import 'package:main_user_app/Shop/cart/cart_controller.dart';
-import 'package:main_user_app/Shop/cart/cart_scope.dart';
+import 'package:main_user_app/Shop/cart_state/cart_controller.dart';
+import 'package:main_user_app/Shop/cart_state/cart_scope.dart';
 import 'package:main_user_app/Shop/widgets/add_quantity_button/add_quantity_button.dart';
 import 'package:main_user_app/Shop/widgets/floating_view_cart/floating_view_cart.dart';
 

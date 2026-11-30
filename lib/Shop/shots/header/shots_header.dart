@@ -11,11 +11,15 @@ class ShotsHeader extends StatelessWidget {
     this.stories = StoriesData.defaultStories,
     this.onStoryTap,
     this.onCameraTap,
+    this.onFilterTap,
+    this.isFilterActive = false,
   });
 
   final List<StoryModel> stories;
   final ValueChanged<StoryModel>? onStoryTap;
   final VoidCallback? onCameraTap;
+  final VoidCallback? onFilterTap;
+  final bool isFilterActive;
 
   static const Color backgroundColor = Color(0xFF000000);
   static const Color dividerColor = Color(0xFF242428);
@@ -65,6 +69,8 @@ class ShotsHeader extends StatelessWidget {
             StoriesSection(
               stories: stories,
               onStoryTap: onStoryTap,
+              onFilterTap: onFilterTap,
+              isFilterActive: isFilterActive,
             ),
             const SizedBox(height: 9.0),
             const Divider(

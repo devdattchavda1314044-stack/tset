@@ -45,11 +45,21 @@ class ProductCardImage extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    return LayoutBuilder(
+      builder: (BuildContext context, BoxConstraints constraints) {
+        return _buildImage(context, _decodeExtent(context, constraints));
+      },
+    );
+  }
+
+  Widget _buildImage(BuildContext context, int? cacheWidth) {
     if (_isNetworkSource(source)) {
       return Image.network(
         source,
         fit: fit,
         semanticLabel: semanticLabel,
+        cacheWidth: cacheWidth,
+        filterQuality: FilterQuality.medium,
         loadingBuilder: (BuildContext context, Widget child, ImageChunkEvent? progress) {
           return progress == null ? child : _placeholder();
         },
@@ -62,9 +72,19 @@ class ProductCardImage extends StatelessWidget {
       source,
       fit: fit,
       semanticLabel: semanticLabel,
+      cacheWidth: cacheWidth,
+      filterQuality: FilterQuality.medium,
       errorBuilder: (BuildContext context, Object error, StackTrace? stackTrace) {
         return _placeholder();
       },
     );
+  }
+
+  /// Decodes the asset at the width it is actually laid out at instead of
+  /// its full source resolution. Height follows from the aspect ratio.
+  int? _decodeExtent(BuildContext context, BoxConstraints constraints) {
+    final double width = constraints.maxWidth;
+    if (!width.isFinite || width <= 0) return null;
+    return (width * MediaQuery.devicePixelRatioOf(context)).round();
   }
 }

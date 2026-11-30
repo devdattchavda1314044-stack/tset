@@ -1,15 +1,17 @@
 import 'package:flutter/material.dart';
 
 import 'product_details_visibility.dart';
-import 'Shop/cart/cart_controller.dart';
-import 'Shop/cart/cart_scope.dart';
+import 'Shop/cart_state/cart_controller.dart';
+import 'Shop/cart_state/cart_scope.dart';
 import 'Shop/cart/cart_screen.dart';
+import 'Shop/wishlist/wishlist_controller.dart';
+import 'Shop/wishlist/wishlist_scope.dart';
 import 'Shop/widgets/bottom_navigation_bar/bottom_navigation_bar.dart';
-import 'Shop/widgets/floating_view_cart/floating_view_cart.dart';
+import 'Shop/product_screen/widgets/product_floating_cart.dart';
 import 'Shop/screen.dart';
 import 'Shop/category/category_screen.dart';
 import 'Shop/shots/shots_screen.dart';
-import 'Offer/offer_screen.dart';
+import 'Shop/Offer/offer_screen.dart';
 import 'Shop/startup/startup_screen.dart';
 
 class BottomNavVisibility extends InheritedWidget {
@@ -41,9 +43,23 @@ class AppShell extends StatefulWidget {
 class _AppShellState extends State<AppShell>
     with SingleTickerProviderStateMixin {
   int _selectedIndex = 0;
+
+  /// Incremented only by explicit bottom-tab taps. ScreenSkeletonGate uses
+  /// this to re-show the 800 ms skeleton on a tab selection while Back
+  /// navigation (which never touches it) returns instantly.
+  int _tabActivationToken = 0;
+  final ValueNotifier<int> _tabIndex = ValueNotifier<int>(0);
   final GlobalKey<NavigatorState> _navigatorKey = GlobalKey<NavigatorState>();
   final ValueNotifier<bool> _productDetailsVisible = ValueNotifier<bool>(false);
   final CartController _cartController = CartController();
+  final WishlistController _wishlistController = WishlistController();
+  bool _openingCart = false;
+
+  /// Hidden tabs are built only after they are first selected. Startup and
+  /// Shots stay mounted afterwards so their scroll position and controllers
+  /// survive switching away and back, exactly as the IndexedStack did.
+  bool _startupMounted = false;
+  bool _shotsMounted = false;
 
   late final AnimationController _bottomNavAnim;
   late final Animation<Offset> _bottomNavSlide;
@@ -68,9 +84,21 @@ class _AppShellState extends State<AppShell>
   @override
   void dispose() {
     _bottomNavAnim.dispose();
+    _tabIndex.dispose();
     _productDetailsVisible.dispose();
     _cartController.dispose();
+    _wishlistController.dispose();
     super.dispose();
+  }
+
+  void _setSelectedIndex(int index) {
+    if (_selectedIndex == index) return;
+    setState(() {
+      _selectedIndex = index;
+      if (index == 4) _startupMounted = true;
+      if (index == 2) _shotsMounted = true;
+    });
+    _tabIndex.value = index;
   }
 
   void _showBottomNav() {
@@ -102,9 +130,10 @@ class _AppShellState extends State<AppShell>
       return;
     }
 
-    setState(() {
-      _selectedIndex = index;
-    });
+    // Explicit tab tap: bump the token so retained-tab skeletons re-arm.
+    // Back navigation uses _setSelectedIndex directly and leaves it unchanged.
+    _tabActivationToken++;
+    _setSelectedIndex(index);
 
     _showBottomNav();
 
@@ -127,9 +156,7 @@ class _AppShellState extends State<AppShell>
           )
           .then((_) {
             if (mounted && _selectedIndex == 1) {
-              setState(() {
-                _selectedIndex = 0;
-              });
+              _setSelectedIndex(0);
             }
           });
     } else if (index == 3) {
@@ -143,9 +170,7 @@ class _AppShellState extends State<AppShell>
           )
           .then((_) {
             if (mounted && _selectedIndex == 3) {
-              setState(() {
-                _selectedIndex = 0;
-              });
+              _setSelectedIndex(0);
             }
           });
     }
@@ -168,17 +193,13 @@ class _AppShellState extends State<AppShell>
         if (didPop) return;
 
         if (_selectedIndex == 2) {
-          setState(() {
-            _selectedIndex = 0;
-          });
+          _setSelectedIndex(0);
           _showBottomNav();
           return;
         }
 
         if (_selectedIndex == 4) {
-          setState(() {
-            _selectedIndex = 0;
-          });
+          _setSelectedIndex(0);
           return;
         }
 
@@ -189,99 +210,101 @@ class _AppShellState extends State<AppShell>
       },
       child: CartScope(
         controller: _cartController,
-        child: ProductDetailsVisibility(
-          controller: _productDetailsVisible,
+        child: WishlistScope(
+          controller: _wishlistController,
+          child: ProductDetailsVisibility(
+            controller: _productDetailsVisible,
           child: BottomNavVisibility(
             show: _showBottomNav,
             hide: _hideBottomNav,
             child: Scaffold(
-            backgroundColor:
-                isShotsTab ? const Color(0xFF000000) : Colors.white,
-            body: Stack(
-              children: [
-                Positioned.fill(
-                  child: IndexedStack(
-                    index: _selectedIndex == 4
-                        ? 1
-                        : (_selectedIndex == 2 ? 2 : 0),
-                    children: <Widget>[
-                      Navigator(
-                        key: _navigatorKey,
-                        onGenerateRoute: (RouteSettings settings) {
-                          return MaterialPageRoute<void>(
-                            builder: (BuildContext context) =>
-                                const ShopScreen(isInShell: true),
-                            settings: settings,
-                          );
-                        },
-                      ),
-                      StartupScreen(
-                        isInShell: true,
-                        onBack: () {
-                          setState(() {
-                            _selectedIndex = 0;
-                          });
-                        },
-                      ),
-                      ShotsScreen(
-                        isInShell: true,
-                        isActive: _selectedIndex == 2,
-                        onStoryTap: (_) {},
-                      ),
-                    ],
+              backgroundColor: isShotsTab
+                  ? const Color(0xFF000000)
+                  : Colors.white,
+              body: Stack(
+                fit: StackFit.expand,
+                children: [
+                  Positioned.fill(
+                    child: IndexedStack(
+                      index: _selectedIndex == 4
+                          ? 1
+                          : (_selectedIndex == 2 ? 2 : 0),
+                      children: <Widget>[
+                        Navigator(
+                          key: _navigatorKey,
+                          onGenerateRoute: (RouteSettings settings) {
+                            return MaterialPageRoute<void>(
+                              builder: (BuildContext context) {
+                                return ShopScreen(
+                                  isInShell: true,
+                                  isActive: true,
+                                );
+                              },
+                              settings: settings,
+                            );
+                          },
+                        ),
+                        _startupMounted
+                            ? StartupScreen(
+                                isInShell: true,
+                                isActive: _selectedIndex == 4,
+                                activationToken: _tabActivationToken,
+                                onBack: () {
+                                  _setSelectedIndex(0);
+                                },
+                              )
+                            : const SizedBox.shrink(),
+                        _shotsMounted
+                            ? ShotsScreen(
+                                isInShell: true,
+                                isActive: _selectedIndex == 2,
+                                activationToken: _tabActivationToken,
+                                onStoryTap: (_) {},
+                              )
+                            : const SizedBox.shrink(),
+                      ],
+                    ),
                   ),
-                ),
-                if (!isShotsTab)
-                  ValueListenableBuilder<bool>(
-                    valueListenable: _productDetailsVisible,
-                    builder:
-                        (BuildContext context, bool visible, Widget? child) {
-                      if (visible) return const SizedBox.shrink();
-                      return AnimatedBuilder(
-                        animation: Listenable.merge(<Listenable>[
-                          _bottomNavAnim,
-                          _cartController,
-                        ]),
-                        builder: (context, child) {
-                          final double progress = _bottomNavAnim.value;
-                          final double cartBottom =
-                              bottomInset + 8 + (navTotalHeight * progress);
-                          final bool showCart = !_cartController.isCartEmpty;
+                  if (!isShotsTab)
+                    Positioned.fill(
+                      child: ValueListenableBuilder<bool>(
+                        valueListenable: _productDetailsVisible,
+                        builder:
+                            (BuildContext context, bool visible, Widget? child) {
+                          if (visible) return const SizedBox.shrink();
                           return Stack(
+                            fit: StackFit.expand,
                             children: [
-                              if (showCart)
-                                Positioned(
-                                  bottom: cartBottom,
-                                  left: 0,
-                                  right: 0,
-                                  child: Center(
-                                    child: FloatingViewCart(
-                                      subtitle: _cartController.itemCountLabel,
-                                      thumbnailAsset: _cartController
-                                              .latestThumbnailAsset ??
-                                          'assets/shop/product_list/products/product_1.png',
-                                      onTap: () {
-                                        final NavigatorState? nav =
-                                            _navigatorKey.currentState;
-                                        if (nav != null) {
-                                          _productDetailsVisible.value = true;
-                                          nav
-                                              .push(
-                                                MaterialPageRoute<void>(
-                                                  builder: (_) => CartScreen(
-                                                    controller: _cartController,
-                                                  ),
-                                                ),
-                                              )
-                                              .then((_) {
-                                                _productDetailsVisible.value =
-                                                    false;
-                                              });
-                                        }
-                                      },
-                                    ),
-                                  ),
-                                ),
+                              // Only the floating cart's vertical position
+                              // follows the nav animation. The nav bar itself
+                              // is moved by the SlideTransition below, which
+                              // does not rebuild its child per frame.
+                              AnimatedBuilder(
+                                animation: _bottomNavAnim,
+                                builder: (context, child) {
+                                  final double cartBottom =
+                                      bottomInset +
+                                      8 +
+                                      (navTotalHeight * _bottomNavAnim.value);
+                                  return ProductFloatingCart(
+                                    bottomOffset: cartBottom,
+                                    onTap: () {
+                                      if (!mounted || _openingCart) {
+                                        return;
+                                      }
+                                      _openingCart = true;
+                                      _productDetailsVisible.value = true;
+                                      openCartScreen<void>(
+                                        context,
+                                      ).whenComplete(() {
+                                        if (!mounted) return;
+                                        _openingCart = false;
+                                        _productDetailsVisible.value = false;
+                                      });
+                                    },
+                                  );
+                                },
+                              ),
                               Positioned(
                                 bottom: 0,
                                 left: 0,
@@ -297,15 +320,16 @@ class _AppShellState extends State<AppShell>
                             ],
                           );
                         },
-                      );
-                    },
-                  ),
-              ],
+                      ),
+                    ),
+                ],
               ),
+             ),
             ),
+           ),
           ),
         ),
-      ),
-    );
+      );
   }
 }
+

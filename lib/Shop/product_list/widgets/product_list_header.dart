@@ -2,7 +2,12 @@ import 'package:flutter/material.dart';
 import 'package:flutter_svg/flutter_svg.dart';
 
 class ProductListHeader extends StatelessWidget {
-  const ProductListHeader({super.key});
+  const ProductListHeader({
+    super.key,
+    this.title = 'Dry fruits gift packs',
+  });
+
+  final String title;
 
   static const double _figmaWidth = 566.0;
 
@@ -29,7 +34,7 @@ class ProductListHeader extends StatelessWidget {
                   _BackButton(scale: scale),
                   SizedBox(width: 18 * scale),
                   Expanded(
-                    child: _SearchDestination(scale: scale),
+                    child: _SearchDestination(scale: scale, title: title),
                   ),
                   SizedBox(width: 12 * scale),
                   _IconButton(
@@ -103,8 +108,9 @@ class _BackButton extends StatelessWidget {
 
 class _SearchDestination extends StatelessWidget {
   final double scale;
+  final String title;
 
-  const _SearchDestination({required this.scale});
+  const _SearchDestination({required this.scale, required this.title});
 
   @override
   Widget build(BuildContext context) {
@@ -130,9 +136,9 @@ class _SearchDestination extends StatelessWidget {
                 mainAxisAlignment: MainAxisAlignment.center,
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
-                  Text(
-                    'Dry fruits gift packs',
-                    style: TextStyle(
+                    Text(
+                      title,
+                      style: TextStyle(
                       fontFamily: 'Inter',
                       fontWeight: FontWeight.w700,
                       fontSize: 19 * scale,

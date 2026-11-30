@@ -39,7 +39,9 @@ class DuplicateSnacksDrinksSection extends StatelessWidget {
   final void Function(ShopCategory category)? onCategoryTap;
 
   @override
-  Widget build(BuildContext context) {
+  Widget build(BuildContext context) => RepaintBoundary(child: _build(context));
+
+  Widget _build(BuildContext context) {
     return CategorySectionView(
       sectionId: sectionId,
       repository: repository,

@@ -3,6 +3,7 @@ import 'package:video_player/video_player.dart';
 
 import '../models/reel_model.dart';
 import 'reel_overlay.dart';
+import 'reel_progress_bar.dart';
 import 'reel_video_player.dart';
 
 class ReelItem extends StatelessWidget {
@@ -63,8 +64,20 @@ class ReelItem extends StatelessWidget {
             onCtaTap: onCtaTap,
             onCreatorTap: onCreatorTap,
           ),
-        ],
-      ),
+
+          // Playback progress is the topmost layer: above the gradients,
+          // creator info, action buttons and any shell navigation bar.
+          Positioned(
+            left: 0,
+            right: 0,
+            bottom: 0,
+            child: ReelProgressBar(
+              controller: controller,
+              bottomInset: MediaQuery.paddingOf(context).bottom,
+            ),
+          ),
+          ],
+        ),
     );
   }
 }

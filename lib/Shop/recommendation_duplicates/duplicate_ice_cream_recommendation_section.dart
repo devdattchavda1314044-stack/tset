@@ -39,7 +39,9 @@ class DuplicateIceCreamRecommendationSection extends StatelessWidget {
   final DuplicateProductRecommendationRepository repository;
 
   @override
-  Widget build(BuildContext context) {
+  Widget build(BuildContext context) => RepaintBoundary(child: _build(context));
+
+  Widget _build(BuildContext context) {
     return DuplicateProductRecommendationView(
       sectionId: sectionId,
       repository: repository,

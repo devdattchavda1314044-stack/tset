@@ -1,9 +1,20 @@
 import 'package:flutter/material.dart';
 
+import '../widgets/product_card_image_slider/product_card_image_slider.dart';
+import '../widgets/product_card_image_slider/product_image_gallery.dart';
+
 class ImageSlider extends StatefulWidget {
-  const ImageSlider({super.key, required this.scale});
+  const ImageSlider({super.key, required this.scale, this.product});
 
   final double scale;
+  final Object? product;
+
+  /// Product specifications preserved in underlying model
+  static const List<Map<String, String>> specs = [
+    {'label': 'No. of bulbs', 'value': '1'},
+    {'label': 'Power Source', 'value': 'Button Cell'},
+    {'label': 'Base Type', 'value': 'PVC'},
+  ];
 
   @override
   State<ImageSlider> createState() => _ImageSliderState();
@@ -11,17 +22,28 @@ class ImageSlider extends StatefulWidget {
 
 class _ImageSliderState extends State<ImageSlider> {
   int _currentPage = 0;
-  late final PageController _pageController;
 
-  static const int _totalPages = 8;
+  /// Computed once per product: ProductImageGallery.forProduct walks the full
+  /// catalogue, so recomputing it on every rebuild is wasted work.
+  late List<String> _images;
+
+  @override
+  void initState() {
+    super.initState();
+    _images = _computeImages();
+  }
+
+  @override
+  void didUpdateWidget(covariant ImageSlider oldWidget) {
+    super.didUpdateWidget(oldWidget);
+    if (oldWidget.product != widget.product) {
+      _images = _computeImages();
+    }
+  }
 
   static const double _galleryHeight = 1007.08;
   static const double _paginationTop = 951.9;
-  static const double _fadeTop = 983.43;
-  static const double _fadeHeight = 98.54;
-  static const double _specTop = 1007.08;
-  static const double _specHeight = 147.81;
-  static const double _totalHeight = 1174.6;
+  static const double _totalHeight = 1007.08;
 
   static const double _backActionLeft = 33.5;
   static const double _backActionTop = 108.38;
@@ -40,34 +62,31 @@ class _ImageSliderState extends State<ImageSlider> {
   static const double _tinyDotSize = 5.91;
   static const double _dotGap = 13.8;
 
-  static const Color _fadeBgStart = Color(0x00F5F5FA);
-  static const Color _fadeBgEnd = Color(0xFFF5F5FA);
-
-  static const Color _specBgFill = Color(0xFFFFFFFF);
-  static const double _specRadius = 25.62;
-  static const Color _specHeadingFill = Color(0xFFF1F2F7);
-  static const double _specGap = 21.68;
-
-  static const Color _viewDetailsFill = Color(0xFFE9FFEC);
-  static const Color _viewDetailsStroke = Color(0xFF71A465);
-  static const Color _viewDetailsText = Color(0xFF28850B);
-
-  static const List<Map<String, String>> _specs = [
-    {'label': 'No. of bulbs', 'value': '1'},
-    {'label': 'Power Source', 'value': 'Button Cell'},
-    {'label': 'Base Type', 'value': 'PVC'},
-  ];
-
-  @override
-  void initState() {
-    super.initState();
-    _pageController = PageController();
-  }
-
-  @override
-  void dispose() {
-    _pageController.dispose();
-    super.dispose();
+  List<String> _computeImages() {
+    String primary = 'assets/shop/product_screen/product_main_photo.png';
+    List<String> existing = const <String>[];
+    final dynamic product = widget.product;
+    if (product != null) {
+      try {
+        if (product.image is String && (product.image as String).isNotEmpty) {
+          primary = product.image as String;
+        }
+      } catch (_) {}
+      try {
+        if (product.imageAssets is List) {
+          existing = (product.imageAssets as List).whereType<String>().toList(
+            growable: false,
+          );
+        }
+      } catch (_) {}
+      try {
+        if (product.imageAsset is String &&
+            (product.imageAsset as String).isNotEmpty) {
+          primary = product.imageAsset as String;
+        }
+      } catch (_) {}
+    }
+    return ProductImageGallery.forProduct(primary: primary, existing: existing);
   }
 
   double s(double v) => v * widget.scale;
@@ -80,22 +99,17 @@ class _ImageSliderState extends State<ImageSlider> {
       child: Stack(
         clipBehavior: Clip.hardEdge,
         children: [
-          SizedBox(
+          ProductCardImageSlider(
+            images: _images,
             width: s(1080),
             height: s(_galleryHeight),
-            child: PageView.builder(
-              controller: _pageController,
-              itemCount: _totalPages,
-              onPageChanged: (i) => setState(() => _currentPage = i),
-              itemBuilder: (context, index) {
-                return Image.asset(
-                  'assets/shop/product_screen/product_main_photo.png',
-                  width: s(1080),
-                  height: s(_galleryHeight),
-                  fit: BoxFit.cover,
-                );
-              },
-            ),
+            fit: BoxFit.cover,
+            showDots: false,
+            onIndexChanged: (int index) {
+              if (mounted && index != _currentPage) {
+                setState(() => _currentPage = index);
+              }
+            },
           ),
 
           Positioned(
@@ -141,28 +155,6 @@ class _ImageSliderState extends State<ImageSlider> {
             right: 0,
             child: Center(child: _buildPaginationDots()),
           ),
-
-          Positioned(
-            left: 0,
-            top: s(_fadeTop),
-            child: Container(
-              width: s(1080),
-              height: s(_fadeHeight),
-              decoration: const BoxDecoration(
-                gradient: LinearGradient(
-                  begin: Alignment.topCenter,
-                  end: Alignment.bottomCenter,
-                  colors: [_fadeBgStart, _fadeBgEnd],
-                ),
-              ),
-            ),
-          ),
-
-          Positioned(
-            left: s(33.5),
-            top: s(_specTop),
-            child: _buildSpecifications(),
-          ),
         ],
       ),
     );
@@ -183,7 +175,7 @@ class _ImageSliderState extends State<ImageSlider> {
   Widget _buildPaginationDots() {
     return Row(
       mainAxisSize: MainAxisSize.min,
-      children: List.generate(_totalPages, (i) {
+      children: List.generate(_images.length, (i) {
         final isActive = i == _currentPage;
         double size;
         if (i < 6) {
@@ -205,96 +197,6 @@ class _ImageSliderState extends State<ImageSlider> {
           ),
         );
       }),
-    );
-  }
-
-  Widget _buildSpecifications() {
-    return Row(
-      children: [
-        ..._specs.map((spec) {
-          final widths = [268.03, 295.62, 246.35];
-          final idx = _specs.indexOf(spec);
-          return Padding(
-            padding: EdgeInsets.only(right: idx < _specs.length - 1 ? s(_specGap) : 0),
-            child: _buildSpecCard(spec['label']!, spec['value']!, widths[idx]),
-          );
-        }),
-        SizedBox(width: s(_specGap)),
-        _buildViewDetailsButton(),
-      ],
-    );
-  }
-
-  Widget _buildSpecCard(String label, String value, double width) {
-    return Container(
-      width: s(width),
-      height: s(_specHeight),
-      decoration: BoxDecoration(
-        color: _specBgFill,
-        borderRadius: BorderRadius.circular(s(_specRadius)),
-      ),
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: [
-          Container(
-            width: s(width),
-            height: s(72.92),
-            decoration: BoxDecoration(
-              color: _specHeadingFill,
-              borderRadius: BorderRadius.circular(s(_specRadius)),
-            ),
-            padding: EdgeInsets.symmetric(horizontal: s(17.74)),
-            alignment: Alignment.centerLeft,
-            child: Text(
-              label,
-              style: TextStyle(
-                fontFamily: 'Inter',
-                fontWeight: FontWeight.w700,
-                fontSize: s(23.65),
-                height: 1.3,
-                color: const Color(0xFF333333),
-              ),
-            ),
-          ),
-          Padding(
-            padding: EdgeInsets.only(left: s(17.74), top: s(15.77)),
-            child: Text(
-              value,
-              style: TextStyle(
-                fontFamily: 'Inter',
-                fontWeight: FontWeight.w400,
-                fontSize: s(23.65),
-                color: const Color(0xFF333333),
-              ),
-            ),
-          ),
-        ],
-      ),
-    );
-  }
-
-  Widget _buildViewDetailsButton() {
-    return Container(
-      width: s(139.93),
-      height: s(_specHeight),
-      decoration: BoxDecoration(
-        color: _viewDetailsFill,
-        borderRadius: BorderRadius.circular(s(_specRadius)),
-        border: Border.all(color: _viewDetailsStroke, width: s(1.58)),
-      ),
-      child: Center(
-        child: Text(
-          'View\ndetails',
-          textAlign: TextAlign.center,
-          style: TextStyle(
-            fontFamily: 'Inter',
-            fontWeight: FontWeight.w700,
-            fontSize: s(23.65),
-            height: 1.5,
-            color: _viewDetailsText,
-          ),
-        ),
-      ),
     );
   }
 }

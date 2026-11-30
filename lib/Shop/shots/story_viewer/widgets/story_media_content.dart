@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import '../../../../shared/widgets/skeleton_loading/skeleton_loading.dart';
 import '../models/story_slide_model.dart';
 
 class StoryMediaContent extends StatelessWidget {
@@ -14,8 +15,8 @@ class StoryMediaContent extends StatelessWidget {
     return SizedBox(
       width: double.infinity,
       height: double.infinity,
-      child: Image.asset(
-        slide.mediaAsset,
+      child: SkeletonImage(
+        asset: slide.mediaAsset,
         fit: BoxFit.cover,
       ),
     );

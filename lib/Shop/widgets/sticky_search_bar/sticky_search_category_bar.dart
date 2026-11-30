@@ -49,10 +49,17 @@ class StickySearchCategoryBar extends StatelessWidget {
     super.key,
     this.selectedCategory = 'All',
     this.onCategoryTap,
+    this.onSearchTap,
+    this.animatePlaceholder = true,
   });
 
   final String selectedCategory;
   final void Function(String categoryLabel)? onCategoryTap;
+  final VoidCallback? onSearchTap;
+
+  /// Paused while the sticky bar itself is offstage, so only the visible
+  /// textbox rotates its placeholder.
+  final bool animatePlaceholder;
 
   /// Logical-px gap between the status bar area's bottom edge
   /// ([MediaQuery.padding.top]) and the top of the pinned [SearchField].
@@ -141,7 +148,11 @@ class StickySearchCategoryBar extends StatelessWidget {
                 left: searchInset,
                 right: searchInset,
                 height: searchHeight,
-                child: SearchField(height: searchHeight),
+                child: SearchField(
+                  height: searchHeight,
+                  onTap: onSearchTap,
+                  animatePlaceholder: animatePlaceholder,
+                ),
               ),
               // ── ShoppingCategories — positioned below SearchField ──
               Positioned(

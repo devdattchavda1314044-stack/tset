@@ -48,6 +48,7 @@ void main() {
 
       await tester.pumpWidget(const MaterialApp(home: CategoryScreen()));
       await tester.pump();
+      await tester.pump(const Duration(milliseconds: 900));
 
       final header = tester.widget<HeaderSection>(find.byType(HeaderSection));
       expect(header.hideCategoryNavigation, isTrue);

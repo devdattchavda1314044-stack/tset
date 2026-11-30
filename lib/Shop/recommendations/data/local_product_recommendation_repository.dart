@@ -30,35 +30,40 @@ class LocalProductRecommendationRepository
   /// ── Card `5:4` — Black forest cake slice (326 × 780) ──────────────────
   static const RecommendationProduct blackForestCakeSlice =
       RecommendationProduct(
-    id: '5:4',
-    name: 'Get-A-Way Black\nForest Ice Cream\nCake Slice',
-    image: '$_assetPrefix/rec_black_forest_cake_slice.png',
-    photoBox: Rect.fromLTWH(26, 99, 267, 175),
-    quantity: '150 ml',
-    price: '₹120',
-    mrp: '₹155',
-    discount: '22% OFF on MRP',
-    optionsCount: 2,
-    badge: 'No Added Sugar',
-    delivery: '25 mins',
-    cardHeight: 780,
-  );
+        id: '5:4',
+        name: 'Get-A-Way Black\nForest Ice Cream\nCake Slice',
+        image: '$_assetPrefix/rec_black_forest_cake_slice.png',
+        imageAssets: <String>[
+          '$_assetPrefix/rec_black_forest_cake_slice.png',
+          '$_assetPrefix/rec_death_by_chocolate_cake_jar.png',
+          '$_assetPrefix/rec_lotte_popsicle.png',
+        ],
+        photoBox: Rect.fromLTWH(26, 99, 267, 175),
+        quantity: '150 ml',
+        price: '₹120',
+        mrp: '₹155',
+        discount: '22% OFF on MRP',
+        optionsCount: 2,
+        badge: 'No Added Sugar',
+        delivery: '25 mins',
+        cardHeight: 780,
+      );
 
   /// ── Card `5:5` — Death by chocolate cake jar (326 × 780) ──────────────
   static const RecommendationProduct deathByChocolateCakeJar =
       RecommendationProduct(
-    id: '5:5',
-    name: 'Get-A-Way Death\nBy Chocolate Cake\nJar',
-    image: '$_assetPrefix/rec_death_by_chocolate_cake_jar.png',
-    photoBox: Rect.fromLTWH(26, 74, 267, 205),
-    quantity: '80 g',
-    price: '₹173',
-    mrp: '₹230',
-    discount: '24% OFF on MRP',
-    optionsCount: 2,
-    delivery: '25 mins',
-    cardHeight: 780,
-  );
+        id: '5:5',
+        name: 'Get-A-Way Death\nBy Chocolate Cake\nJar',
+        image: '$_assetPrefix/rec_death_by_chocolate_cake_jar.png',
+        photoBox: Rect.fromLTWH(26, 74, 267, 205),
+        quantity: '80 g',
+        price: '₹173',
+        mrp: '₹230',
+        discount: '24% OFF on MRP',
+        optionsCount: 2,
+        delivery: '25 mins',
+        cardHeight: 780,
+      );
 
   /// ── Card `5:6` — Lotte ice cream popsicle (326 × 780) ─────────────────
   /// No MRP, no discount, no options tray, no badge — exactly as in Figma.
@@ -92,65 +97,65 @@ class LocalProductRecommendationRepository
   /// ── Card `5:8` — Blueberry cheesecake jar (326 × 775) ─────────────────
   static const RecommendationProduct blueberryCheesecakeJar =
       RecommendationProduct(
-    id: '5:8',
-    name: 'Get-A-Way\nBlueberry\nCheesecake Jar',
-    image: '$_assetPrefix/rec_blueberry_cheesecake_jar.png',
-    photoBox: Rect.fromLTWH(27, 76, 266, 201),
-    quantity: '80 g',
-    price: '₹188',
-    mrp: '₹250',
-    discount: '24% OFF on MRP',
-    optionsCount: 2,
-    delivery: '25 mins',
-    cardHeight: 775,
-  );
+        id: '5:8',
+        name: 'Get-A-Way\nBlueberry\nCheesecake Jar',
+        image: '$_assetPrefix/rec_blueberry_cheesecake_jar.png',
+        photoBox: Rect.fromLTWH(27, 76, 266, 201),
+        quantity: '80 g',
+        price: '₹188',
+        mrp: '₹250',
+        discount: '24% OFF on MRP',
+        optionsCount: 2,
+        delivery: '25 mins',
+        cardHeight: 775,
+      );
 
   /// ── Card `5:9` — Dark truffle ice cream stick (326 × 775) ─────────────
   /// Carries the badge and the low-stock indicator.
   static const RecommendationProduct darkTruffleIceCreamStick =
       RecommendationProduct(
-    id: '5:9',
-    name: 'Get-A-Way Dark\nTruffle Ice Cream\nStick',
-    image: '$_assetPrefix/rec_dark_truffle_stick.png',
-    photoBox: Rect.fromLTWH(46, 49, 229, 262),
-    quantity: '70 ml',
-    price: '₹89',
-    mrp: '₹120',
-    discount: '25% OFF on MRP',
-    optionsCount: 2,
-    badge: 'No Added Sugar',
-    lowStock: '2 left',
-    delivery: '25 mins',
-    cardHeight: 775,
-  );
+        id: '5:9',
+        name: 'Get-A-Way Dark\nTruffle Ice Cream\nStick',
+        image: '$_assetPrefix/rec_dark_truffle_stick.png',
+        photoBox: Rect.fromLTWH(46, 49, 229, 262),
+        quantity: '70 ml',
+        price: '₹89',
+        mrp: '₹120',
+        discount: '25% OFF on MRP',
+        optionsCount: 2,
+        badge: 'No Added Sugar',
+        lowStock: '2 left',
+        delivery: '25 mins',
+        cardHeight: 775,
+      );
 
   /// The six cards in Figma layer order (`5:4`–`5:9`).
   static const List<RecommendationProduct> kRecommendationProducts =
       <RecommendationProduct>[
-    blackForestCakeSlice,
-    deathByChocolateCakeJar,
-    lottePopsicle,
-    tiramisuJar,
-    blueberryCheesecakeJar,
-    darkTruffleIceCreamStick,
-  ];
+        blackForestCakeSlice,
+        deathByChocolateCakeJar,
+        lottePopsicle,
+        tiramisuJar,
+        blueberryCheesecakeJar,
+        darkTruffleIceCreamStick,
+      ];
 
   /// The single recommendation section, with the exact heading (`5:11`,
   /// `5:12`) and footer (`5:10`) content.
   static const ProductRecommendation kIceCreamRecommendation =
       ProductRecommendation(
-    id: 'ice-cream-recommendations',
-    title: 'Indulgent ice-cream you must try',
-    subtitle: 'Because you bought ice cream tub',
-    products: kRecommendationProducts,
-    footerLabel: 'See all products',
-    footerPreviews: <String>[
-      '$_assetPrefix/rec_preview_1.png',
-      '$_assetPrefix/rec_preview_2.png',
-      '$_assetPrefix/rec_preview_3.png',
-    ],
-    bottomPadding: 20.0,
-  );
+        id: 'ice-cream-recommendations',
+        title: 'Indulgent ice-cream you must try',
+        subtitle: 'Because you bought ice cream tub',
+        products: kRecommendationProducts,
+        footerLabel: 'See all products',
+        footerPreviews: <String>[
+          '$_assetPrefix/rec_preview_1.png',
+          '$_assetPrefix/rec_preview_2.png',
+          '$_assetPrefix/rec_preview_3.png',
+        ],
+        bottomPadding: 20.0,
+      );
 
   @override
   Future<List<ProductRecommendation>> loadRecommendations() async =>

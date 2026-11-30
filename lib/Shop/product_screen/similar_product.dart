@@ -1,8 +1,12 @@
 import 'package:flutter/material.dart';
 
-class _SimilarProductData {
-  const _SimilarProductData({
+import '../product_list/models/product_list_item.dart';
+import 'similar_product_media.dart';
+
+class SimilarProductData {
+  const SimilarProductData({
     required this.imageAsset,
+    this.imageAssets = const <String>[],
     required this.packSize,
     required this.price,
     required this.originalPrice,
@@ -14,9 +18,11 @@ class _SimilarProductData {
     this.popularity,
     required this.deliveryTime,
     required this.stockLeft,
+    this.isWishlisted = false,
   });
 
   final String imageAsset;
+  final List<String> imageAssets;
   final String packSize;
   final String price;
   final String originalPrice;
@@ -28,12 +34,55 @@ class _SimilarProductData {
   final String? popularity;
   final String deliveryTime;
   final String stockLeft;
+  final bool isWishlisted;
+
+  factory SimilarProductData.fromProductListItem(ProductListItem item) {
+    return SimilarProductData(
+      imageAsset: item.imageAsset,
+      imageAssets: item.imageAssets.isNotEmpty
+          ? item.imageAssets
+          : <String>[item.imageAsset],
+      packSize: item.packQuantity,
+      price: item.salePrice,
+      originalPrice: item.mrp ?? '',
+      offer: item.discount ?? (item.mrp != null ? 'Price Drop' : ''),
+      name: item.name,
+      attributes: item.benefitTags ?? const [],
+      rating: item.rating,
+      reviewCount: item.ratingCount,
+      popularity: item.popularityText,
+      deliveryTime: item.deliveryTime,
+      stockLeft: item.stockLeft ?? '',
+      isWishlisted: item.isWishlisted,
+    );
+  }
 }
 
+typedef _SimilarProductData = SimilarProductData;
+
 class SimilarProduct extends StatelessWidget {
-  const SimilarProduct({super.key, required this.scale});
+  const SimilarProduct({
+    super.key,
+    required this.scale,
+    this.onProductTap,
+    this.onAddTap,
+    this.onWishlistTap,
+    this.showHeading = true,
+    this.heading = 'Similar products',
+    this.products,
+    this.padding,
+    this.showContainer = true,
+  });
 
   final double scale;
+  final ValueChanged<int>? onProductTap;
+  final ValueChanged<int>? onAddTap;
+  final ValueChanged<int>? onWishlistTap;
+  final bool showHeading;
+  final String heading;
+  final List<SimilarProductData>? products;
+  final EdgeInsetsGeometry? padding;
+  final bool showContainer;
 
   static const Color _sectionFill = Color(0xFFFFFFFF);
   static const double _sectionRadius = 35.47;
@@ -42,9 +91,6 @@ class SimilarProduct extends StatelessWidget {
   static const double _innerPadTop = 49.27;
   static const double _rowGap = 34.49;
   static const double _sectionGap = 49.27;
-
-  static const double _mediaHeight = 335.04;
-  static const double _mediaRadius = 23.65;
 
   static const Color _packSizeSurface = Color(0xFFF7F8FB);
   static const Color _addButtonFill = Color(0xFFFFFFFF);
@@ -67,14 +113,17 @@ class SimilarProduct extends StatelessWidget {
   static const Color _stockStroke = Color(0xFF7A8091);
   static const Color _couponEdge = Color(0xFFFFFFFF);
 
-  static const Color _favoriteFill = Color(0xFFFFFFFF);
-  static const Color _activeDotFill = Color(0xFF56616B);
-  static const Color _inactiveDotFill = Color(0xFFBCBDBE);
-  static const double _inactiveDotOpacity = 0.5647;
-
-  static const List<_SimilarProductData> _products = [
-    _SimilarProductData(
+  static const List<SimilarProductData> defaultProducts = [
+    SimilarProductData(
       imageAsset: 'assets/shop/product_screen/similar_product_1.png',
+      imageAssets: <String>[
+        'assets/shop/product_screen/similar_product_1.png',
+        'assets/shop/product_screen/similar_product_2.png',
+        'assets/shop/product_screen/similar_product_3.png',
+        'assets/shop/product_screen/similar_product_4.png',
+        'assets/shop/product_screen/similar_product_5.png',
+        'assets/shop/product_screen/similar_product_6.png',
+      ],
       packSize: '1 pc',
       price: '₹89',
       originalPrice: '₹199',
@@ -87,7 +136,7 @@ class SimilarProduct extends StatelessWidget {
       deliveryTime: '12 mins',
       stockLeft: '1 left',
     ),
-    _SimilarProductData(
+    SimilarProductData(
       imageAsset: 'assets/shop/product_screen/similar_product_2.png',
       packSize: '1 pc',
       price: '₹109',
@@ -99,7 +148,7 @@ class SimilarProduct extends StatelessWidget {
       deliveryTime: '12 mins',
       stockLeft: '2 left',
     ),
-    _SimilarProductData(
+    SimilarProductData(
       imageAsset: 'assets/shop/product_screen/similar_product_3.png',
       packSize: '1 pc',
       price: '₹89',
@@ -110,7 +159,7 @@ class SimilarProduct extends StatelessWidget {
       deliveryTime: '12 mins',
       stockLeft: '2 left',
     ),
-    _SimilarProductData(
+    SimilarProductData(
       imageAsset: 'assets/shop/product_screen/similar_product_4.png',
       packSize: '1 pc',
       price: '₹109',
@@ -120,7 +169,7 @@ class SimilarProduct extends StatelessWidget {
       deliveryTime: '',
       stockLeft: '',
     ),
-    _SimilarProductData(
+    SimilarProductData(
       imageAsset: 'assets/shop/product_screen/similar_product_5.png',
       packSize: '10 Bulbs',
       price: '₹229',
@@ -130,7 +179,7 @@ class SimilarProduct extends StatelessWidget {
       deliveryTime: '',
       stockLeft: '',
     ),
-    _SimilarProductData(
+    SimilarProductData(
       imageAsset: 'assets/shop/product_screen/similar_product_6.png',
       packSize: '2 pc',
       price: '₹109',
@@ -146,8 +195,42 @@ class SimilarProduct extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final list = products ?? defaultProducts;
+    final content = Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        if (showHeading) ...[
+          Text(
+            heading,
+            style: TextStyle(
+              fontFamily: 'Inter',
+              fontWeight: FontWeight.w700,
+              fontSize: s(46.0),
+              height: 1.25,
+              color: _priceColor,
+            ),
+          ),
+          SizedBox(height: s(_sectionGap)),
+        ],
+        for (int r = 0; r < list.length; r += 3) ...[
+          if (r > 0) SizedBox(height: s(_sectionGap)),
+          _buildRow(
+            list.sublist(r, (r + 3).clamp(0, list.length)),
+            r,
+          ),
+        ],
+      ],
+    );
+
+    if (!showContainer) {
+      return Padding(
+        padding: padding ?? EdgeInsets.symmetric(horizontal: s(_innerPadH)),
+        child: content,
+      );
+    }
+
     return Padding(
-      padding: EdgeInsets.symmetric(horizontal: s(_sectionPadH)),
+      padding: padding ?? EdgeInsets.symmetric(horizontal: s(_sectionPadH)),
       child: Container(
         decoration: BoxDecoration(
           color: _sectionFill,
@@ -160,110 +243,45 @@ class SimilarProduct extends StatelessWidget {
           s(_innerPadH),
           0,
         ),
-        child: Column(
-          crossAxisAlignment: CrossAxisAlignment.start,
-          children: [
-            Text(
-              'Similar products',
-              style: TextStyle(
-                fontFamily: 'Inter',
-                fontWeight: FontWeight.w700,
-                fontSize: s(41.39),
-                height: 1.25,
-                color: _priceColor,
-              ),
-            ),
-            SizedBox(height: s(_sectionGap)),
-            _buildRow(_products.sublist(0, 3)),
-            SizedBox(height: s(_sectionGap)),
-            _buildRow(_products.sublist(3, 6)),
-          ],
-        ),
+        child: content,
       ),
     );
   }
 
-  Widget _buildRow(List<_SimilarProductData> cards) {
+  Widget _buildRow(List<SimilarProductData> cards, int startIndex) {
     return Row(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
         for (int i = 0; i < cards.length; i++) ...[
           if (i > 0) SizedBox(width: s(_rowGap)),
-          Expanded(child: _buildCard(cards[i])),
+          Expanded(child: _buildCard(cards[i], startIndex + i)),
         ],
       ],
     );
   }
 
-  Widget _buildCard(_SimilarProductData product) {
-    return Column(
-      crossAxisAlignment: CrossAxisAlignment.start,
-      children: [
-        _buildMedia(product),
-        _buildDetails(product),
-      ],
-    );
-  }
-
-  Widget _buildMedia(_SimilarProductData product) {
-    return ClipRRect(
-      borderRadius: BorderRadius.circular(s(_mediaRadius)),
-      child: SizedBox(
-        height: s(_mediaHeight),
-        child: Stack(
-          fit: StackFit.expand,
-          children: [
-            Image.asset(
-              product.imageAsset,
-              fit: BoxFit.cover,
-            ),
-            Positioned(
-              left: s(236.5),
-              top: s(25.62),
-              child: Icon(
-                Icons.favorite,
-                size: s(29.56),
-                color: _favoriteFill,
-              ),
-            ),
-            Positioned(
-              left: s(17.74),
-              top: s(291.68),
-              child: Row(
-                children: [
-                  Container(
-                    width: s(23.65),
-                    height: s(23.65),
-                    decoration: BoxDecoration(
-                      shape: BoxShape.circle,
-                      color: _activeDotFill,
-                      border: Border.all(
-                        color: const Color(0xFFDCE2E8),
-                        width: s(2.96),
-                      ),
-                    ),
-                  ),
-                  for (int d = 0; d < 3; d++) ...[
-                    SizedBox(width: s(9.85)),
-                    Container(
-                      width: s(13.8),
-                      height: s(13.8),
-                      decoration: BoxDecoration(
-                        shape: BoxShape.circle,
-                        color: _inactiveDotFill.withValues(alpha: _inactiveDotOpacity),
-                      ),
-                    ),
-                  ],
-                ],
-              ),
-            ),
-          ],
-        ),
+  Widget _buildCard(SimilarProductData product, int index) {
+    return GestureDetector(
+      onTap: onProductTap == null ? null : () => onProductTap!(index),
+      behavior: HitTestBehavior.opaque,
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [_buildMedia(product, index), _buildDetails(product, index)],
       ),
     );
   }
 
-  Widget _buildDetails(_SimilarProductData product) {
+  Widget _buildMedia(SimilarProductData product, int index) {
+    return SimilarProductMedia(
+      imageAsset: product.imageAsset,
+      imageAssets: product.imageAssets,
+      scale: scale,
+      onWishlistTap: onWishlistTap == null ? null : () => onWishlistTap!(index),
+      isWishlisted: product.isWishlisted,
+    );
+  }
+
+  Widget _buildDetails(SimilarProductData product, int index) {
     return Stack(
       clipBehavior: Clip.none,
       children: [
@@ -278,8 +296,8 @@ class SimilarProduct extends StatelessWidget {
                   decoration: BoxDecoration(
                     color: _packSizeSurface,
                     borderRadius: BorderRadius.only(
-                      bottomLeft: Radius.circular(s(_mediaRadius)),
-                      bottomRight: Radius.circular(s(_mediaRadius)),
+                      bottomLeft: Radius.circular(s(23.65)),
+                      bottomRight: Radius.circular(s(23.65)),
                     ),
                   ),
                   padding: EdgeInsets.only(left: s(19.71), top: s(29.56)),
@@ -298,25 +316,29 @@ class SimilarProduct extends StatelessWidget {
                 Positioned(
                   right: 0,
                   top: s(-15.77),
-                  child: Container(
-                    width: s(137.96),
-                    height: s(112.34),
-                    decoration: BoxDecoration(
-                      color: _addButtonFill,
-                      borderRadius: BorderRadius.circular(s(_addButtonRadius)),
-                      border: Border.all(
-                        color: _addButtonStroke,
-                        width: s(1.97),
+                  child: GestureDetector(
+                    onTap: onAddTap == null ? null : () => onAddTap!(index),
+                    behavior: HitTestBehavior.opaque,
+                    child: Container(
+                      width: s(137.96),
+                      height: s(112.34),
+                      decoration: BoxDecoration(
+                        color: _addButtonFill,
+                        borderRadius: BorderRadius.circular(s(_addButtonRadius)),
+                        border: Border.all(
+                          color: _addButtonStroke,
+                          width: s(1.97),
+                        ),
                       ),
-                    ),
-                    child: Center(
-                      child: Text(
-                        'ADD',
-                        style: TextStyle(
-                          fontFamily: 'Inter',
-                          fontWeight: FontWeight.w600,
-                          fontSize: s(29.56),
-                          color: _addButtonText,
+                      child: Center(
+                        child: Text(
+                          'ADD',
+                          style: TextStyle(
+                            fontFamily: 'Inter',
+                            fontWeight: FontWeight.w600,
+                            fontSize: s(29.56),
+                            color: _addButtonText,
+                          ),
                         ),
                       ),
                     ),
@@ -350,32 +372,31 @@ class SimilarProduct extends StatelessWidget {
             ),
             if (product.attributes.isNotEmpty) ...[
               SizedBox(height: s(15)),
-              ...product.attributes.map((attr) => Padding(
-                    padding: EdgeInsets.only(bottom: s(9.85)),
-                    child: Container(
-                      padding: EdgeInsets.symmetric(
-                        horizontal: s(9.85),
-                        vertical: s(3.94),
-                      ),
-                      decoration: BoxDecoration(
-                        color: _attrBg,
-                        borderRadius: BorderRadius.circular(s(7.88)),
-                        border: Border.all(
-                          color: _attrStroke,
-                          width: s(1.38),
-                        ),
-                      ),
-                      child: Text(
-                        attr,
-                        style: TextStyle(
-                          fontFamily: 'Inter',
-                          fontWeight: FontWeight.w600,
-                          fontSize: s(29.56),
-                          color: _attrText,
-                        ),
+              ...product.attributes.map(
+                (attr) => Padding(
+                  padding: EdgeInsets.only(bottom: s(9.85)),
+                  child: Container(
+                    padding: EdgeInsets.symmetric(
+                      horizontal: s(9.85),
+                      vertical: s(3.94),
+                    ),
+                    decoration: BoxDecoration(
+                      color: _attrBg,
+                      borderRadius: BorderRadius.circular(s(7.88)),
+                      border: Border.all(color: _attrStroke, width: s(1.38)),
+                    ),
+                    child: Text(
+                      attr,
+                      style: TextStyle(
+                        fontFamily: 'Inter',
+                        fontWeight: FontWeight.w600,
+                        fontSize: s(29.56),
+                        color: _attrText,
                       ),
                     ),
-                  )),
+                  ),
+                ),
+              ),
             ],
             if (product.rating != null) ...[
               SizedBox(height: s(10)),
@@ -397,89 +418,105 @@ class SimilarProduct extends StatelessWidget {
   }
 
   Widget _buildCardPrice(_SimilarProductData product) {
-    return Row(
-      children: [
-        SizedBox(
-          height: s(60.94),
-          child: Stack(
-            clipBehavior: Clip.none,
-            children: [
-              Container(
-                padding: EdgeInsets.symmetric(
-                  horizontal: s(9.85),
-                  vertical: s(1.97),
-                ),
-                decoration: const BoxDecoration(color: _priceYellow),
-                child: Text(
-                  product.price,
-                  style: TextStyle(
-                    fontFamily: 'Inter',
-                    fontWeight: FontWeight.w700,
-                    fontSize: s(47.3),
-                    height: 1.2,
-                    color: _priceColor,
+    return FittedBox(
+      fit: BoxFit.scaleDown,
+      alignment: Alignment.centerLeft,
+      child: Row(
+        children: [
+          SizedBox(
+            height: s(60.94),
+            child: Stack(
+              clipBehavior: Clip.none,
+              children: [
+                Container(
+                  padding: EdgeInsets.symmetric(
+                    horizontal: s(9.85),
+                    vertical: s(1.97),
+                  ),
+                  decoration: const BoxDecoration(color: _priceYellow),
+                  child: Text(
+                    product.price,
+                    style: TextStyle(
+                      fontFamily: 'Inter',
+                      fontWeight: FontWeight.w700,
+                      fontSize: s(47.3),
+                      height: 1.2,
+                      color: _priceColor,
+                    ),
                   ),
                 ),
-              ),
-              Positioned(
-                left: 0,
-                top: 0,
-                bottom: 0,
-                child: CustomPaint(
-                  size: Size(s(4.93), s(60.7)),
-                  painter: _CouponEdgePainter(color: _couponEdge, isLeft: true),
+                Positioned(
+                  left: 0,
+                  top: 0,
+                  bottom: 0,
+                  child: CustomPaint(
+                    size: Size(s(4.93), s(60.7)),
+                    painter: _CouponEdgePainter(
+                      color: _couponEdge,
+                      isLeft: true,
+                    ),
+                  ),
                 ),
-              ),
-              Positioned(
-                right: 0,
-                top: 0,
-                bottom: 0,
-                child: CustomPaint(
-                  size: Size(s(4.93), s(60.7)),
-                  painter: _CouponEdgePainter(color: _couponEdge, isLeft: false),
+                Positioned(
+                  right: 0,
+                  top: 0,
+                  bottom: 0,
+                  child: CustomPaint(
+                    size: Size(s(4.93), s(60.7)),
+                    painter: _CouponEdgePainter(
+                      color: _couponEdge,
+                      isLeft: false,
+                    ),
+                  ),
                 ),
-              ),
-            ],
+              ],
+            ),
           ),
-        ),
-        SizedBox(width: s(9.85)),
-        Text(
-          product.originalPrice,
-          style: TextStyle(
-            fontFamily: 'Inter',
-            fontWeight: FontWeight.w400,
-            fontSize: s(23.65),
-            color: _mutedColor,
-            decoration: TextDecoration.lineThrough,
+          SizedBox(width: s(9.85)),
+          Text(
+            product.originalPrice,
+            maxLines: 1,
+            overflow: TextOverflow.ellipsis,
+            style: TextStyle(
+              fontFamily: 'Inter',
+              fontWeight: FontWeight.w400,
+              fontSize: s(23.65),
+              color: _mutedColor,
+              decoration: TextDecoration.lineThrough,
+            ),
           ),
-        ),
-      ],
+        ],
+      ),
     );
   }
 
   Widget _buildRating(_SimilarProductData product) {
     final filledStars = product.rating!.floor();
-    return Row(
-      children: [
-        for (int i = 0; i < 5; i++) ...[
-          if (i > 0) SizedBox(width: s(3.94)),
-          Icon(
-            i < filledStars ? Icons.star : Icons.star_border,
-            size: s(27.59),
-            color: i < filledStars ? _starFilled : _starStroke,
+    return FittedBox(
+      fit: BoxFit.scaleDown,
+      alignment: Alignment.centerLeft,
+      child: Row(
+        children: [
+          for (int i = 0; i < 5; i++) ...[
+            if (i > 0) SizedBox(width: s(3.94)),
+            Icon(
+              i < filledStars ? Icons.star : Icons.star_border,
+              size: s(27.59),
+              color: i < filledStars ? _starFilled : _starStroke,
+            ),
+          ],
+          SizedBox(width: s(3.94)),
+          Text(
+            product.reviewCount ?? '',
+            style: TextStyle(
+              fontFamily: 'Inter',
+              fontWeight: FontWeight.w400,
+              fontSize: s(23.65),
+              color: _mutedColor,
+            ),
           ),
         ],
-        SizedBox(width: s(3.94)),
-        Text(
-          product.reviewCount ?? '',
-          style: TextStyle(
-            fontFamily: 'Inter',
-            fontWeight: FontWeight.w400,
-            fontSize: s(23.65),
-            color: _mutedColor,
-          ),
-        ),
-      ],
+      ),
     );
   }
 
@@ -522,63 +559,67 @@ class SimilarProduct extends StatelessWidget {
   }
 
   Widget _buildDeliveryAvailability(_SimilarProductData product) {
-    return Row(
-      children: [
-        SizedBox(
-          width: s(19.71),
-          height: s(19.71),
-          child: CustomPaint(
-            painter: _SmallClockPainter(
-              strokeColor: _clockStroke,
-              strokeWidth: s(1.64),
-            ),
-          ),
-        ),
-        SizedBox(width: s(3.94)),
-        Text(
-          product.deliveryTime,
-          style: TextStyle(
-            fontFamily: 'Inter',
-            fontWeight: FontWeight.w600,
-            fontSize: s(19.71),
-            height: 1.3,
-            color: _mutedColor,
-          ),
-        ),
-        if (product.stockLeft.isNotEmpty) ...[
-          SizedBox(width: s(15)),
-          Container(
-            width: s(37.45),
+    return FittedBox(
+      fit: BoxFit.scaleDown,
+      alignment: Alignment.centerLeft,
+      child: Row(
+        children: [
+          SizedBox(
+            width: s(19.71),
             height: s(19.71),
-            decoration: BoxDecoration(
-              borderRadius: BorderRadius.circular(s(3.94)),
-              border: Border.all(color: _stockStroke, width: s(1.97)),
-            ),
-            child: Padding(
-              padding: EdgeInsets.only(left: s(3.94), top: s(1.97)),
-              child: Container(
-                width: s(9.85),
-                height: s(13.8),
-                decoration: BoxDecoration(
-                  color: _stockStroke,
-                  borderRadius: BorderRadius.circular(s(1.97)),
-                ),
+            child: CustomPaint(
+              painter: _SmallClockPainter(
+                strokeColor: _clockStroke,
+                strokeWidth: s(1.64),
               ),
             ),
           ),
-          SizedBox(width: s(7.88)),
+          SizedBox(width: s(3.94)),
           Text(
-            product.stockLeft,
+            product.deliveryTime,
             style: TextStyle(
               fontFamily: 'Inter',
               fontWeight: FontWeight.w600,
-              fontSize: s(21.68),
+              fontSize: s(19.71),
               height: 1.3,
               color: _mutedColor,
             ),
           ),
+          if (product.stockLeft.isNotEmpty) ...[
+            SizedBox(width: s(15)),
+            Container(
+              width: s(37.45),
+              height: s(19.71),
+              decoration: BoxDecoration(
+                borderRadius: BorderRadius.circular(s(3.94)),
+                border: Border.all(color: _stockStroke, width: s(1.97)),
+              ),
+              child: Padding(
+                padding: EdgeInsets.only(left: s(3.94), top: s(1.97)),
+                child: Container(
+                  width: s(9.85),
+                  height: s(13.8),
+                  decoration: BoxDecoration(
+                    color: _stockStroke,
+                    borderRadius: BorderRadius.circular(s(1.97)),
+                  ),
+                ),
+              ),
+            ),
+            SizedBox(width: s(7.88)),
+            Text(
+              product.stockLeft,
+              style: TextStyle(
+                fontFamily: 'Inter',
+                fontWeight: FontWeight.w600,
+                fontSize: s(21.68),
+                height: 1.3,
+                color: _mutedColor,
+              ),
+            ),
+          ],
         ],
-      ],
+      ),
     );
   }
 }

@@ -2,6 +2,9 @@ import 'dart:async';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 
+import '../../../shared/widgets/skeleton_loading/skeleton_loading.dart';
+import '../../skeletons/shop_skeletons.dart';
+
 import 'controllers/story_viewer_controller.dart';
 import 'data/story_viewer_data.dart';
 import 'models/story_slide_model.dart';
@@ -98,15 +101,12 @@ class _StoryViewerScreenState extends State<StoryViewerScreen>
   @override
   Widget build(BuildContext context) {
     if (_slides.isEmpty) {
-      return const Scaffold(
-        backgroundColor: Colors.black,
-        body: Center(
-          child: CircularProgressIndicator(color: Colors.white),
-        ),
-      );
+      return const StoryViewerSkeleton();
     }
 
-    return PopScope(
+    return ScreenSkeletonGate(
+      skeleton: const StoryViewerSkeleton(),
+      child: PopScope(
       canPop: true,
       onPopInvokedWithResult: (bool didPop, dynamic result) {
         if (didPop) {
@@ -118,9 +118,9 @@ class _StoryViewerScreenState extends State<StoryViewerScreen>
       },
       child: Scaffold(
         backgroundColor: Colors.black,
-        body: AnimatedBuilder(
-            animation: _controller!,
-            builder: (BuildContext context, Widget? child) {
+        body: ValueListenableBuilder<int>(
+            valueListenable: _controller!.uiSlideIndex,
+            builder: (BuildContext context, int slideIndex, Widget? child) {
               final StorySlideModel currentSlide = _controller!.currentSlide;
 
               return Stack(
@@ -160,10 +160,16 @@ class _StoryViewerScreenState extends State<StoryViewerScreen>
                     top: 49.0,
                     left: 0,
                     right: 0,
-                    child: StoryProgressBar(
-                      segmentCount: _controller!.totalSlides,
-                      currentSegment: _controller!.currentSlideIndex,
-                      progressAnimation: _controller!.progressAnimation,
+                    // Only the progress bar needs the animation ticker.
+                    child: AnimatedBuilder(
+                      animation: _controller!.progressAnimation!,
+                      builder: (BuildContext context, Widget? child) {
+                        return StoryProgressBar(
+                          segmentCount: _controller!.totalSlides,
+                          currentSegment: _controller!.currentSlideIndex,
+                          progressAnimation: _controller!.progressAnimation,
+                        );
+                      },
                     ),
                   ),
                   Positioned(
@@ -204,6 +210,7 @@ class _StoryViewerScreenState extends State<StoryViewerScreen>
             },
           ),
         ),
-      );
-    }
+      ),
+    );
+  }
 }

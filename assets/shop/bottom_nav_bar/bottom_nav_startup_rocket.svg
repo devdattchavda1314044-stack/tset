@@ -1,0 +1,8 @@
+<svg width="24" height="24" viewBox="0 0 24 24" fill="none" xmlns="http://www.w3.org/2000/svg">
+  <!-- Duotone rocket in white tints for the dark-red Startup button, Phosphor Icons geometry (MIT License) -->
+  <path d="M12 2C9.2 4.6 7.5 8.4 7.5 12.5C7.5 14.2 8.2 15.5 9.3 16.5L12 15L14.7 16.5C15.8 15.5 16.5 14.2 16.5 12.5C16.5 8.4 14.8 4.6 12 2Z" fill="#FFFFFF" fill-opacity="0.28" stroke="#FFFFFF" stroke-width="1.5" stroke-linejoin="round"/>
+  <circle cx="12" cy="9.5" r="1.8" fill="#FFFFFF"/>
+  <path d="M7.5 11.5L4.8 14.2V17.5L8 16.2" stroke="#FFFFFF" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/>
+  <path d="M16.5 11.5L19.2 14.2V17.5L16 16.2" stroke="#FFFFFF" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/>
+  <path d="M9.5 17L9 20L12 18.5L15 20L14.5 17" stroke="#FFFFFF" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/>
+</svg>

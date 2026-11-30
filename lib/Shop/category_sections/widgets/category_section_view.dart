@@ -1,5 +1,7 @@
 import 'package:flutter/material.dart';
 
+import '../../../shared/widgets/skeleton_loading/skeleton_loading.dart';
+
 import '../data/category_section.dart';
 import '../data/category_section_repository.dart';
 import '../data/shop_category.dart';
@@ -99,7 +101,9 @@ class _CategorySectionViewState extends State<CategorySectionView> {
           builder: (BuildContext context, AsyncSnapshot<CategorySection?> snapshot) {
             // ── Loading (future API) ───────────────────────────────────
             if (snapshot.connectionState != ConnectionState.done) {
-              return _LoadingSkeleton(scale: scale);
+              return SkeletonShimmerScope(
+                child: _LoadingSkeleton(scale: scale),
+              );
             }
             // ── Error (future API) ─────────────────────────────────────
             if (snapshot.hasError) {
@@ -257,19 +261,16 @@ class _LoadingSkeleton extends StatelessWidget {
   final double scale;
 
   static const double _height = 833; // design height of a two-row section
-  static const Color _bone = Color(0xFFEFF1F4);
-
   Widget _boneBox(double left, double top, double width, double height, double radius) {
     return Positioned(
       left: left * scale,
       top: top * scale,
       width: width * scale,
       height: height * scale,
-      child: DecoratedBox(
-        decoration: BoxDecoration(
-          color: _bone,
-          borderRadius: BorderRadius.circular(radius * scale),
-        ),
+      child: SkeletonBox(
+        width: width * scale,
+        height: height * scale,
+        borderRadius: BorderRadius.circular(radius * scale),
       ),
     );
   }

@@ -9,6 +9,11 @@ const List<ProductListItem> giftPackProducts = [
     name: 'Happilo Dhamaka\nDiwali Dry Fruits\nGift Pack',
     packQuantity: '245 g',
     imageAsset: 'assets/shop/product_list/products/product_1.png',
+    imageAssets: <String>[
+      'assets/shop/product_list/products/product_1.png',
+      'assets/shop/product_list/products/product_2.png',
+      'assets/shop/product_list/products/product_3.png',
+    ],
     salePrice: '₹699',
     mrp: '₹1,200',
     discount: '₹501 OFF',

@@ -214,11 +214,16 @@ void main() {
       (tester) async {
     await _pumpSection(tester, const DuplicateGroceryKitchenSection());
 
+    // cacheWidth wraps AssetImage in ResizeImage; unwrap before checking source.
+    ImageProvider source(ImageProvider p) =>
+        p is ResizeImage ? p.imageProvider : p;
     final Set<String> assetNames = tester
         .widgetList<Image>(find.byType(Image))
         .whereType<Image>()
-        .map((Image image) =>
-            image.image is AssetImage ? (image.image as AssetImage).assetName : '')
+        .map((Image image) {
+          final ImageProvider provider = source(image.image);
+          return provider is AssetImage ? provider.assetName : '';
+        })
         .toSet();
 
     expect(

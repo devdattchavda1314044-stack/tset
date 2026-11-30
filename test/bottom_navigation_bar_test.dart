@@ -157,7 +157,7 @@ void main() {
     );
 
     testWidgets(
-      '6. AOD button positioned to the right without overlapping Startup',
+      '6. Startup button positioned on the right as separate button',
       (tester) async {
         addTearDown(() {
           tester.view.resetPhysicalSize();
@@ -166,15 +166,12 @@ void main() {
         await pumpNavBar(tester, width: 400);
 
         final startupRect = tester.getRect(find.text('Startup'));
-        // In 400 width:
-        // scale = 400 / 1080 = 0.37037
-        // Startup cell right: 880 * scale = 325.92 dp
-        // AOD button left: 884 * scale = 327.41 dp
-        expect(startupRect.right, lessThan(327.41));
+        // In 400 width: Startup is the separate button on the far right (x > 300 dp)
+        expect(startupRect.left, greaterThan(300.0));
       },
     );
 
-    testWidgets('7. Services label replaces the former AOD wordmark', (
+    testWidgets('7. Services and Shop labels present in the animated toggle', (
       tester,
     ) async {
       addTearDown(() {
@@ -184,41 +181,27 @@ void main() {
       await pumpNavBar(tester, width: 400);
 
       expect(find.text('Services'), findsOneWidget);
+      expect(find.text('Shop'), findsOneWidget);
+      expect(find.text('Deals'), findsOneWidget);
       expect(find.text('Zomato'), findsNothing);
       expect(tester.takeException(), isNull);
     });
 
     testWidgets(
-      '8. AOD button dimensions and position match exact Figma specifications',
+      '8. Startup button and capsule proportions match reference layout',
       (tester) async {
         addTearDown(() {
           tester.view.resetPhysicalSize();
           tester.view.resetDevicePixelRatio();
         });
         const width = 400.0;
-        const s = width / 1080.0;
         await pumpNavBar(tester, width: width);
 
-        // Verify AOD button exists with exact dimensions:
-        // width = 196 * s = 72.59 dp
-        // height = 103 * s = 38.15 dp
-        // left = 884 * s = 327.41 dp
-        final aodFinder = find.byWidgetPredicate((widget) {
-          if (widget is Positioned) {
-            final isAod =
-                (widget.left != null &&
-                (widget.left! - 884.0 * s).abs() < 0.1 &&
-                widget.width != null &&
-                (widget.width! - 196.0 * s).abs() < 0.1);
-            return isAod;
-          }
-          return false;
-        });
-        expect(
-          aodFinder,
-          findsOneWidget,
-          reason: 'AOD button must retain exact position and width',
-        );
+        // Verify Startup separate button rendered on the right
+        expect(find.text('Startup'), findsOneWidget);
+        final startupCenter = tester.getCenter(find.text('Startup'));
+        final dealsCenter = tester.getCenter(find.text('Deals'));
+        expect(startupCenter.dx, greaterThan(dealsCenter.dx));
       },
     );
 

@@ -32,6 +32,9 @@ class RecommendationProduct {
   /// Product photograph source: local asset path or absolute http(s) URL.
   final String image;
 
+  /// Additional existing product images used by the card slider.
+  final List<String> imageAssets;
+
   /// Box of the product photograph inside the card, in Figma design units
   /// at the 1080px reference width (e.g. 267 × 175 at (26, 99) for card
   /// `5:4`). Every card has its own photo box, so it is data, not layout.
@@ -86,6 +89,7 @@ class RecommendationProduct {
     required this.id,
     required this.name,
     required this.image,
+    this.imageAssets = const <String>[],
     required this.photoBox,
     required this.quantity,
     required this.price,
@@ -105,6 +109,7 @@ class RecommendationProduct {
     String? id,
     String? name,
     String? image,
+    List<String>? imageAssets,
     Rect? photoBox,
     String? quantity,
     String? price,
@@ -128,6 +133,7 @@ class RecommendationProduct {
       id: id ?? this.id,
       name: name ?? this.name,
       image: image ?? this.image,
+      imageAssets: imageAssets ?? this.imageAssets,
       photoBox: photoBox ?? this.photoBox,
       quantity: quantity ?? this.quantity,
       price: price ?? this.price,
@@ -151,6 +157,10 @@ class RecommendationProduct {
       id: json['id']?.toString() ?? '',
       name: json['name']?.toString() ?? '',
       image: json['image']?.toString() ?? '',
+      imageAssets: (json['image_assets'] as List<dynamic>?)
+              ?.map((Object? value) => value.toString())
+              .toList(growable: false) ??
+          const <String>[],
       photoBox: rawPhoto is Map<String, dynamic>
           ? Rect.fromLTWH(
               (rawPhoto['x'] as num?)?.toDouble() ?? 0,

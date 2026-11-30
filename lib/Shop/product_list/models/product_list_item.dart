@@ -5,6 +5,7 @@ class ProductListItem {
   final String name;
   final String packQuantity;
   final String imageAsset;
+  final List<String> imageAssets;
   final String salePrice;
   final String? mrp;
   final String? discount;
@@ -29,6 +30,7 @@ class ProductListItem {
     required this.name,
     required this.packQuantity,
     required this.imageAsset,
+    this.imageAssets = const <String>[],
     required this.salePrice,
     this.mrp,
     this.discount,
@@ -54,6 +56,7 @@ class ProductListItem {
     String? name,
     String? packQuantity,
     String? imageAsset,
+    List<String>? imageAssets,
     String? salePrice,
     String? mrp,
     String? discount,
@@ -78,6 +81,7 @@ class ProductListItem {
       name: name ?? this.name,
       packQuantity: packQuantity ?? this.packQuantity,
       imageAsset: imageAsset ?? this.imageAsset,
+      imageAssets: imageAssets ?? this.imageAssets,
       salePrice: salePrice ?? this.salePrice,
       mrp: mrp ?? this.mrp,
       discount: discount ?? this.discount,

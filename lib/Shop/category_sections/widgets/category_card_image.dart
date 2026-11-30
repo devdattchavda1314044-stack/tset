@@ -44,26 +44,43 @@ class CategoryCardImage extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    if (_isNetworkSource(source)) {
-      return Image.network(
-        source,
-        fit: fit,
-        semanticLabel: semanticLabel,
-        loadingBuilder: (BuildContext context, Widget child, ImageChunkEvent? progress) {
-          return progress == null ? child : _placeholder();
-        },
-        errorBuilder: (BuildContext context, Object error, StackTrace? stackTrace) {
-          return _placeholder();
-        },
-      );
-    }
-    return Image.asset(
-      source,
-      fit: fit,
-      semanticLabel: semanticLabel,
-      errorBuilder: (BuildContext context, Object error, StackTrace? stackTrace) {
-        return _placeholder();
+    return LayoutBuilder(
+      builder: (BuildContext context, BoxConstraints constraints) {
+        final int? cacheWidth = _decodeExtent(context, constraints);
+        if (_isNetworkSource(source)) {
+          return Image.network(
+            source,
+            fit: fit,
+            semanticLabel: semanticLabel,
+            cacheWidth: cacheWidth,
+            filterQuality: FilterQuality.medium,
+            loadingBuilder: (BuildContext context, Widget child, ImageChunkEvent? progress) {
+              return progress == null ? child : _placeholder();
+            },
+            errorBuilder: (BuildContext context, Object error, StackTrace? stackTrace) {
+              return _placeholder();
+            },
+          );
+        }
+        return Image.asset(
+          source,
+          fit: fit,
+          semanticLabel: semanticLabel,
+          cacheWidth: cacheWidth,
+          filterQuality: FilterQuality.medium,
+          errorBuilder: (BuildContext context, Object error, StackTrace? stackTrace) {
+            return _placeholder();
+          },
+        );
       },
     );
+  }
+
+  /// Decodes the asset at the card's laid-out width instead of its full
+  /// source resolution. Height follows from the aspect ratio.
+  int? _decodeExtent(BuildContext context, BoxConstraints constraints) {
+    final double width = constraints.maxWidth;
+    if (!width.isFinite || width <= 0) return null;
+    return (width * MediaQuery.devicePixelRatioOf(context)).round();
   }
 }

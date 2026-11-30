@@ -1,7 +1,12 @@
 import 'package:flutter/material.dart';
 
+import '../../shared/widgets/skeleton_loading/skeleton_loading.dart';
+import '../skeletons/shop_skeletons.dart';
 import 'data/reels_data.dart';
 import 'data/stories_data.dart';
+import 'filter/controllers/shots_filter_controller.dart';
+import 'filter/models/shots_filter_model.dart';
+import 'filter/widgets/shots_filter_bottom_sheet.dart';
 import 'header/shots_header.dart';
 import 'models/reel_model.dart';
 import 'models/story_model.dart';
@@ -14,6 +19,7 @@ class ShotsScreen extends StatefulWidget {
     super.key,
     this.isInShell = false,
     this.isActive = true,
+    this.activationToken = 0,
     this.stories = StoriesData.defaultStories,
     this.reels = ReelsData.defaultReels,
     this.onStoryTap,
@@ -27,6 +33,10 @@ class ShotsScreen extends StatefulWidget {
 
   final bool isInShell;
   final bool isActive;
+
+  /// Incremented by AppShell on explicit bottom-tab selection so the skeleton
+  /// gate can tell a tab tap from Back navigation.
+  final int activationToken;
   final List<StoryModel> stories;
   final List<ReelModel> reels;
   final ValueChanged<StoryModel>? onStoryTap;
@@ -45,6 +55,7 @@ class _ShotsScreenState extends State<ShotsScreen>
     with WidgetsBindingObserver {
   late List<StoryModel> _stories;
   late final ReelsPlaybackController _playbackController;
+  ShotsFilterModel _filter = const ShotsFilterModel();
 
   @override
   void initState() {
@@ -62,6 +73,9 @@ class _ShotsScreenState extends State<ShotsScreen>
     super.didUpdateWidget(oldWidget);
     if (oldWidget.isActive != widget.isActive) {
       _playbackController.onScreenVisibilityChanged(widget.isActive);
+    }
+    if (oldWidget.stories != widget.stories || oldWidget.reels != widget.reels) {
+      _applyFilter(_filter);
     }
   }
 
@@ -81,7 +95,7 @@ class _ShotsScreenState extends State<ShotsScreen>
 
   void _handleStoryTap(StoryModel story) {
     _playbackController.onScreenVisibilityChanged(false);
-    
+
     Navigator.of(context).push<void>(
       MaterialPageRoute<void>(
         builder: (BuildContext context) => StoryViewerScreen(
@@ -94,13 +108,46 @@ class _ShotsScreenState extends State<ShotsScreen>
         _playbackController.onScreenVisibilityChanged(true);
       }
     });
-    
+
     widget.onStoryTap?.call(story);
+  }
+
+  void _applyFilter(ShotsFilterModel newFilter) {
+    _filter = newFilter;
+    final List<StoryModel> filteredStories =
+        ShotsFilterController.filterStories(widget.stories, newFilter);
+    final List<ReelModel> filteredReels =
+        ShotsFilterController.filterReels(widget.reels, newFilter);
+
+    setState(() {
+      _stories = filteredStories;
+    });
+
+    _playbackController.updateReels(filteredReels);
+  }
+
+  Future<void> _openFilterModal() async {
+    final ShotsFilterModel? result = await ShotsFilterBottomSheet.show(
+      context: context,
+      currentFilter: _filter,
+    );
+
+    if (result != null && mounted) {
+      _applyFilter(result);
+    }
+  }
+
+  void _clearFilter() {
+    _applyFilter(const ShotsFilterModel());
   }
 
   @override
   Widget build(BuildContext context) {
-    final Widget content = ColoredBox(
+    final Widget content = ScreenSkeletonGate(
+      skeleton: const ShotsSkeleton(),
+      isActive: widget.isActive,
+      activationToken: widget.activationToken,
+      child: ColoredBox(
       color: const Color(0xFF000000),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
@@ -109,6 +156,8 @@ class _ShotsScreenState extends State<ShotsScreen>
             stories: _stories,
             onStoryTap: _handleStoryTap,
             onCameraTap: widget.onCameraTap,
+            onFilterTap: _openFilterModal,
+            isFilterActive: _filter.isActive,
           ),
           Expanded(
             child: ReelsFeed(
@@ -118,9 +167,11 @@ class _ShotsScreenState extends State<ShotsScreen>
               onMoreTap: widget.onMoreTap,
               onCtaTap: widget.onCtaTap,
               onCreatorTap: widget.onCreatorTap,
+              onClearFilters: _clearFilter,
             ),
           ),
         ],
+      ),
       ),
     );
 

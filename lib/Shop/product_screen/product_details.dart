@@ -1,9 +1,54 @@
 import 'package:flutter/material.dart';
 
-class ProductDetails extends StatelessWidget {
-  const ProductDetails({super.key, required this.scale});
+import '../../app_shell.dart';
+import '../cart_state/cart_controller.dart';
+import '../cart_state/cart_scope.dart';
+import '../seller_profile/seller_profile_screen.dart';
+import 'tabs/product_policy_tab.dart';
+import 'tabs/product_review_tab.dart';
+import 'tabs/product_seller_info_tab.dart';
+
+class ProductDetails extends StatefulWidget {
+  const ProductDetails({
+    super.key,
+    required this.scale,
+    this.product,
+    this.productName,
+    this.description,
+    this.specifications,
+    this.isTrending,
+    this.sellerName,
+    this.shopName,
+    this.sellerPhone,
+    this.sellerWhatsapp,
+    this.sellerAddress,
+  });
 
   final double scale;
+  final Object? product;
+  final String? productName;
+  final String? description;
+  final Map<String, String>? specifications;
+  final bool? isTrending;
+  final String? sellerName;
+  final String? shopName;
+  final String? sellerPhone;
+  final String? sellerWhatsapp;
+  final String? sellerAddress;
+
+  @override
+  State<ProductDetails> createState() => _ProductDetailsState();
+}
+
+class _ProductDetailsState extends State<ProductDetails>
+    with SingleTickerProviderStateMixin {
+  bool _isDescriptionExpanded = false;
+  bool _openingSellerProfile = false;
+  late final TabController _tabController = TabController(
+    length: 3,
+    vsync: this,
+  );
+  int _selectedTabIndex = 0;
 
   static const Color _cardFill = Color(0xFFFFFFFF);
   static const double _cardRadius = 35.47;
@@ -15,7 +60,6 @@ class ProductDetails extends StatelessWidget {
   static const Color _stockStroke = Color(0xFF7A8091);
   static const Color _stockFill = Color(0xFF7A8091);
   static const Color _popularityBadgeFill = Color(0xFF448BFF);
-  static const Color _priceYellow = Color(0xFFF9D653);
   static const Color _priceDropColor = Color(0xFF1467FF);
   static const Color _sellerDivider = Color(0xFFF0F1F5);
   static const Color _ticketNotchFill = Color(0xFFF5F5FA);
@@ -23,11 +67,162 @@ class ProductDetails extends StatelessWidget {
   static const Color _sellerNameColor = Color(0xFF333333);
   static const Color _mutedColor = Color(0xFF566079);
   static const Color _sellerBrandColor = Color(0xFFE30A1A);
-  static const Color _replacementBg = Color(0xFFF7F8FB);
   static const Color _chevronStroke = Color(0xFF566079);
-  static const Color _couponEdge = Color(0xFFFFFFFF);
 
-  double s(double v) => v * scale;
+  // Design Number 2 Accent Colors
+  static const Color _accentPurple = Color(0xFF6C38CC);
+  static const Color _activeTabTextColor = Color(0xFF1E2026);
+  static const Color _inactiveTabTextColor = Color(0xFF7A8091);
+  static const Color _tabDividerColor = Color(0xFFE8E9EF);
+
+  double s(double v) => v * widget.scale;
+
+  @override
+  void initState() {
+    super.initState();
+    _tabController.addListener(_handleTabChange);
+  }
+
+  void _handleTabChange() {
+    if (_tabController.indexIsChanging ||
+        _tabController.index != _selectedTabIndex) {
+      setState(() {
+        _selectedTabIndex = _tabController.index;
+      });
+    }
+  }
+
+  Future<void> _openSellerProfile() async {
+    if (_openingSellerProfile) return;
+    _openingSellerProfile = true;
+    final BottomNavVisibility? bottomNav = BottomNavVisibility.maybeOf(context);
+    final CartController? cartController = CartScope.read(context);
+    bottomNav?.hide();
+    try {
+      await Navigator.of(context, rootNavigator: true).push<void>(
+        MaterialPageRoute<void>(
+          fullscreenDialog: true,
+          builder: (_) {
+            Widget screen = const SellerProfileScreen();
+            if (cartController != null) {
+              screen = CartScope(controller: cartController, child: screen);
+            }
+            return screen;
+          },
+        ),
+      );
+    } finally {
+      if (mounted) {
+        bottomNav?.show();
+      }
+      _openingSellerProfile = false;
+    }
+  }
+
+  @override
+  void dispose() {
+    _tabController.removeListener(_handleTabChange);
+    _tabController.dispose();
+    super.dispose();
+  }
+
+  bool _isProductTrending() {
+    if (widget.isTrending != null) {
+      return widget.isTrending!;
+    }
+    if (widget.product != null) {
+      try {
+        final dynamic dynP = widget.product;
+        if (dynP.productBadgeText == 'Trending' || dynP.isTrending == true) {
+          return true;
+        }
+      } catch (_) {}
+      return false;
+    }
+    return true;
+  }
+
+  String _getResolvedProductName() {
+    if (widget.productName != null && widget.productName!.isNotEmpty) {
+      return widget.productName!;
+    }
+    if (widget.product != null) {
+      try {
+        final dynamic dynP = widget.product;
+        if (dynP.name is String && (dynP.name as String).isNotEmpty) {
+          return dynP.name as String;
+        }
+      } catch (_) {}
+    }
+    return 'Yellow Halloween Jack-o\'-Lantern LED\nTrick Toy - Parax';
+  }
+
+  String _getResolvedDescription() {
+    if (widget.description != null) {
+      return widget.description!;
+    }
+    if (widget.product != null) {
+      try {
+        final dynamic dynP = widget.product;
+        if (dynP.description is String &&
+            (dynP.description as String).isNotEmpty) {
+          return dynP.description as String;
+        }
+      } catch (_) {}
+      return '';
+    }
+    return 'Spooky and fun LED Jack-o\'-Lantern trick toy by Parax. Perfect for Halloween decoration, trick-or-treating, and themed parties with a warm glowing light effect.';
+  }
+
+  Map<String, String> _getResolvedSpecs() {
+    if (widget.specifications != null) {
+      return widget.specifications!;
+    }
+    if (widget.product != null) {
+      final specs = <String, String>{};
+      try {
+        final dynamic dynP = widget.product;
+        if (dynP.packQuantity is String &&
+            (dynP.packQuantity as String).isNotEmpty) {
+          specs['Pack Quantity'] = dynP.packQuantity as String;
+        } else if (dynP.quantity is String &&
+            (dynP.quantity as String).isNotEmpty) {
+          specs['Quantity'] = dynP.quantity as String;
+        }
+        if (dynP.deliveryTime is String &&
+            (dynP.deliveryTime as String).isNotEmpty) {
+          specs['Delivery Time'] = dynP.deliveryTime as String;
+        } else if (dynP.delivery is String &&
+            (dynP.delivery as String).isNotEmpty) {
+          specs['Delivery'] = dynP.delivery as String;
+        }
+        if (dynP.stockLeft is String && (dynP.stockLeft as String).isNotEmpty) {
+          specs['Stock'] = dynP.stockLeft as String;
+        } else if (dynP.lowStock is String &&
+            (dynP.lowStock as String).isNotEmpty) {
+          specs['Stock'] = dynP.lowStock as String;
+        }
+        if (dynP.ratingCount is String &&
+            (dynP.ratingCount as String).isNotEmpty) {
+          specs['Rating'] =
+              '${dynP.rating ?? 5.0} (${dynP.ratingCount} reviews)';
+        }
+        if (dynP.optionsText is String &&
+            (dynP.optionsText as String).isNotEmpty) {
+          specs['Options'] = dynP.optionsText as String;
+        }
+      } catch (_) {}
+      return specs;
+    }
+    return {
+      'Brand': 'Parax',
+      'No. of bulbs': '1',
+      'Power Source': 'Button Cell',
+      'Base Type': 'PVC',
+      'Lighting': 'Warm White LED',
+      'Usage': 'Halloween Trick & Treat / Party',
+    };
+  }
 
   @override
   Widget build(BuildContext context) {
@@ -38,7 +233,7 @@ class ProductDetails extends StatelessWidget {
         children: [
           _buildSummaryCard(),
           SizedBox(height: s(31.53)),
-          _buildReplacementCard(),
+          _buildTabsCard(),
         ],
       ),
     );
@@ -52,45 +247,46 @@ class ProductDetails extends StatelessWidget {
         borderRadius: BorderRadius.circular(s(_cardRadius)),
       ),
       clipBehavior: Clip.hardEdge,
-      child: Stack(
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          Padding(
-            padding: EdgeInsets.zero,
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                _buildDeliveryRow(),
-                _buildProductName(),
-                _buildPackSizeRow(),
-                _buildPriceSection(),
-                _buildPriceDropLabel(),
-                _buildSellerDivider(),
-                _buildSellerSection(),
-              ],
-            ),
-          ),
-          Positioned(
-            left: s(-19.71),
-            top: s(409.93),
+          _buildTrendingHighlight(),
+          _buildProductName(),
+          _buildPackSizeRow(),
+          _buildPriceSection(),
+          _buildPriceDropLabel(),
+          _buildSellerDivider(),
+          _buildSellerSection(),
+          _buildSellerDivider(),
+          _buildDescriptionSection(),
+        ],
+      ),
+    );
+  }
+
+  Widget _buildTabsCard() {
+    return Container(
+      width: s(1012.99),
+      decoration: BoxDecoration(
+        color: _cardFill,
+        borderRadius: BorderRadius.circular(s(_cardRadius)),
+      ),
+      clipBehavior: Clip.hardEdge,
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          _buildTabBar(),
+          AnimatedSwitcher(
+            duration: const Duration(milliseconds: 250),
+            switchInCurve: Curves.easeInOutCubic,
+            switchOutCurve: Curves.easeInOutCubic,
+            transitionBuilder: (Widget child, Animation<double> animation) {
+              return FadeTransition(opacity: animation, child: child);
+            },
             child: Container(
-              width: s(39.42),
-              height: s(39.42),
-              decoration: const BoxDecoration(
-                shape: BoxShape.circle,
-                color: _ticketNotchFill,
-              ),
-            ),
-          ),
-          Positioned(
-            left: s(993.28),
-            top: s(409.93),
-            child: Container(
-              width: s(39.42),
-              height: s(39.42),
-              decoration: const BoxDecoration(
-                shape: BoxShape.circle,
-                color: _ticketNotchFill,
-              ),
+              key: ValueKey<int>(_selectedTabIndex),
+              color: Colors.white,
+              child: _buildSelectedTabContent(),
             ),
           ),
         ],
@@ -98,49 +294,106 @@ class ProductDetails extends StatelessWidget {
     );
   }
 
-  Widget _buildDeliveryRow() {
-    return Padding(
-      padding: EdgeInsets.only(left: s(33.5), top: s(35.47)),
-      child: Row(
-        children: [
-          SizedBox(
-            width: s(19.71),
-            height: s(19.71),
-            child: CustomPaint(
-              painter: _ClockPainter(
-                strokeColor: const Color(0xFF7B8191),
-                strokeWidth: s(1.64),
-              ),
-            ),
+  Widget _buildTabBar() {
+    return Container(
+      color: Colors.white,
+      child: TabBar(
+        controller: _tabController,
+        indicatorSize:
+            TabBarIndicatorSize.tab, // FULL width of the selected tab
+        indicatorWeight: s(9.0), // ~3.5dp thick purple underline
+        indicatorColor: _accentPurple,
+        labelColor: _activeTabTextColor,
+        unselectedLabelColor: _inactiveTabTextColor,
+        labelStyle: TextStyle(
+          fontFamily: 'Inter',
+          fontSize: s(46.0), // ~17-18sp
+          fontWeight: FontWeight.w700,
+        ),
+        unselectedLabelStyle: TextStyle(
+          fontFamily: 'Inter',
+          fontSize: s(46.0), // ~17-18sp
+          fontWeight: FontWeight.w500,
+        ),
+        dividerColor: _tabDividerColor,
+        dividerHeight: s(2.0),
+        splashFactory: NoSplash.splashFactory,
+        overlayColor: WidgetStateProperty.all(Colors.transparent),
+        tabs: [
+          Tab(
+            height: s(116.0),
+            child: Center(child: Text('Review')),
           ),
-          SizedBox(width: s(9.86)),
-          Text(
-            '12 mins',
-            style: TextStyle(
-              fontFamily: 'Inter',
-              fontWeight: FontWeight.w700,
-              fontSize: s(21.68),
-              height: 1.3,
-              color: _deliveryTimeColor,
-            ),
+          Tab(
+            height: s(116.0),
+            child: Center(child: Text('Seller Info')),
+          ),
+          Tab(
+            height: s(116.0),
+            child: Center(child: Text('Policy')),
           ),
         ],
+      ),
+    );
+  }
+
+  Widget _buildTrendingHighlight() {
+    if (!_isProductTrending()) {
+      return const SizedBox.shrink();
+    }
+
+    return Padding(
+      padding: EdgeInsets.only(left: s(31.53), top: s(28.0), bottom: s(4.0)),
+      child: Container(
+        padding: EdgeInsets.symmetric(horizontal: s(18.0), vertical: s(7.0)),
+        decoration: BoxDecoration(
+          color: const Color(0xFFFFF1F3),
+          borderRadius: BorderRadius.circular(s(14.0)),
+          border: Border.all(color: const Color(0xFFFFD4DC), width: s(1.2)),
+        ),
+        child: Row(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            Icon(
+              Icons.trending_up_rounded,
+              size: s(26.0),
+              color: const Color(0xFFE92744),
+            ),
+            SizedBox(width: s(8.0)),
+            Text(
+              'Trending',
+              style: TextStyle(
+                fontFamily: 'Inter',
+                fontWeight: FontWeight.w700,
+                fontSize: s(22.0),
+                letterSpacing: 0.2,
+                color: const Color(0xFFE92744),
+              ),
+            ),
+          ],
+        ),
       ),
     );
   }
 
   Widget _buildProductName() {
+    final bool hasTrending = _isProductTrending();
+
     return Padding(
-      padding: EdgeInsets.only(left: s(31.53), top: s(78.83 - 63.21)),
+      padding: EdgeInsets.only(
+        left: s(31.53),
+        right: s(31.53),
+        top: hasTrending ? s(12.0) : s(35.47),
+      ),
       child: SizedBox(
         width: s(957.81),
         child: Text(
-          'Yellow Halloween Jack-o\'-Lantern LED\nTrick Toy - Parax',
+          _getResolvedProductName(),
           style: TextStyle(
             fontFamily: 'Inter',
             fontWeight: FontWeight.w700,
-            fontSize: s(43.36),
-            height: 1.3,
+            fontSize: s(52.0),
+            height: 1.25,
             color: _productNameColor,
           ),
         ),
@@ -150,57 +403,41 @@ class ProductDetails extends StatelessWidget {
 
   Widget _buildPackSizeRow() {
     return Padding(
-      padding: EdgeInsets.only(left: s(31.53), top: s(15)),
-      child: Row(
-        children: [
-          Text(
-            '1 unit',
-            style: TextStyle(
-              fontFamily: 'Inter',
-              fontWeight: FontWeight.w700,
-              fontSize: s(35.47),
-              height: 1.3,
-              color: _productNameColor,
+      padding: EdgeInsets.only(left: s(31.53), right: s(31.53), top: s(20.0)),
+      child: FittedBox(
+        fit: BoxFit.scaleDown,
+        alignment: Alignment.centerLeft,
+        child: Row(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            _buildStockIndicator(),
+            SizedBox(width: s(9.88)),
+            Text(
+              '2 left',
+              style: TextStyle(
+                fontFamily: 'Inter',
+                fontWeight: FontWeight.w500,
+                fontSize: s(32.0),
+                color: _mutedColor,
+              ),
             ),
-          ),
-          SizedBox(width: s(27.69)),
-          Container(
-            width: s(1.97),
-            height: s(43.36),
-            color: _dividerColor,
-          ),
-          SizedBox(width: s(27.59)),
-          _buildStockIndicator(),
-          SizedBox(width: s(7.88)),
-          Text(
-            '2 left',
-            style: TextStyle(
-              fontFamily: 'Inter',
-              fontWeight: FontWeight.w400,
-              fontSize: s(27.59),
-              color: _mutedColor,
+            SizedBox(width: s(24.0)),
+            Container(width: s(1.97), height: s(43.36), color: _dividerColor),
+            SizedBox(width: s(24.0)),
+            _buildPopularityBadge(),
+            SizedBox(width: s(9.88)),
+            Text(
+              '1k+ sold last week',
+              style: TextStyle(
+                fontFamily: 'Inter',
+                fontWeight: FontWeight.w500,
+                fontSize: s(32.0),
+                height: 1.3,
+                color: _mutedColor,
+              ),
             ),
-          ),
-          SizedBox(width: s(19.71)),
-          Container(
-            width: s(1.97),
-            height: s(43.36),
-            color: _dividerColor,
-          ),
-          SizedBox(width: s(25.62)),
-          _buildPopularityBadge(),
-          SizedBox(width: s(7.88)),
-          Text(
-            '1k+ sold last week',
-            style: TextStyle(
-              fontFamily: 'Inter',
-              fontWeight: FontWeight.w400,
-              fontSize: s(29.56),
-              height: 1.3,
-              color: _mutedColor,
-            ),
-          ),
-        ],
+          ],
+        ),
       ),
     );
   }
@@ -262,28 +499,39 @@ class ProductDetails extends StatelessWidget {
 
   Widget _buildPriceSection() {
     return Padding(
-      padding: EdgeInsets.only(left: s(31.53), top: s(15)),
+      padding: EdgeInsets.only(left: s(31.53), right: s(31.53), top: s(20.0)),
       child: Row(
+        crossAxisAlignment: CrossAxisAlignment.baseline,
+        textBaseline: TextBaseline.alphabetic,
         children: [
-          _buildCouponPrice('₹109', s(64.94)),
+          Text(
+            '₹109',
+            style: TextStyle(
+              fontFamily: 'Inter',
+              fontWeight: FontWeight.w800,
+              fontSize: s(56.0),
+              height: 1.2,
+              color: _productNameColor,
+            ),
+          ),
           SizedBox(width: s(24.82)),
           Text(
             'MRP',
             style: TextStyle(
               fontFamily: 'Inter',
-              fontWeight: FontWeight.w400,
-              fontSize: s(23.65),
+              fontWeight: FontWeight.w500,
+              fontSize: s(30.0),
               height: 1.3,
               color: _mutedColor,
             ),
           ),
-          SizedBox(width: s(15)),
+          SizedBox(width: s(15.0)),
           Text(
             '₹249',
             style: TextStyle(
               fontFamily: 'Inter',
-              fontWeight: FontWeight.w400,
-              fontSize: s(23.65),
+              fontWeight: FontWeight.w500,
+              fontSize: s(30.0),
               color: _mutedColor,
               decoration: TextDecoration.lineThrough,
             ),
@@ -293,58 +541,15 @@ class ProductDetails extends StatelessWidget {
     );
   }
 
-  Widget _buildCouponPrice(String amount, double height) {
-    return SizedBox(
-      height: height,
-      child: Stack(
-        clipBehavior: Clip.none,
-        children: [
-          Container(
-            padding: EdgeInsets.symmetric(horizontal: s(9.85), vertical: s(1.97)),
-            decoration: const BoxDecoration(color: _priceYellow),
-            child: Text(
-              amount,
-              style: TextStyle(
-                fontFamily: 'Inter',
-                fontWeight: FontWeight.w700,
-                fontSize: s(47.3),
-                height: 1.2,
-                color: _productNameColor,
-              ),
-            ),
-          ),
-          Positioned(
-            left: 0,
-            top: 0,
-            bottom: 0,
-            child: CustomPaint(
-              size: Size(s(4.93), height),
-              painter: _CouponEdgePainter(color: _couponEdge, isLeft: true),
-            ),
-          ),
-          Positioned(
-            right: 0,
-            top: 0,
-            bottom: 0,
-            child: CustomPaint(
-              size: Size(s(4.93), height),
-              painter: _CouponEdgePainter(color: _couponEdge, isLeft: false),
-            ),
-          ),
-        ],
-      ),
-    );
-  }
-
   Widget _buildPriceDropLabel() {
     return Padding(
-      padding: EdgeInsets.only(left: s(31.53), top: s(8)),
+      padding: EdgeInsets.only(left: s(31.53), top: s(12.0)),
       child: Text(
         'Price Drop',
         style: TextStyle(
           fontFamily: 'Inter',
           fontWeight: FontWeight.w600,
-          fontSize: s(25.62),
+          fontSize: s(30.0),
           height: 1.3,
           color: _priceDropColor,
         ),
@@ -354,11 +559,35 @@ class ProductDetails extends StatelessWidget {
 
   Widget _buildSellerDivider() {
     return Padding(
-      padding: EdgeInsets.only(top: s(35)),
-      child: Container(
-        width: s(1012.99),
-        height: s(1.97),
-        color: _sellerDivider,
+      padding: EdgeInsets.only(top: s(35.0)),
+      child: Stack(
+        clipBehavior: Clip.none,
+        alignment: Alignment.center,
+        children: [
+          Container(width: s(1012.99), height: s(1.97), color: _sellerDivider),
+          Positioned(
+            left: s(-19.71),
+            child: Container(
+              width: s(39.42),
+              height: s(39.42),
+              decoration: const BoxDecoration(
+                shape: BoxShape.circle,
+                color: _ticketNotchFill,
+              ),
+            ),
+          ),
+          Positioned(
+            right: s(-19.71),
+            child: Container(
+              width: s(39.42),
+              height: s(39.42),
+              decoration: const BoxDecoration(
+                shape: BoxShape.circle,
+                color: _ticketNotchFill,
+              ),
+            ),
+          ),
+        ],
       ),
     );
   }
@@ -382,7 +611,7 @@ class ProductDetails extends StatelessWidget {
                   fontFamily: 'Inter',
                   fontWeight: FontWeight.w700,
                   fontStyle: FontStyle.italic,
-                  fontSize: s(31.53),
+                  fontSize: s(34.0),
                   color: _sellerBrandColor,
                 ),
               ),
@@ -390,30 +619,37 @@ class ProductDetails extends StatelessWidget {
           ),
           SizedBox(width: s(35.48)),
           Expanded(
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                Text(
-                  'Parax',
-                  style: TextStyle(
-                    fontFamily: 'Inter',
-                    fontWeight: FontWeight.w600,
-                    fontSize: s(31.53),
-                    height: 1.3,
-                    color: _sellerNameColor,
-                  ),
+            child: InkWell(
+              onTap: _openSellerProfile,
+              borderRadius: BorderRadius.circular(s(12)),
+              child: Padding(
+                padding: EdgeInsets.symmetric(vertical: s(8)),
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Text(
+                      'Parax',
+                      style: TextStyle(
+                        fontFamily: 'Inter',
+                        fontWeight: FontWeight.w700,
+                        fontSize: s(36.0),
+                        height: 1.3,
+                        color: _sellerNameColor,
+                      ),
+                    ),
+                    Text(
+                      'Explore all products',
+                      style: TextStyle(
+                        fontFamily: 'Inter',
+                        fontWeight: FontWeight.w400,
+                        fontSize: s(28.0),
+                        height: 1.3,
+                        color: _mutedColor,
+                      ),
+                    ),
+                  ],
                 ),
-                Text(
-                  'Explore all products',
-                  style: TextStyle(
-                    fontFamily: 'Inter',
-                    fontWeight: FontWeight.w400,
-                    fontSize: s(25.62),
-                    height: 1.3,
-                    color: _mutedColor,
-                  ),
-                ),
-              ],
+              ),
             ),
           ),
           Padding(
@@ -431,86 +667,222 @@ class ProductDetails extends StatelessWidget {
     );
   }
 
-  Widget _buildReplacementCard() {
-    return Container(
-      width: s(1012.99),
-      height: s(130.07),
-      decoration: BoxDecoration(
-        color: _cardFill,
-        borderRadius: BorderRadius.circular(s(_cardRadius)),
-      ),
-      child: Row(
-        children: [
-          SizedBox(width: s(21.68)),
-          Container(
-            width: s(84.74),
-            height: s(84.74),
-            decoration: BoxDecoration(
-              color: _replacementBg,
-              borderRadius: BorderRadius.circular(s(25.62)),
+  Widget _buildDescriptionSection() {
+    final String resolvedDescription = _getResolvedDescription();
+    final Map<String, String> resolvedSpecs = _getResolvedSpecs();
+    final bool hasContent =
+        resolvedDescription.isNotEmpty || resolvedSpecs.isNotEmpty;
+
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        GestureDetector(
+          onTap: () {
+            setState(() {
+              _isDescriptionExpanded = !_isDescriptionExpanded;
+            });
+          },
+          behavior: HitTestBehavior.opaque,
+          child: Padding(
+            padding: EdgeInsets.only(
+              left: s(31.53),
+              top: s(25.62),
+              bottom: s(31.53),
             ),
-            child: Center(
-              child: Image.asset(
-                'assets/shop/product_screen/replacement_illustration.png',
-                width: s(84.74),
-                height: s(84.74),
-                fit: BoxFit.contain,
-              ),
+            child: Row(
+              children: [
+                Container(
+                  width: s(100.51),
+                  height: s(102.48),
+                  decoration: BoxDecoration(
+                    borderRadius: BorderRadius.circular(s(23.65)),
+                    border: Border.all(color: _sellerStroke, width: s(1.97)),
+                  ),
+                  child: Center(
+                    child: Icon(
+                      Icons.article_outlined,
+                      size: s(48.0),
+                      color: _sellerNameColor,
+                    ),
+                  ),
+                ),
+                SizedBox(width: s(35.48)),
+                Expanded(
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      Text(
+                        'Description',
+                        style: TextStyle(
+                          fontFamily: 'Inter',
+                          fontWeight: FontWeight.w700,
+                          fontSize: s(36.0),
+                          height: 1.3,
+                          color: _sellerNameColor,
+                        ),
+                      ),
+                      Text(
+                        _isDescriptionExpanded
+                            ? 'Tap to collapse'
+                            : 'Product details & specs',
+                        style: TextStyle(
+                          fontFamily: 'Inter',
+                          fontWeight: FontWeight.w400,
+                          fontSize: s(28.0),
+                          height: 1.3,
+                          color: _mutedColor,
+                        ),
+                      ),
+                    ],
+                  ),
+                ),
+                Padding(
+                  padding: EdgeInsets.only(right: s(25)),
+                  child: AnimatedRotation(
+                    turns: _isDescriptionExpanded ? 0.25 : 0.0,
+                    duration: const Duration(milliseconds: 250),
+                    curve: Curves.easeInOut,
+                    child: CustomPaint(
+                      size: Size(s(13.8), s(27.59)),
+                      painter: _RightChevronPainter(
+                        strokeColor: _chevronStroke,
+                        strokeWidth: s(3.94),
+                      ),
+                    ),
+                  ),
+                ),
+              ],
             ),
           ),
-          SizedBox(width: s(33.51)),
-          Expanded(
-            child: Text(
-              '7 days only replacement',
-              style: TextStyle(
-                fontFamily: 'Inter',
-                fontWeight: FontWeight.w500,
-                fontSize: s(29.56),
-                height: 1.3,
-                color: _productNameColor,
-              ),
-            ),
-          ),
-          Padding(
-            padding: EdgeInsets.only(right: s(25.62)),
-            child: CustomPaint(
-              size: Size(s(13.8), s(27.59)),
-              painter: _RightChevronPainter(
-                strokeColor: _chevronStroke,
-                strokeWidth: s(3.94),
-              ),
-            ),
-          ),
-        ],
-      ),
+        ),
+        AnimatedSize(
+          duration: const Duration(milliseconds: 250),
+          curve: Curves.easeInOut,
+          alignment: Alignment.topCenter,
+          child: _isDescriptionExpanded
+              ? Padding(
+                  padding: EdgeInsets.only(
+                    left: s(31.53),
+                    right: s(31.53),
+                    bottom: s(35.47),
+                  ),
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      Container(
+                        width: double.infinity,
+                        height: s(1.97),
+                        color: _sellerDivider,
+                      ),
+                      SizedBox(height: s(25.0)),
+                      if (!hasContent)
+                        Padding(
+                          padding: EdgeInsets.symmetric(vertical: s(12.0)),
+                          child: Text(
+                            'No product details available.',
+                            style: TextStyle(
+                              fontFamily: 'Inter',
+                              fontStyle: FontStyle.italic,
+                              fontWeight: FontWeight.w400,
+                              fontSize: s(28.0),
+                              color: _mutedColor,
+                            ),
+                          ),
+                        )
+                      else ...[
+                        if (resolvedDescription.isNotEmpty) ...[
+                          Text(
+                            resolvedDescription,
+                            style: TextStyle(
+                              fontFamily: 'Inter',
+                              fontWeight: FontWeight.w400,
+                              fontSize: s(30.0),
+                              height: 1.45,
+                              color: _productNameColor,
+                            ),
+                          ),
+                          if (resolvedSpecs.isNotEmpty)
+                            SizedBox(height: s(25.0)),
+                        ],
+                        if (resolvedSpecs.isNotEmpty) ...[
+                          Text(
+                            'Specifications',
+                            style: TextStyle(
+                              fontFamily: 'Inter',
+                              fontWeight: FontWeight.w700,
+                              fontSize: s(32.0),
+                              height: 1.3,
+                              color: _productNameColor,
+                            ),
+                          ),
+                          SizedBox(height: s(16.0)),
+                          for (final entry in resolvedSpecs.entries) ...[
+                            Padding(
+                              padding: EdgeInsets.symmetric(vertical: s(10.0)),
+                              child: Row(
+                                crossAxisAlignment: CrossAxisAlignment.start,
+                                children: [
+                                  SizedBox(
+                                    width: s(340),
+                                    child: Text(
+                                      entry.key,
+                                      style: TextStyle(
+                                        fontFamily: 'Inter',
+                                        fontWeight: FontWeight.w600,
+                                        fontSize: s(28.0),
+                                        color: _deliveryTimeColor,
+                                      ),
+                                    ),
+                                  ),
+                                  Expanded(
+                                    child: Text(
+                                      entry.value,
+                                      style: TextStyle(
+                                        fontFamily: 'Inter',
+                                        fontWeight: FontWeight.w400,
+                                        fontSize: s(28.0),
+                                        color: _productNameColor,
+                                      ),
+                                    ),
+                                  ),
+                                ],
+                              ),
+                            ),
+                            Container(
+                              height: s(1.0),
+                              color: _sellerDivider.withValues(alpha: 0.6),
+                            ),
+                          ],
+                        ],
+                      ],
+                    ],
+                  ),
+                )
+              : const SizedBox.shrink(),
+        ),
+      ],
     );
   }
-}
 
-class _ClockPainter extends CustomPainter {
-  _ClockPainter({required this.strokeColor, required this.strokeWidth});
-  final Color strokeColor;
-  final double strokeWidth;
-
-  @override
-  void paint(Canvas canvas, Size size) {
-    final paint = Paint()
-      ..color = strokeColor
-      ..strokeWidth = strokeWidth
-      ..style = PaintingStyle.stroke
-      ..strokeCap = StrokeCap.round;
-
-    final cx = size.width / 2;
-    final cy = size.height / 2;
-    final r = size.width / 2 - strokeWidth / 2;
-    canvas.drawCircle(Offset(cx, cy), r, paint);
-
-    canvas.drawLine(Offset(cx, cy * 0.55), Offset(cx, cy), paint);
-    canvas.drawLine(Offset(cx, cy), Offset(cx + r * 0.45, cy), paint);
+  Widget _buildSelectedTabContent() {
+    switch (_selectedTabIndex) {
+      case 0:
+        return ProductReviewTab(scale: widget.scale);
+      case 1:
+        return ProductSellerInfoTab(
+          scale: widget.scale,
+          shopName: widget.shopName,
+          sellerName: widget.sellerName,
+          phone: widget.sellerPhone,
+          whatsapp: widget.sellerWhatsapp,
+          address: widget.sellerAddress,
+        );
+      case 2:
+        return ProductPolicyTab(scale: widget.scale);
+      default:
+        return const SizedBox.shrink();
+    }
   }
-
-  @override
-  bool shouldRepaint(covariant CustomPainter oldDelegate) => false;
 }
 
 class _TagPainter extends CustomPainter {
@@ -540,7 +912,11 @@ class _TagPainter extends CustomPainter {
 
     canvas.drawPath(path, paint);
 
-    canvas.drawCircle(Offset(w * 0.75, h * 0.25), w * 0.06, paint..style = PaintingStyle.fill);
+    canvas.drawCircle(
+      Offset(w * 0.75, h * 0.25),
+      w * 0.06,
+      paint..style = PaintingStyle.fill,
+    );
   }
 
   @override
@@ -567,31 +943,6 @@ class _RightChevronPainter extends CustomPainter {
     path.lineTo(0, size.height);
 
     canvas.drawPath(path, paint);
-  }
-
-  @override
-  bool shouldRepaint(covariant CustomPainter oldDelegate) => false;
-}
-
-class _CouponEdgePainter extends CustomPainter {
-  _CouponEdgePainter({required this.color, required this.isLeft});
-  final Color color;
-  final bool isLeft;
-
-  @override
-  void paint(Canvas canvas, Size size) {
-    final paint = Paint()
-      ..color = color
-      ..style = PaintingStyle.fill;
-
-    final notchRadius = size.width / 2;
-    final count = (size.height / (notchRadius * 2)).floor();
-
-    for (int i = 0; i < count; i++) {
-      final cy = notchRadius + (i * notchRadius * 2);
-      final cx = isLeft ? 0.0 : size.width;
-      canvas.drawCircle(Offset(cx, cy), notchRadius, paint);
-    }
   }
 
   @override

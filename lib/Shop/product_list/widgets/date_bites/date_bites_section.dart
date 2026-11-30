@@ -11,6 +11,7 @@ class DateBitesSection extends StatelessWidget {
   final void Function(int index)? onCardTap;
   final void Function(int index)? onWishlistTap;
   final void Function(int index)? onAddTap;
+  final bool showPreviews;
 
   const DateBitesSection({
     super.key,
@@ -19,6 +20,7 @@ class DateBitesSection extends StatelessWidget {
     this.onCardTap,
     this.onWishlistTap,
     this.onAddTap,
+    this.showPreviews = true,
   });
 
   static const double _sectionHeight = 628.0;
@@ -32,6 +34,31 @@ class DateBitesSection extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    if (!showPreviews) {
+      return Padding(
+        padding: EdgeInsets.only(
+          left: _leftPadding * scale,
+          top: _topPadding * scale,
+          right: 11.0 * scale,
+        ),
+        child: Row(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            for (int i = 0; i < products.length && i < 3; i++) ...[
+              if (i > 0) SizedBox(width: _columnGap * scale),
+              ProductListCard(
+                product: products[i],
+                scale: scale,
+                onTap: () => onCardTap?.call(i),
+                onWishlistTap: () => onWishlistTap?.call(i),
+                onAddTap: () => onAddTap?.call(i),
+              ),
+            ],
+          ],
+        ),
+      );
+    }
+
     final double visiblePreviewHeight = _sectionHeight - _previewTopY;
 
     return Container(

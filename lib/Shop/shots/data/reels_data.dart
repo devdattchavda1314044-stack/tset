@@ -16,6 +16,9 @@ class ReelsData {
       commentsCount: '248',
       sharesCount: '1,204',
       showTabs: false,
+      categoryId: '2:48',
+      sellerId: 'ella.roams',
+      viewCount: 95000,
     ),
     // 2. Slow mornings (Figma 4:217, component 4:12)
     ReelModel(
@@ -32,6 +35,9 @@ class ReelsData {
       commentsCount: '126',
       sharesCount: '642',
       showTabs: true,
+      categoryId: '2:51',
+      sellerId: 'leo.brews',
+      viewCount: 42000,
     ),
     // 3. After hours (Figma 4:303, component 4:14)
     ReelModel(
@@ -48,6 +54,9 @@ class ReelsData {
       commentsCount: '389',
       sharesCount: '2,106',
       showTabs: true,
+      categoryId: '2:42',
+      sellerId: 'yuki.frames',
+      viewCount: 125000,
     ),
     // 4. Find your rhythm (Figma 4:389, component 4:16)
     ReelModel(
@@ -64,6 +73,9 @@ class ReelsData {
       commentsCount: '192',
       sharesCount: '883',
       showTabs: true,
+      categoryId: '2:48',
+      sellerId: 'nia.waves',
+      viewCount: 65000,
     ),
     // 5. Made by hand (Figma 4:475, component 4:18)
     ReelModel(
@@ -80,6 +92,9 @@ class ReelsData {
       commentsCount: '84',
       sharesCount: '421',
       showTabs: true,
+      categoryId: '2:28',
+      sellerId: 'noah.clay',
+      viewCount: 32000,
     ),
     // 6. Video 6 (Reel 06)
     ReelModel(
@@ -94,6 +109,9 @@ class ReelsData {
       commentsCount: '185',
       sharesCount: '920',
       showTabs: false,
+      categoryId: '2:48',
+      sellerId: 'ella.roams',
+      viewCount: 74000,
     ),
     // 7. Video 7 (Reel 07)
     ReelModel(
@@ -110,6 +128,9 @@ class ReelsData {
       commentsCount: '142',
       sharesCount: '512',
       showTabs: true,
+      categoryId: '2:51',
+      sellerId: 'leo.brews',
+      viewCount: 46000,
     ),
     // 8. Video 8 (Reel 08)
     ReelModel(
@@ -126,6 +147,9 @@ class ReelsData {
       commentsCount: '310',
       sharesCount: '1,420',
       showTabs: true,
+      categoryId: '2:42',
+      sellerId: 'yuki.frames',
+      viewCount: 98000,
     ),
     // 9. Video 9 (Reel 09)
     ReelModel(
@@ -142,6 +166,9 @@ class ReelsData {
       commentsCount: '168',
       sharesCount: '745',
       showTabs: true,
+      categoryId: '2:48',
+      sellerId: 'nia.waves',
+      viewCount: 56000,
     ),
     // 10. Video 10 (Reel 10)
     ReelModel(
@@ -158,6 +185,9 @@ class ReelsData {
       commentsCount: '98',
       sharesCount: '388',
       showTabs: true,
+      categoryId: '2:28',
+      sellerId: 'noah.clay',
+      viewCount: 39000,
     ),
     // 11. Video 11 (Reel 11)
     ReelModel(
@@ -172,6 +202,9 @@ class ReelsData {
       commentsCount: '290',
       sharesCount: '1,630',
       showTabs: false,
+      categoryId: '2:48',
+      sellerId: 'ella.roams',
+      viewCount: 110000,
     ),
     // 12. Video 12 (Reel 12)
     ReelModel(
@@ -188,6 +221,9 @@ class ReelsData {
       commentsCount: '155',
       sharesCount: '680',
       showTabs: true,
+      categoryId: '2:51',
+      sellerId: 'leo.brews',
+      viewCount: 52000,
     ),
     // 13. Video 13 (Reel 13)
     ReelModel(
@@ -204,6 +240,9 @@ class ReelsData {
       commentsCount: '240',
       sharesCount: '1,120',
       showTabs: true,
+      categoryId: '2:42',
+      sellerId: 'yuki.frames',
+      viewCount: 84000,
     ),
     // 14. Video 14 (Reel 14)
     ReelModel(
@@ -220,6 +259,9 @@ class ReelsData {
       commentsCount: '214',
       sharesCount: '990',
       showTabs: true,
+      categoryId: '2:48',
+      sellerId: 'nia.waves',
+      viewCount: 76000,
     ),
     // 15. Video 15 (Reel 15)
     ReelModel(
@@ -236,6 +278,9 @@ class ReelsData {
       commentsCount: '112',
       sharesCount: '445',
       showTabs: true,
+      categoryId: '2:28',
+      sellerId: 'noah.clay',
+      viewCount: 41000,
     ),
     // 16. Video 16 (Reel 16)
     ReelModel(
@@ -250,6 +295,9 @@ class ReelsData {
       commentsCount: '172',
       sharesCount: '860',
       showTabs: false,
+      categoryId: '2:48',
+      sellerId: 'ella.roams',
+      viewCount: 69000,
     ),
     // 17. Video 17 (Reel 17)
     ReelModel(
@@ -266,6 +314,9 @@ class ReelsData {
       commentsCount: '160',
       sharesCount: '710',
       showTabs: true,
+      categoryId: '2:51',
+      sellerId: 'leo.brews',
+      viewCount: 59000,
     ),
     // 18. Video 18 (Reel 18)
     ReelModel(
@@ -282,6 +333,9 @@ class ReelsData {
       commentsCount: '345',
       sharesCount: '1,890',
       showTabs: true,
+      categoryId: '2:42',
+      sellerId: 'yuki.frames',
+      viewCount: 115000,
     ),
   ];
 }

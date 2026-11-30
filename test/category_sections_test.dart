@@ -27,6 +27,11 @@ import 'package:main_user_app/Shop/screen.dart';
 
 const String _assetImage = 'assets/shop/category_sections/category_hair.png';
 
+/// Unwraps the decode-size wrapper added by `cacheWidth` so assertions can
+/// check the actual image source without depending on decode optimization.
+ImageProvider _sourceProvider(ImageProvider provider) =>
+    provider is ResizeImage ? provider.imageProvider : provider;
+
 /// Fake repository returning a fixed set of sections.
 class _FixedRepository implements CategorySectionRepository {
   const _FixedRepository(this.sections);
@@ -340,8 +345,9 @@ void main() {
 
     final List<Image> images = tester.widgetList<Image>(find.byType(Image)).toList();
     expect(images, hasLength(2));
-    expect(images[0].image, isA<AssetImage>());
-    expect(images[1].image, isA<NetworkImage>());
+    // cacheWidth wraps providers in ResizeImage; unwrap to assert the source.
+    expect(_sourceProvider(images[0].image), isA<AssetImage>());
+    expect(_sourceProvider(images[1].image), isA<NetworkImage>());
   });
 
   // ── Shop screen placement ─────────────────────────────────────────────────

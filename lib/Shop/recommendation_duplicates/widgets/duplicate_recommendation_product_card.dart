@@ -1,10 +1,12 @@
 import 'package:flutter/material.dart';
 
-import '../../cart/cart_scope.dart';
+import '../../widgets/product_card_image_slider/product_card_image_slider.dart';
+import '../../widgets/product_card_image_slider/product_image_gallery.dart';
+
+import '../../cart_state/cart_scope.dart';
 import '../../product_screen/product_detail.dart';
 import '../../widgets/add_quantity_button/add_quantity_button.dart';
 import '../data/duplicate_recommendation_product.dart';
-import 'duplicate_product_card_image.dart';
 
 /// One product card of the duplicated "Ice-cream product recommendations"
 /// section — the independent second occurrence of the Figma file
@@ -62,7 +64,7 @@ import 'duplicate_product_card_image.dart';
 ///   name bottom + 23 for two-line names / + 15 otherwise).
 /// - Low-stock row: 43 × 24 icon at (132, text top + 6); text Poppins
 ///   SemiBold 22px / 32px #596477 at (179, delivery text top).
-class DuplicateRecommendationProductCard extends StatelessWidget {
+class DuplicateRecommendationProductCard extends StatefulWidget {
   const DuplicateRecommendationProductCard({
     super.key,
     required this.product,
@@ -75,6 +77,33 @@ class DuplicateRecommendationProductCard extends StatelessWidget {
 
   /// Geometry scale factor: rendered width / 1080 (Figma reference width).
   final double scale;
+
+  @override
+  State<DuplicateRecommendationProductCard> createState() =>
+      _DuplicateRecommendationProductCardState();
+}
+
+class _DuplicateRecommendationProductCardState
+    extends State<DuplicateRecommendationProductCard> {
+  int _imageIndex = 0;
+
+  DuplicateRecommendationProduct get product => widget.product;
+
+  double get scale => widget.scale;
+
+  int get _galleryCount => ProductImageGallery.forProduct(
+    primary: product.image,
+    existing: product.imageAssets,
+  ).length;
+
+  @override
+  void didUpdateWidget(covariant DuplicateRecommendationProductCard oldWidget) {
+    super.didUpdateWidget(oldWidget);
+    if (oldWidget.product.id != widget.product.id ||
+        oldWidget.product.image != widget.product.image) {
+      _imageIndex = 0;
+    }
+  }
 
   // ── Card frame constants (5:4–5:9) ──────────────────────────────────────
   static const double cardWidth = 326;
@@ -99,7 +128,6 @@ class DuplicateRecommendationProductCard extends StatelessWidget {
   static const double _activeDotLeft = 21;
   static const double _inactiveDotLeft = 41;
   static const double _inactiveDotGap = 20;
-  static const int _inactiveDotCount = 3;
   static const double _dotTop = 327;
   static const double _activeDotSize = 14;
   static const double _inactiveDotSize = 12;
@@ -323,12 +351,18 @@ class DuplicateRecommendationProductCard extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return GestureDetector(
-      onTap: () {
-        Navigator.of(context).push(
-          MaterialPageRoute<void>(
-            builder: (_) => const ProductDetailScreen(),
-          ),
-        );
+      onTapUp: (TapUpDetails details) {
+        // The ADD button has its own tap handler; ignore card taps inside it
+        // so adding a product does not also navigate to Product Detail.
+        final double left = _addButtonLeft * scale;
+        final double top = _addButtonTop * scale;
+        final double right = (_addButtonLeft + _addButtonWidth) * scale;
+        final double bottom = (_addButtonTop + _addButtonHeight) * scale;
+        final Offset p = details.localPosition;
+        if (p.dx >= left && p.dx <= right && p.dy >= top && p.dy <= bottom) {
+          return;
+        }
+        openProductDetailScreen(context);
       },
       behavior: HitTestBehavior.opaque,
       child: SizedBox(
@@ -373,7 +407,10 @@ class DuplicateRecommendationProductCard extends StatelessWidget {
       decoration: BoxDecoration(
         color: _panelFill,
         borderRadius: BorderRadius.circular(_panelRadius * scale),
-        border: Border.all(color: _panelStroke, width: _panelStrokeWidth * scale),
+        border: Border.all(
+          color: _panelStroke,
+          width: _panelStrokeWidth * scale,
+        ),
       ),
     );
   }
@@ -384,10 +421,19 @@ class DuplicateRecommendationProductCard extends StatelessWidget {
       top: product.photoBox.top * scale,
       width: product.photoBox.width * scale,
       height: product.photoBox.height * scale,
-      child: DuplicateProductCardImage(
-        source: product.image,
+      child: ProductCardImageSlider(
+        images: ProductImageGallery.forProduct(
+          primary: product.image,
+          existing: product.imageAssets,
+        ),
+        width: product.photoBox.width * scale,
+        height: product.photoBox.height * scale,
         fit: BoxFit.fill,
-        semanticLabel: product.name.replaceAll('\n', ' '),
+        showDots: false,
+        onIndexChanged: (int index) {
+          if (!mounted || index == _imageIndex) return;
+          setState(() => _imageIndex = index);
+        },
       ),
     );
   }
@@ -408,11 +454,19 @@ class DuplicateRecommendationProductCard extends StatelessWidget {
 
   List<Widget> _buildDots() {
     return <Widget>[
-      _dot(_activeDotLeft, _activeDotSize, _activeDotColor),
-      for (int i = 0; i < _inactiveDotCount; i++)
-        _dot(_inactiveDotLeft + _inactiveDotGap * i, _inactiveDotSize,
-            _inactiveDotColor),
+      for (int i = 0; i < _galleryCount; i++)
+        _dot(
+          _dotLeft(i),
+          i == _imageIndex ? _activeDotSize : _inactiveDotSize,
+          i == _imageIndex ? _activeDotColor : _inactiveDotColor,
+        ),
     ];
+  }
+
+  double _dotLeft(int index) {
+    return index == 0
+        ? _activeDotLeft
+        : _inactiveDotLeft + _inactiveDotGap * (index - 1);
   }
 
   Widget _dot(double left, double size, Color color) {
@@ -446,7 +500,10 @@ class DuplicateRecommendationProductCard extends StatelessWidget {
         width: _vegDotSize * scale,
         height: _vegDotSize * scale,
         child: DecoratedBox(
-          decoration: BoxDecoration(color: _vegDotColor, shape: BoxShape.circle),
+          decoration: BoxDecoration(
+            color: _vegDotColor,
+            shape: BoxShape.circle,
+          ),
         ),
       ),
     ];
@@ -487,7 +544,7 @@ class DuplicateRecommendationProductCard extends StatelessWidget {
     final bool hasOptions = product.optionsCount != null;
     final double labelTop =
         (hasOptions ? _addLabelTopWithOptions : _addLabelTopWithoutOptions) -
-            _addButtonTop;
+        _addButtonTop;
     return Positioned(
       left: _addButtonLeft * scale,
       top: _addButtonTop * scale,
@@ -500,7 +557,7 @@ class DuplicateRecommendationProductCard extends StatelessWidget {
         productPrice: product.price,
         productMrp: product.mrp,
         productUnit: product.quantity,
-        controller: CartScope.maybeOf(context),
+        controller: CartScope.read(context),
         borderColor: _addGreen,
         textColor: _addGreen,
         borderWidth: _addButtonStrokeWidth * scale,
@@ -622,7 +679,10 @@ class DuplicateRecommendationProductCard extends StatelessWidget {
         decoration: BoxDecoration(
           color: _badgeFill,
           borderRadius: BorderRadius.circular(_badgeRadius * scale),
-          border: Border.all(color: _badgeStroke, width: _badgeStrokeWidth * scale),
+          border: Border.all(
+            color: _badgeStroke,
+            width: _badgeStrokeWidth * scale,
+          ),
         ),
       ),
       Positioned(

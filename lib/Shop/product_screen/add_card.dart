@@ -1,24 +1,102 @@
 import 'package:flutter/material.dart';
 
-class AddCard extends StatelessWidget {
-  const AddCard({super.key, required this.scale});
+import '../cart_state/cart_controller.dart';
+import '../cart_state/cart_scope.dart';
+
+class AddCard extends StatefulWidget {
+  const AddCard({
+    super.key,
+    required this.scale,
+    this.onAdd,
+    this.productId,
+    this.productName,
+    this.price,
+    this.mrp,
+    this.thumbnailAsset,
+    this.unit,
+  });
 
   final double scale;
+  final VoidCallback? onAdd;
+  final String? productId;
+  final String? productName;
+  final String? price;
+  final String? mrp;
+  final String? thumbnailAsset;
+  final String? unit;
 
-  static const double _barHeight = 187.59;
+  /// Height of the action bar at the 1080 px reference width.
+  static const double barHeight = 187.59;
+
+  @override
+  State<AddCard> createState() => _AddCardState();
+}
+
+class _AddCardState extends State<AddCard> {
+  int _localQuantity = 0;
+
+  static const double _barHeight = AddCard.barHeight;
   static const Color _barFill = Color(0xFFFFFFFF);
-  static const Color _priceYellow = Color(0xFFF9D653);
   static const Color _priceColor = Color(0xFF333333);
   static const Color _mutedColor = Color(0xFF566079);
   static const Color _greenButton = Color(0xFF2D860D);
   static const Color _buttonText = Color(0xFFFFFFFF);
-  static const Color _couponEdge = Color(0xFFFFFFFF);
   static const double _buttonRadius = 23.65;
 
-  double s(double v) => v * scale;
+  double s(double v) => v * widget.scale;
+
+  String get _effectiveProductId =>
+      widget.productId ?? 'parax_halloween_lantern';
+  String get _effectiveName =>
+      widget.productName ??
+      'Yellow Halloween Jack-o\'-Lantern LED Trick Toy - Parax';
+  String get _effectivePrice => widget.price ?? '₹109';
+  String get _effectiveMrp => widget.mrp ?? '₹249';
+  String get _effectiveThumb =>
+      widget.thumbnailAsset ??
+      'assets/shop/product_screen/product_main_photo.png';
+  String get _effectiveUnit => widget.unit ?? '1 unit';
+
+  int _getQuantity(CartController? cart) {
+    if (cart != null) {
+      return cart.getQuantity(_effectiveProductId);
+    }
+    return _localQuantity;
+  }
+
+  void _onIncrement(CartController? cart) {
+    if (cart != null) {
+      cart.addProduct(
+        _effectiveProductId,
+        name: _effectiveName,
+        price: _effectivePrice,
+        mrp: _effectiveMrp,
+        thumbnailAsset: _effectiveThumb,
+        unit: _effectiveUnit,
+      );
+    } else {
+      setState(() {
+        _localQuantity++;
+      });
+    }
+    widget.onAdd?.call();
+  }
+
+  void _onDecrement(CartController? cart) {
+    if (cart != null) {
+      cart.decrementQuantity(_effectiveProductId);
+    } else {
+      setState(() {
+        if (_localQuantity > 0) _localQuantity--;
+      });
+    }
+  }
 
   @override
   Widget build(BuildContext context) {
+    final CartController? cart = CartScope.maybeOf(context);
+    final int quantity = _getQuantity(cart);
+
     return Container(
       width: double.infinity,
       decoration: BoxDecoration(
@@ -47,7 +125,7 @@ class AddCard extends StatelessWidget {
                     mainAxisAlignment: MainAxisAlignment.center,
                     children: [
                       Text(
-                        '1 unit',
+                        _effectiveUnit,
                         style: TextStyle(
                           fontFamily: 'Inter',
                           fontWeight: FontWeight.w600,
@@ -57,33 +135,37 @@ class AddCard extends StatelessWidget {
                         ),
                       ),
                       SizedBox(height: s(5)),
-                      Row(
-                        crossAxisAlignment: CrossAxisAlignment.center,
-                        children: [
-                          _buildCouponPrice('₹109'),
-                          SizedBox(width: s(9.85)),
-                          Text(
-                            'MRP',
-                            style: TextStyle(
-                              fontFamily: 'Inter',
-                              fontWeight: FontWeight.w400,
-                              fontSize: s(23.65),
-                              height: 1.3,
-                              color: _mutedColor,
+                      FittedBox(
+                        fit: BoxFit.scaleDown,
+                        alignment: Alignment.centerLeft,
+                        child: Row(
+                          crossAxisAlignment: CrossAxisAlignment.center,
+                          children: [
+                            _buildPriceText(_effectivePrice),
+                            SizedBox(width: s(10.0)),
+                            Text(
+                              'MRP',
+                              style: TextStyle(
+                                fontFamily: 'Inter',
+                                fontWeight: FontWeight.w500,
+                                fontSize: s(28.0),
+                                height: 1.3,
+                                color: _mutedColor,
+                              ),
                             ),
-                          ),
-                          SizedBox(width: s(10)),
-                          Text(
-                            '₹249',
-                            style: TextStyle(
-                              fontFamily: 'Inter',
-                              fontWeight: FontWeight.w400,
-                              fontSize: s(23.65),
-                              color: _mutedColor,
-                              decoration: TextDecoration.lineThrough,
+                            SizedBox(width: s(8.0)),
+                            Text(
+                              _effectiveMrp,
+                              style: TextStyle(
+                                fontFamily: 'Inter',
+                                fontWeight: FontWeight.w500,
+                                fontSize: s(28.0),
+                                color: _mutedColor,
+                                decoration: TextDecoration.lineThrough,
+                              ),
                             ),
-                          ),
-                        ],
+                          ],
+                        ),
                       ),
                       SizedBox(height: s(4)),
                       Text(
@@ -91,7 +173,7 @@ class AddCard extends StatelessWidget {
                         style: TextStyle(
                           fontFamily: 'Inter',
                           fontWeight: FontWeight.w400,
-                          fontSize: s(27.59),
+                          fontSize: s(28.0),
                           height: 1.3,
                           color: _mutedColor,
                         ),
@@ -102,27 +184,77 @@ class AddCard extends StatelessWidget {
               ),
               Padding(
                 padding: EdgeInsets.only(right: s(29.56)),
-                child: GestureDetector(
-                  onTap: () {},
-                  child: Container(
-                    width: s(335.04),
-                    height: s(124.16),
-                    decoration: BoxDecoration(
-                      color: _greenButton,
-                      borderRadius: BorderRadius.circular(s(_buttonRadius)),
-                    ),
-                    child: Center(
-                      child: Text(
-                        'Add to cart',
-                        style: TextStyle(
-                          fontFamily: 'Inter',
-                          fontWeight: FontWeight.w600,
-                          fontSize: s(31.53),
-                          color: _buttonText,
-                        ),
-                      ),
-                    ),
+                child: Container(
+                  width: s(335.04),
+                  height: s(124.16),
+                  decoration: BoxDecoration(
+                    color: _greenButton,
+                    borderRadius: BorderRadius.circular(s(_buttonRadius)),
                   ),
+                  child: quantity == 0
+                      ? GestureDetector(
+                          onTap: () => _onIncrement(cart),
+                          behavior: HitTestBehavior.opaque,
+                          child: Center(
+                            child: Text(
+                              'Add to cart',
+                              style: TextStyle(
+                                fontFamily: 'Inter',
+                                fontWeight: FontWeight.w700,
+                                fontSize: s(35.0),
+                                color: _buttonText,
+                              ),
+                            ),
+                          ),
+                        )
+                      : Row(
+                          children: [
+                            Expanded(
+                              child: GestureDetector(
+                                onTap: () => _onDecrement(cart),
+                                behavior: HitTestBehavior.opaque,
+                                child: Container(
+                                  height: double.infinity,
+                                  alignment: Alignment.center,
+                                  child: Icon(
+                                    Icons.remove_rounded,
+                                    size: s(36.0),
+                                    color: Colors.white,
+                                  ),
+                                ),
+                              ),
+                            ),
+                            Padding(
+                              padding: EdgeInsets.symmetric(
+                                horizontal: s(12.0),
+                              ),
+                              child: Text(
+                                '$quantity',
+                                style: TextStyle(
+                                  fontFamily: 'Inter',
+                                  fontWeight: FontWeight.w700,
+                                  fontSize: s(36.0),
+                                  color: Colors.white,
+                                ),
+                              ),
+                            ),
+                            Expanded(
+                              child: GestureDetector(
+                                onTap: () => _onIncrement(cart),
+                                behavior: HitTestBehavior.opaque,
+                                child: Container(
+                                  height: double.infinity,
+                                  alignment: Alignment.center,
+                                  child: Icon(
+                                    Icons.add_rounded,
+                                    size: s(36.0),
+                                    color: Colors.white,
+                                  ),
+                                ),
+                              ),
+                            ),
+                          ],
+                        ),
                 ),
               ),
             ],
@@ -132,71 +264,16 @@ class AddCard extends StatelessWidget {
     );
   }
 
-  Widget _buildCouponPrice(String amount) {
-    return SizedBox(
-      height: s(53.94),
-      child: Stack(
-        clipBehavior: Clip.none,
-        children: [
-          Container(
-            padding: EdgeInsets.symmetric(horizontal: s(9.85), vertical: s(1.97)),
-            decoration: const BoxDecoration(color: _priceYellow),
-            child: Text(
-              amount,
-              style: TextStyle(
-                fontFamily: 'Inter',
-                fontWeight: FontWeight.w700,
-                fontSize: s(41.39),
-                height: 1.2,
-                color: _priceColor,
-              ),
-            ),
-          ),
-          Positioned(
-            left: 0,
-            top: 0,
-            bottom: 0,
-            child: CustomPaint(
-              size: Size(s(4.93), s(53.61)),
-              painter: _CouponEdgePainter(color: _couponEdge, isLeft: true),
-            ),
-          ),
-          Positioned(
-            right: 0,
-            top: 0,
-            bottom: 0,
-            child: CustomPaint(
-              size: Size(s(4.93), s(53.61)),
-              painter: _CouponEdgePainter(color: _couponEdge, isLeft: false),
-            ),
-          ),
-        ],
+  Widget _buildPriceText(String amount) {
+    return Text(
+      amount,
+      style: TextStyle(
+        fontFamily: 'Inter',
+        fontWeight: FontWeight.w700,
+        fontSize: s(46.0),
+        height: 1.2,
+        color: _priceColor,
       ),
     );
   }
-}
-
-class _CouponEdgePainter extends CustomPainter {
-  _CouponEdgePainter({required this.color, required this.isLeft});
-  final Color color;
-  final bool isLeft;
-
-  @override
-  void paint(Canvas canvas, Size size) {
-    final paint = Paint()
-      ..color = color
-      ..style = PaintingStyle.fill;
-
-    final notchRadius = size.width / 2;
-    final count = (size.height / (notchRadius * 2)).floor();
-
-    for (int i = 0; i < count; i++) {
-      final cy = notchRadius + (i * notchRadius * 2);
-      final cx = isLeft ? 0.0 : size.width;
-      canvas.drawCircle(Offset(cx, cy), notchRadius, paint);
-    }
-  }
-
-  @override
-  bool shouldRepaint(covariant CustomPainter oldDelegate) => false;
 }

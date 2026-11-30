@@ -175,6 +175,9 @@ class HeaderSection extends StatelessWidget {
                     onTap: onSearchTap,
                     onMicTap: onMicTap,
                     height: searchHeight,
+                    // The sticky bar owns the visible clock while this copy
+                    // is scrolled out of view.
+                    animatePlaceholder: !hideSearchAndCategories,
                   ),
                 ),
               ),

@@ -2,6 +2,9 @@ import 'package:flutter/material.dart';
 import 'package:flutter_svg/flutter_svg.dart';
 
 import '../../models/product_list_item.dart';
+import '../../../widgets/add_quantity_button/add_quantity_button.dart';
+import '../../../widgets/product_card_image_slider/product_card_image_slider.dart';
+import '../../../widgets/product_card_image_slider/product_image_gallery.dart';
 
 class ProductCardMedia extends StatelessWidget {
   final ProductListItem product;
@@ -37,36 +40,27 @@ class ProductCardMedia extends StatelessWidget {
             decoration: BoxDecoration(
               color: const Color(0xFFF8F7FB),
               borderRadius: BorderRadius.circular(_cornerRadius * scale),
-              border: Border.all(
-                color: const Color(0xFFE4E4EB),
-                width: 1,
-              ),
+              border: Border.all(color: const Color(0xFFE4E4EB), width: 1),
             ),
             child: ClipRRect(
               borderRadius: BorderRadius.circular((_cornerRadius - 1) * scale),
               child: Stack(
                 children: [
-                  // Product Photography
+                  // Product Photography with slider
                   Positioned(
                     top: 0,
                     left: 0,
                     right: 0,
                     height: _photoHeight * scale,
-                    child: Image.asset(
-                      product.imageAsset,
+                    child: ProductCardImageSlider(
+                      images: ProductImageGallery.forProduct(
+                        primary: product.imageAsset,
+                        existing: product.imageAssets,
+                      ),
+                      width: _mediaWidth * scale,
+                      height: _photoHeight * scale,
                       fit: BoxFit.contain,
-                      errorBuilder: (context, error, stackTrace) {
-                        return Container(
-                          color: const Color(0xFFF0EFF4),
-                          child: Center(
-                            child: Icon(
-                              Icons.image_not_supported_outlined,
-                              size: 32 * scale,
-                              color: const Color(0xFFBFC1CA),
-                            ),
-                          ),
-                        );
-                      },
+                      dotBottomOffset: 21 * scale,
                     ),
                   ),
 
@@ -229,139 +223,36 @@ class ProductCardMedia extends StatelessWidget {
               ),
             ),
 
-          // Image pagination dots (below product photography)
-          Positioned(
-            left: 9 * scale,
-            top: 169 * scale,
-            child: SizedBox(
-              width: 55 * scale,
-              height: 13 * scale,
-              child: Row(
-                children: [
-                  // Active dot
-                  Container(
-                    width: 12 * scale,
-                    height: 12 * scale,
-                    decoration: BoxDecoration(
-                      color: const Color(0xFF343B3D),
-                      shape: BoxShape.circle,
-                      border: Border.all(
-                        color: const Color(0xFFDAEBE0),
-                        width: 1,
-                      ),
-                    ),
-                  ),
-                  SizedBox(width: 3 * scale),
-                  // Inactive dot 1
-                  Container(
-                    width: 8 * scale,
-                    height: 8 * scale,
-                    decoration: const BoxDecoration(
-                      color: Color(0xFFBFC1CA),
-                      shape: BoxShape.circle,
-                    ),
-                  ),
-                  SizedBox(width: 7 * scale),
-                  // Inactive dot 2
-                  Opacity(
-                    opacity: 0.45,
-                    child: Container(
-                      width: 8 * scale,
-                      height: 8 * scale,
-                      decoration: const BoxDecoration(
-                        color: Color(0xFFBFC1CA),
-                        shape: BoxShape.circle,
-                      ),
-                    ),
-                  ),
-                  SizedBox(width: 7 * scale),
-                  // Inactive dot 3
-                  Opacity(
-                    opacity: 0.45,
-                    child: Container(
-                      width: 8 * scale,
-                      height: 8 * scale,
-                      decoration: const BoxDecoration(
-                        color: Color(0xFFBFC1CA),
-                        shape: BoxShape.circle,
-                      ),
-                    ),
-                  ),
-                ],
-              ),
-            ),
-          ),
-
           // ADD button (aligned bottom-right)
           Positioned(
             left: 93 * scale,
             top: 182 * scale,
-            child: GestureDetector(
-              onTap: onAddTap,
-              behavior: HitTestBehavior.opaque,
-              child: Container(
-                width: 77 * scale,
-                height: 58 * scale,
-                decoration: BoxDecoration(
-                  color: const Color(0xFFF1FFF0),
-                  borderRadius: BorderRadius.circular(13 * scale),
-                  border: Border.all(
-                    color: const Color(0xFF28821E),
-                    width: 1,
-                  ),
-                ),
-                child: product.optionsText == null
-                    ? Center(
-                        child: Text(
-                          'ADD',
-                          style: TextStyle(
-                            fontFamily: 'Inter',
-                            fontSize: 15 * scale,
-                            fontWeight: FontWeight.w700,
-                            color: const Color(0xFF28821E),
-                          ),
-                        ),
-                      )
-                    : Column(
-                        children: [
-                          Expanded(
-                            child: Center(
-                              child: Text(
-                                'ADD',
-                                style: TextStyle(
-                                  fontFamily: 'Inter',
-                                  fontSize: 15 * scale,
-                                  fontWeight: FontWeight.w700,
-                                  color: const Color(0xFF28821E),
-                                ),
-                              ),
-                            ),
-                          ),
-                          Container(
-                            width: 75 * scale,
-                            height: 18 * scale,
-                            decoration: BoxDecoration(
-                              color: const Color(0xFFECFAEB),
-                              borderRadius: BorderRadius.only(
-                                bottomLeft: Radius.circular(12 * scale),
-                                bottomRight: Radius.circular(12 * scale),
-                              ),
-                            ),
-                            child: Center(
-                              child: Text(
-                                product.optionsText!,
-                                style: TextStyle(
-                                  fontFamily: 'Inter',
-                                  fontSize: 11 * scale,
-                                  fontWeight: FontWeight.w400,
-                                  color: const Color(0xFF566176),
-                                ),
-                              ),
-                            ),
-                          ),
-                        ],
-                      ),
-              ),
+            child: AddQuantityButton(
+              productId: product.id,
+              thumbnailAsset: product.imageAsset,
+              productName: product.name,
+              productPrice: product.salePrice,
+              productMrp: product.mrp,
+              productUnit: product.packQuantity,
+              width: 77 * scale,
+              height: 58 * scale,
+              borderColor: const Color(0xFF28821E),
+              textColor: const Color(0xFF28821E),
+              backgroundColor: const Color(0xFFF1FFF0),
+              borderWidth: 1,
+              borderRadius: 13 * scale,
+              fontFamily: 'Inter',
+              fontSize: 15 * scale,
+              fontWeight: FontWeight.w700,
+              optionsText: product.optionsText,
+              optionsFontSize: 11 * scale,
+              optionsTopInset: (58.0 - 18.0) * scale,
+              optionsHeight: 18 * scale,
+              optionsHorizontalInset: 0,
+              optionsTint: const Color(0xFFECFAEB),
+              optionsTextColor: const Color(0xFF566176),
+              optionsRadius: 12 * scale,
+              onAddTap: onAddTap,
             ),
           ),
         ],

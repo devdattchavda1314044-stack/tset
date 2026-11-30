@@ -35,12 +35,13 @@ void main() {
   });
 
   Finder assetImage(String path) {
-    return find.byWidgetPredicate(
-      (Widget w) =>
-          w is Image &&
-          w.image is AssetImage &&
-          (w.image as AssetImage).assetName == path,
-    );
+    return find.byWidgetPredicate((Widget w) {
+      if (w is! Image) return false;
+      // cacheWidth wraps the source in ResizeImage; unwrap before checking.
+      final ImageProvider provider =
+          w.image is ResizeImage ? (w.image as ResizeImage).imageProvider : w.image;
+      return provider is AssetImage && provider.assetName == path;
+    });
   }
 
   /// Containers that carry a given fill (either via `color` or decoration).

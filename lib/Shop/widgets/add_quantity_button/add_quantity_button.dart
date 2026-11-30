@@ -1,7 +1,7 @@
 import 'package:flutter/material.dart';
 
-import '../../cart/cart_controller.dart';
-import '../../cart/cart_scope.dart';
+import '../../cart_state/cart_controller.dart';
+import '../../cart_state/cart_scope.dart';
 
 /// Shared ADD / − quantity + control used by Shop Home product cards.
 ///
@@ -37,6 +37,8 @@ class AddQuantityButton extends StatelessWidget {
     this.optionsTint = const Color(0xFFEAFFEE),
     this.optionsTextColor = const Color(0xFF596477),
     this.optionsRadius = 19,
+    this.optionsText,
+    this.onAddTap,
     this.controller,
   });
 
@@ -67,33 +69,37 @@ class AddQuantityButton extends StatelessWidget {
   final Color optionsTint;
   final Color optionsTextColor;
   final double optionsRadius;
+  final String? optionsText;
+  final VoidCallback? onAddTap;
   final CartController? controller;
 
   @override
   Widget build(BuildContext context) {
-    final CartController? cart = controller ?? CartScope.maybeOf(context);
+    final CartController? cart = controller ?? CartScope.read(context);
     if (cart == null) {
       return _buildShell(
         quantity: 0,
-        onAdd: null,
+        onAdd: onAddTap,
         onIncrement: null,
         onDecrement: null,
       );
     }
-    return ListenableBuilder(
-      listenable: cart,
-      builder: (BuildContext context, Widget? child) {
-        final int quantity = cart.getQuantity(productId);
+    return ValueListenableBuilder<int>(
+      valueListenable: cart.quantityListenable(productId),
+      builder: (BuildContext context, int cartQuantity, Widget? child) {
         return _buildShell(
-          quantity: quantity,
-          onAdd: () => cart.addProduct(
-            productId,
-            thumbnailAsset: thumbnailAsset,
-            name: productName,
-            price: productPrice,
-            mrp: productMrp,
-            unit: productUnit,
-          ),
+          quantity: cartQuantity,
+          onAdd: () {
+            cart.addProduct(
+              productId,
+              thumbnailAsset: thumbnailAsset,
+              name: productName,
+              price: productPrice,
+              mrp: productMrp,
+              unit: productUnit,
+            );
+            onAddTap?.call();
+          },
           onIncrement: () => cart.incrementQuantity(
             productId,
             thumbnailAsset: thumbnailAsset,
@@ -115,7 +121,9 @@ class AddQuantityButton extends StatelessWidget {
     required VoidCallback? onDecrement,
   }) {
     final bool showQuantity = quantity > 0;
-    final bool showOptions = !showQuantity && optionsCount != null;
+    final String? resolvedOptions =
+        optionsText ?? (optionsCount != null ? '$optionsCount options' : null);
+    final bool showOptions = !showQuantity && resolvedOptions != null;
 
     final Widget buttonBox = Container(
       width: width,
@@ -143,7 +151,7 @@ class AddQuantityButton extends StatelessWidget {
               fontSize: fontSize,
               fontWeight: fontWeight,
               lineHeight: lineHeight,
-              optionsCount: showOptions ? optionsCount : null,
+              optionsText: showOptions ? resolvedOptions : null,
               optionsFontSize: optionsFontSize ?? (fontSize * 0.67),
               optionsLineHeight: optionsLineHeight,
               addLabelTopInset: addLabelTopInset,
@@ -175,7 +183,7 @@ class _AddContent extends StatelessWidget {
     required this.fontSize,
     required this.fontWeight,
     required this.lineHeight,
-    required this.optionsCount,
+    required this.optionsText,
     required this.optionsFontSize,
     required this.optionsLineHeight,
     required this.addLabelTopInset,
@@ -193,7 +201,7 @@ class _AddContent extends StatelessWidget {
   final double fontSize;
   final FontWeight fontWeight;
   final double? lineHeight;
-  final int? optionsCount;
+  final String? optionsText;
   final double optionsFontSize;
   final double? optionsLineHeight;
   final double? addLabelTopInset;
@@ -215,7 +223,7 @@ class _AddContent extends StatelessWidget {
       color: textColor,
     );
 
-    if (optionsCount == null && addLabelTopInset == null) {
+    if (optionsText == null && addLabelTopInset == null && optionsTopInset == null) {
       return GestureDetector(
         onTap: onAdd,
         behavior: HitTestBehavior.opaque,
@@ -242,16 +250,29 @@ class _AddContent extends StatelessWidget {
                 style: addStyle,
               ),
             )
+          else if (optionsTopInset != null)
+            Positioned(
+              left: 0,
+              right: 0,
+              top: 0,
+              height: optionsTopInset,
+              child: Center(
+                child: Text(
+                  'ADD',
+                  style: addStyle,
+                ),
+              ),
+            )
           else
             Center(
               child: Column(
                 mainAxisAlignment: MainAxisAlignment.center,
                 children: <Widget>[
                   Text('ADD', style: addStyle),
-                  if (optionsCount != null) ...<Widget>[
+                  if (optionsText != null) ...<Widget>[
                     const SizedBox(height: 1),
                     Text(
-                      '$optionsCount options',
+                      optionsText!,
                       maxLines: 1,
                       softWrap: false,
                       style: TextStyle(
@@ -268,7 +289,7 @@ class _AddContent extends StatelessWidget {
                 ],
               ),
             ),
-          if (optionsCount != null &&
+          if (optionsText != null &&
               optionsTopInset != null &&
               optionsHeight != null)
             Positioned(
@@ -286,7 +307,7 @@ class _AddContent extends StatelessWidget {
                 ),
                 child: Center(
                   child: Text(
-                    '$optionsCount options',
+                    optionsText!,
                     textAlign: TextAlign.center,
                     style: TextStyle(
                       fontFamily: fontFamily,

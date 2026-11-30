@@ -1,9 +1,13 @@
 import 'package:flutter/material.dart';
 
-import '../cart/cart_scope.dart';
+import '../../shared/widgets/skeleton_loading/skeleton_loading.dart';
+
+import '../cart_state/cart_scope.dart';
 import '../product_screen/product_detail.dart';
 import '../product_list/navigation_helper.dart';
 import '../widgets/add_quantity_button/add_quantity_button.dart';
+import '../widgets/product_card_image_slider/product_card_image_slider.dart';
+import '../widgets/product_card_image_slider/product_image_gallery.dart';
 
 /// "Top buys" section — an exact, self-contained copy of the Shop Home
 /// Screen's "Indulgent ice-cream you must try" section
@@ -86,6 +90,7 @@ class TopBuysProduct {
 
   /// Product photograph source: local asset path or absolute http(s) URL.
   final String image;
+  final List<String> imageAssets;
 
   /// Box of the product photograph inside the card, in Figma design units
   /// at the 1080px reference width (e.g. 267 × 175 at (26, 99) for card
@@ -141,6 +146,7 @@ class TopBuysProduct {
     required this.id,
     required this.name,
     required this.image,
+    this.imageAssets = const <String>[],
     required this.photoBox,
     required this.quantity,
     required this.price,
@@ -189,8 +195,9 @@ class TopBuysProduct {
       delivery: delivery ?? this.delivery,
       mrp: clearMrp == true ? null : (mrp ?? this.mrp),
       discount: clearDiscount == true ? null : (discount ?? this.discount),
-      optionsCount:
-          clearOptionsCount == true ? null : (optionsCount ?? this.optionsCount),
+      optionsCount: clearOptionsCount == true
+          ? null
+          : (optionsCount ?? this.optionsCount),
       badge: clearBadge == true ? null : (badge ?? this.badge),
       priceDrop: priceDrop ?? this.priceDrop,
       lowStock: clearLowStock == true ? null : (lowStock ?? this.lowStock),
@@ -219,10 +226,13 @@ class TopBuysProduct {
       delivery: json['delivery']?.toString() ?? '',
       mrp: json['mrp']?.toString(),
       discount: json['discount']?.toString(),
-      optionsCount:
-          json['options_count'] is num ? (json['options_count'] as num).toInt() : null,
+      optionsCount: json['options_count'] is num
+          ? (json['options_count'] as num).toInt()
+          : null,
       badge: json['badge']?.toString(),
-      priceDrop: json['price_drop'] is bool ? json['price_drop'] as bool : false,
+      priceDrop: json['price_drop'] is bool
+          ? json['price_drop'] as bool
+          : false,
       lowStock: json['low_stock']?.toString(),
       isVeg: json['is_veg'] is bool ? json['is_veg'] as bool : true,
       visible: json['visible'] is bool ? json['visible'] as bool : true,
@@ -278,9 +288,24 @@ class TopBuysProduct {
   }
 
   @override
-  int get hashCode => Object.hash(id, name, image, photoBox, quantity, price,
-      delivery, mrp, discount, optionsCount, badge, priceDrop, lowStock, isVeg,
-      visible, cardHeight);
+  int get hashCode => Object.hash(
+    id,
+    name,
+    image,
+    photoBox,
+    quantity,
+    price,
+    delivery,
+    mrp,
+    discount,
+    optionsCount,
+    badge,
+    priceDrop,
+    lowStock,
+    isVeg,
+    visible,
+    cardHeight,
+  );
 
   @override
   String toString() => 'TopBuysProduct($id, $name, $price)';
@@ -377,16 +402,18 @@ class TopBuysRecommendation {
       products: rawProducts is List
           ? <TopBuysProduct>[
               for (final Object? item in rawProducts)
-                if (item is Map<String, dynamic>)
-                  TopBuysProduct.fromJson(item),
+                if (item is Map<String, dynamic>) TopBuysProduct.fromJson(item),
             ]
           : const <TopBuysProduct>[],
       footerLabel: json['footer_label']?.toString() ?? '',
       footerPreviews: rawPreviews is List
-          ? <String>[for (final Object? item in rawPreviews) item?.toString() ?? '']
+          ? <String>[
+              for (final Object? item in rawPreviews) item?.toString() ?? '',
+            ]
           : const <String>[],
-      bottomPadding:
-          json['bottom_padding'] is num ? (json['bottom_padding'] as num).toDouble() : 20.0,
+      bottomPadding: json['bottom_padding'] is num
+          ? (json['bottom_padding'] as num).toDouble()
+          : 20.0,
     );
   }
 
@@ -488,11 +515,15 @@ class LocalTopBuysRepository implements TopBuysRepository {
   static const String _assetPrefix = 'assets/shop/recommendations';
 
   /// ── Card `5:4` — Black forest cake slice (326 × 780) ──────────────────
-  static const TopBuysProduct blackForestCakeSlice =
-      TopBuysProduct(
+  static const TopBuysProduct blackForestCakeSlice = TopBuysProduct(
     id: '5:4',
     name: 'Get-A-Way Black\nForest Ice Cream\nCake Slice',
     image: '$_assetPrefix/rec_black_forest_cake_slice.png',
+    imageAssets: <String>[
+      '$_assetPrefix/rec_black_forest_cake_slice.png',
+      '$_assetPrefix/rec_death_by_chocolate_cake_jar.png',
+      '$_assetPrefix/rec_lotte_popsicle.png',
+    ],
     photoBox: Rect.fromLTWH(26, 99, 267, 175),
     quantity: '150 ml',
     price: '₹120',
@@ -505,8 +536,7 @@ class LocalTopBuysRepository implements TopBuysRepository {
   );
 
   /// ── Card `5:5` — Death by chocolate cake jar (326 × 780) ──────────────
-  static const TopBuysProduct deathByChocolateCakeJar =
-      TopBuysProduct(
+  static const TopBuysProduct deathByChocolateCakeJar = TopBuysProduct(
     id: '5:5',
     name: 'Get-A-Way Death\nBy Chocolate Cake\nJar',
     image: '$_assetPrefix/rec_death_by_chocolate_cake_jar.png',
@@ -550,8 +580,7 @@ class LocalTopBuysRepository implements TopBuysRepository {
   );
 
   /// ── Card `5:8` — Blueberry cheesecake jar (326 × 775) ─────────────────
-  static const TopBuysProduct blueberryCheesecakeJar =
-      TopBuysProduct(
+  static const TopBuysProduct blueberryCheesecakeJar = TopBuysProduct(
     id: '5:8',
     name: 'Get-A-Way\nBlueberry\nCheesecake Jar',
     image: '$_assetPrefix/rec_blueberry_cheesecake_jar.png',
@@ -567,8 +596,7 @@ class LocalTopBuysRepository implements TopBuysRepository {
 
   /// ── Card `5:9` — Dark truffle ice cream stick (326 × 775) ─────────────
   /// Carries the badge and the low-stock indicator.
-  static const TopBuysProduct darkTruffleIceCreamStick =
-      TopBuysProduct(
+  static const TopBuysProduct darkTruffleIceCreamStick = TopBuysProduct(
     id: '5:9',
     name: 'Get-A-Way Dark\nTruffle Ice Cream\nStick',
     image: '$_assetPrefix/rec_dark_truffle_stick.png',
@@ -585,8 +613,7 @@ class LocalTopBuysRepository implements TopBuysRepository {
   );
 
   /// The six cards in Figma layer order (`5:4`–`5:9`).
-  static const List<TopBuysProduct> kTopBuysProducts =
-      <TopBuysProduct>[
+  static const List<TopBuysProduct> kTopBuysProducts = <TopBuysProduct>[
     blackForestCakeSlice,
     deathByChocolateCakeJar,
     lottePopsicle,
@@ -599,18 +626,18 @@ class LocalTopBuysRepository implements TopBuysRepository {
   /// and footer (`5:10`) content of the copied ice-cream design.
   static const TopBuysRecommendation kTopBuysRecommendation =
       TopBuysRecommendation(
-    id: 'top-buys',
-    title: 'Indulgent ice-cream you must try',
-    subtitle: 'Because you bought ice cream tub',
-    products: kTopBuysProducts,
-    footerLabel: 'See all products',
-    footerPreviews: <String>[
-      '$_assetPrefix/rec_preview_1.png',
-      '$_assetPrefix/rec_preview_2.png',
-      '$_assetPrefix/rec_preview_3.png',
-    ],
-    bottomPadding: 20.0,
-  );
+        id: 'top-buys',
+        title: 'Indulgent ice-cream you must try',
+        subtitle: 'Because you bought ice cream tub',
+        products: kTopBuysProducts,
+        footerLabel: 'See all products',
+        footerPreviews: <String>[
+          '$_assetPrefix/rec_preview_1.png',
+          '$_assetPrefix/rec_preview_2.png',
+          '$_assetPrefix/rec_preview_3.png',
+        ],
+        bottomPadding: 20.0,
+      );
 
   @override
   Future<List<TopBuysRecommendation>> loadRecommendations() async =>
@@ -675,28 +702,47 @@ class TopBuysProductImage extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    if (_isNetworkSource(source)) {
-      return Image.network(
-        source,
-        fit: fit,
-        semanticLabel: semanticLabel,
-        loadingBuilder:
-            (BuildContext context, Widget child, ImageChunkEvent? progress) {
-          return progress == null ? child : _placeholder();
-        },
-        errorBuilder: (BuildContext context, Object error, StackTrace? stackTrace) {
-          return _placeholder();
-        },
-      );
-    }
-    return Image.asset(
-      source,
-      fit: fit,
-      semanticLabel: semanticLabel,
-      errorBuilder: (BuildContext context, Object error, StackTrace? stackTrace) {
-        return _placeholder();
+    return LayoutBuilder(
+      builder: (BuildContext context, BoxConstraints constraints) {
+        final int? cacheWidth = _decodeExtent(context, constraints);
+        if (_isNetworkSource(source)) {
+          return Image.network(
+            source,
+            fit: fit,
+            semanticLabel: semanticLabel,
+            cacheWidth: cacheWidth,
+            filterQuality: FilterQuality.medium,
+            loadingBuilder:
+                (BuildContext context, Widget child, ImageChunkEvent? progress) {
+                  return progress == null ? child : _placeholder();
+                },
+            errorBuilder:
+                (BuildContext context, Object error, StackTrace? stackTrace) {
+                  return _placeholder();
+                },
+          );
+        }
+        return Image.asset(
+          source,
+          fit: fit,
+          semanticLabel: semanticLabel,
+          cacheWidth: cacheWidth,
+          filterQuality: FilterQuality.medium,
+          errorBuilder:
+              (BuildContext context, Object error, StackTrace? stackTrace) {
+                return _placeholder();
+              },
+        );
       },
     );
+  }
+
+  /// Decodes the asset at the card's laid-out width instead of its full
+  /// source resolution. Height follows from the aspect ratio.
+  int? _decodeExtent(BuildContext context, BoxConstraints constraints) {
+    final double width = constraints.maxWidth;
+    if (!width.isFinite || width <= 0) return null;
+    return (width * MediaQuery.devicePixelRatioOf(context)).round();
   }
 }
 
@@ -1014,12 +1060,18 @@ class TopBuysProductCard extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return GestureDetector(
-      onTap: () {
-        Navigator.of(context).push(
-          MaterialPageRoute<void>(
-            builder: (_) => const ProductDetailScreen(),
-          ),
-        );
+      onTapUp: (TapUpDetails details) {
+        // The ADD button has its own tap handler; ignore card taps inside it
+        // so adding a product does not also navigate to Product Detail.
+        final double left = _addButtonLeft * scale;
+        final double top = _addButtonTop * scale;
+        final double right = (_addButtonLeft + _addButtonWidth) * scale;
+        final double bottom = (_addButtonTop + _addButtonHeight) * scale;
+        final Offset p = details.localPosition;
+        if (p.dx >= left && p.dx <= right && p.dy >= top && p.dy <= bottom) {
+          return;
+        }
+        openProductDetailScreen(context);
       },
       behavior: HitTestBehavior.opaque,
       child: SizedBox(
@@ -1064,8 +1116,10 @@ class TopBuysProductCard extends StatelessWidget {
       decoration: BoxDecoration(
         color: _panelFill,
         borderRadius: BorderRadius.circular(_panelRadius * scale),
-        border:
-            Border.all(color: _panelStroke, width: _panelStrokeWidth * scale),
+        border: Border.all(
+          color: _panelStroke,
+          width: _panelStrokeWidth * scale,
+        ),
       ),
     );
   }
@@ -1076,10 +1130,15 @@ class TopBuysProductCard extends StatelessWidget {
       top: product.photoBox.top * scale,
       width: product.photoBox.width * scale,
       height: product.photoBox.height * scale,
-      child: TopBuysProductImage(
-        source: product.image,
+      child: ProductCardImageSlider(
+        images: ProductImageGallery.forProduct(
+          primary: product.image,
+          existing: product.imageAssets,
+        ),
+        width: product.photoBox.width * scale,
+        height: product.photoBox.height * scale,
         fit: BoxFit.fill,
-        semanticLabel: product.name.replaceAll('\n', ' '),
+        showDots: false,
       ),
     );
   }
@@ -1102,8 +1161,11 @@ class TopBuysProductCard extends StatelessWidget {
     return <Widget>[
       _dot(_activeDotLeft, _activeDotSize, _activeDotColor),
       for (int i = 0; i < _inactiveDotCount; i++)
-        _dot(_inactiveDotLeft + _inactiveDotGap * i, _inactiveDotSize,
-            _inactiveDotColor),
+        _dot(
+          _inactiveDotLeft + _inactiveDotGap * i,
+          _inactiveDotSize,
+          _inactiveDotColor,
+        ),
     ];
   }
 
@@ -1138,7 +1200,10 @@ class TopBuysProductCard extends StatelessWidget {
         width: _vegDotSize * scale,
         height: _vegDotSize * scale,
         child: DecoratedBox(
-          decoration: BoxDecoration(color: _vegDotColor, shape: BoxShape.circle),
+          decoration: BoxDecoration(
+            color: _vegDotColor,
+            shape: BoxShape.circle,
+          ),
         ),
       ),
     ];
@@ -1179,7 +1244,7 @@ class TopBuysProductCard extends StatelessWidget {
     final bool hasOptions = product.optionsCount != null;
     final double labelTop =
         (hasOptions ? _addLabelTopWithOptions : _addLabelTopWithoutOptions) -
-            _addButtonTop;
+        _addButtonTop;
     return Positioned(
       left: _addButtonLeft * scale,
       top: _addButtonTop * scale,
@@ -1192,7 +1257,7 @@ class TopBuysProductCard extends StatelessWidget {
         productPrice: product.price,
         productMrp: product.mrp,
         productUnit: product.quantity,
-        controller: CartScope.maybeOf(context),
+        controller: CartScope.read(context),
         borderColor: _addGreen,
         textColor: _addGreen,
         borderWidth: _addButtonStrokeWidth * scale,
@@ -1314,7 +1379,10 @@ class TopBuysProductCard extends StatelessWidget {
         decoration: BoxDecoration(
           color: _badgeFill,
           borderRadius: BorderRadius.circular(_badgeRadius * scale),
-          border: Border.all(color: _badgeStroke, width: _badgeStrokeWidth * scale),
+          border: Border.all(
+            color: _badgeStroke,
+            width: _badgeStrokeWidth * scale,
+          ),
         ),
       ),
       Positioned(
@@ -1498,36 +1566,41 @@ class _TopBuysSectionViewState extends State<TopBuysSectionView> {
 
         return FutureBuilder<TopBuysRecommendation?>(
           future: _future,
-          builder: (
-            BuildContext context,
-            AsyncSnapshot<TopBuysRecommendation?> snapshot,
-          ) {
-            // ── Loading (future API) ───────────────────────────────────
-            if (snapshot.connectionState != ConnectionState.done) {
-              return _LoadingSkeleton(scale: scale);
-            }
-            // ── Error (future API) ─────────────────────────────────────
-            if (snapshot.hasError) {
-              return _ErrorState(onRetry: _retry);
-            }
-            // ── Unknown section id ─────────────────────────────────────
-            final TopBuysRecommendation? recommendation = snapshot.data;
-            if (recommendation == null) {
-              return const _EmptyState(message: 'Section not available');
-            }
-            // ── Empty (future API) ─────────────────────────────────────
-            final List<TopBuysProduct> products =
-                recommendation.visibleProducts;
-            if (products.isEmpty) {
-              return const _EmptyState(message: 'No recommendations available');
-            }
-            // ── Ready: exact Figma layout ──────────────────────────────
-            return _TopBuysContent(
-              recommendation: recommendation,
-              products: products,
-              scale: scale,
-            );
-          },
+          builder:
+              (
+                BuildContext context,
+                AsyncSnapshot<TopBuysRecommendation?> snapshot,
+              ) {
+                // ── Loading (future API) ───────────────────────────────────
+                if (snapshot.connectionState != ConnectionState.done) {
+                  return SkeletonShimmerScope(
+                    child: _LoadingSkeleton(scale: scale),
+                  );
+                }
+                // ── Error (future API) ─────────────────────────────────────
+                if (snapshot.hasError) {
+                  return _ErrorState(onRetry: _retry);
+                }
+                // ── Unknown section id ─────────────────────────────────────
+                final TopBuysRecommendation? recommendation = snapshot.data;
+                if (recommendation == null) {
+                  return const _EmptyState(message: 'Section not available');
+                }
+                // ── Empty (future API) ─────────────────────────────────────
+                final List<TopBuysProduct> products =
+                    recommendation.visibleProducts;
+                if (products.isEmpty) {
+                  return const _EmptyState(
+                    message: 'No recommendations available',
+                  );
+                }
+                // ── Ready: exact Figma layout ──────────────────────────────
+                return _TopBuysContent(
+                  recommendation: recommendation,
+                  products: products,
+                  scale: scale,
+                );
+              },
         );
       },
     );
@@ -1543,8 +1616,9 @@ List<List<TopBuysProduct>> _rowsOf(List<TopBuysProduct> products) {
   final List<List<TopBuysProduct>> rows = <List<TopBuysProduct>>[];
   final int columns = _kColumnX.length;
   for (int i = 0; i < products.length; i += columns) {
-    final int end =
-        i + columns <= products.length ? i + columns : products.length;
+    final int end = i + columns <= products.length
+        ? i + columns
+        : products.length;
     rows.add(products.sublist(i, end));
   }
   return rows;
@@ -1621,7 +1695,9 @@ class _TopBuysContent extends StatelessWidget {
           ),
         ),
         // ── Subtitle → row 1 gap (150 − 79 − 42 = 29) ──────────────────
-        SizedBox(height: (_gridTop - _subtitleTop - _subtitleLineHeight) * scale),
+        SizedBox(
+          height: (_gridTop - _subtitleTop - _subtitleLineHeight) * scale,
+        ),
         // ── Card rows, 29px apart ──────────────────────────────────────
         for (int i = 0; i < rows.length; i++) ...<Widget>[
           if (i > 0) SizedBox(height: _rowGap * scale),
@@ -1664,10 +1740,7 @@ class _TopBuysRow extends StatelessWidget {
             Positioned(
               left: _kColumnX[i] * scale,
               top: 0,
-              child: TopBuysProductCard(
-                product: products[i],
-                scale: scale,
-              ),
+              child: TopBuysProductCard(product: products[i], scale: scale),
             ),
         ],
       ),
@@ -1732,10 +1805,12 @@ class _TopBuysFooterBar extends StatelessWidget {
                   clipBehavior: Clip.none,
                   children: <Widget>[
                     // ── Overlapping product previews ────────────────────
-                    for (int i = 0;
-                        i < recommendation.footerPreviews.length &&
-                            i < _previewLefts.length;
-                        i++)
+                    for (
+                      int i = 0;
+                      i < recommendation.footerPreviews.length &&
+                          i < _previewLefts.length;
+                      i++
+                    )
                       Positioned(
                         left: _previewLefts[i] * scale,
                         top: _previewTop * scale,
@@ -1756,7 +1831,8 @@ class _TopBuysFooterBar extends StatelessWidget {
                           fontFamily: 'Poppins',
                           fontSize: _footerLabelFontSize * scale,
                           fontWeight: FontWeight.w500, // Poppins Medium
-                          height: _footerLabelLineHeight /
+                          height:
+                              _footerLabelLineHeight /
                               _footerLabelFontSize, // 42 / 30
                           color: _footerLabelColor,
                         ),
@@ -1792,19 +1868,22 @@ class _LoadingSkeleton extends StatelessWidget {
   final double scale;
 
   static const double _height = 1910; // design height of the section
-  static const Color _bone = Color(0xFFEFF1F4);
-
-  Widget _boneBox(double left, double top, double width, double height, double radius) {
+  Widget _boneBox(
+    double left,
+    double top,
+    double width,
+    double height,
+    double radius,
+  ) {
     return Positioned(
       left: left * scale,
       top: top * scale,
       width: width * scale,
       height: height * scale,
-      child: DecoratedBox(
-        decoration: BoxDecoration(
-          color: _bone,
-          borderRadius: BorderRadius.circular(radius * scale),
-        ),
+      child: SkeletonBox(
+        width: width * scale,
+        height: height * scale,
+        borderRadius: BorderRadius.circular(radius * scale),
       ),
     );
   }

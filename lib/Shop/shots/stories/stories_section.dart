@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 
 import '../data/stories_data.dart';
 import '../models/story_model.dart';
+import 'story_filter_item.dart';
 import 'story_item.dart';
 
 class StoriesSection extends StatelessWidget {
@@ -9,10 +10,18 @@ class StoriesSection extends StatelessWidget {
     super.key,
     this.stories = StoriesData.defaultStories,
     this.onStoryTap,
+    this.onFilterTap,
+    this.isFilterActive = false,
+    this.showFilter,
+    this.textColor,
   });
 
   final List<StoryModel> stories;
   final ValueChanged<StoryModel>? onStoryTap;
+  final VoidCallback? onFilterTap;
+  final bool isFilterActive;
+  final bool? showFilter;
+  final Color? textColor;
 
   static const double sectionHeight = 100.0;
   static const double horizontalPadding = 18.0;
@@ -20,6 +29,7 @@ class StoriesSection extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final bool hasFilter = showFilter ?? (onFilterTap != null);
     return SizedBox(
       height: sectionHeight,
       child: ListView.separated(
@@ -29,14 +39,21 @@ class StoriesSection extends StatelessWidget {
           horizontal: horizontalPadding,
           vertical: 2.0,
         ),
-        itemCount: stories.length,
+        itemCount: hasFilter ? stories.length + 1 : stories.length,
         separatorBuilder: (BuildContext context, int index) =>
             const SizedBox(width: itemSpacing),
         itemBuilder: (BuildContext context, int index) {
-          final StoryModel story = stories[index];
+          if (hasFilter && index == 0) {
+            return StoryFilterItem(
+              onTap: onFilterTap,
+              isActive: isFilterActive,
+            );
+          }
+          final StoryModel story = stories[hasFilter ? index - 1 : index];
           return StoryItem(
             story: story,
             onTap: onStoryTap,
+            textColor: textColor,
           );
         },
       ),

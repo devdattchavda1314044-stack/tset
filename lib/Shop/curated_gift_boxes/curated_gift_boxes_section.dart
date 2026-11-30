@@ -1,8 +1,10 @@
 import 'package:flutter/material.dart';
 
-import '../cart/cart_scope.dart';
+import '../cart_state/cart_scope.dart';
 import '../product_screen/product_detail.dart';
 import '../widgets/add_quantity_button/add_quantity_button.dart';
+import '../widgets/product_card_image_slider/product_card_image_slider.dart';
+import '../widgets/product_card_image_slider/product_image_gallery.dart';
 
 /// "Curated gift boxes" section — exact implementation of Figma layer
 /// `Curated gift boxes` (node `10:5750`) from file `home screen`.
@@ -161,11 +163,7 @@ class _CardRow extends StatelessWidget {
 /// One gift-box product card (`10:5753` / `10:5777` / `10:5801` /
 /// `10:5827` / `10:5849` / `10:5871`).
 class CuratedGiftBoxCard extends StatelessWidget {
-  const CuratedGiftBoxCard({
-    super.key,
-    required this.box,
-    required this.scale,
-  });
+  const CuratedGiftBoxCard({super.key, required this.box, required this.scale});
 
   final CuratedGiftBox box;
 
@@ -188,12 +186,18 @@ class CuratedGiftBoxCard extends StatelessWidget {
     final int nameLines = box.name.split('\n').length;
 
     return GestureDetector(
-      onTap: () {
-        Navigator.of(context).push(
-          MaterialPageRoute<void>(
-            builder: (_) => const ProductDetailScreen(),
-          ),
-        );
+      onTapUp: (TapUpDetails details) {
+        // The ADD button has its own tap handler; ignore card taps inside it
+        // so adding a product does not also navigate to Product Detail.
+        final double left = (cardWidth - 57) * scale;
+        final double top = photoHeight * scale;
+        final double right = cardWidth * scale;
+        final double bottom = (photoHeight + quantityHeight) * scale;
+        final Offset p = details.localPosition;
+        if (p.dx >= left && p.dx <= right && p.dy >= top && p.dy <= bottom) {
+          return;
+        }
+        openProductDetailScreen(context);
       },
       behavior: HitTestBehavior.opaque,
       child: SizedBox(
@@ -279,10 +283,15 @@ class _ProductMedia extends StatelessWidget {
                     SizedBox(
                       width: CuratedGiftBoxCard.cardWidth * scale,
                       height: CuratedGiftBoxCard.photoHeight * scale,
-                      child: Image.asset(
-                        box.photo,
+                      child: ProductCardImageSlider(
+                        images: ProductImageGallery.forProduct(
+                          primary: box.photo,
+                          existing: box.imageAssets,
+                        ),
+                        width: CuratedGiftBoxCard.cardWidth * scale,
+                        height: CuratedGiftBoxCard.photoHeight * scale,
                         fit: BoxFit.fill,
-                        semanticLabel: box.name.replaceAll('\n', ' '),
+                        showDots: true,
                       ),
                     ),
                     SizedBox(
@@ -342,10 +351,7 @@ class _ProductMedia extends StatelessWidget {
             child: IgnorePointer(
               child: DecoratedBox(
                 decoration: BoxDecoration(
-                  border: Border.all(
-                    color: _mediaBorder,
-                    width: 1 * scale,
-                  ),
+                  border: Border.all(color: _mediaBorder, width: 1 * scale),
                   borderRadius: BorderRadius.circular(12 * scale),
                 ),
               ),
@@ -377,7 +383,7 @@ class _AddButton extends StatelessWidget {
       productPrice: box.price,
       productMrp: box.originalPrice,
       productUnit: box.quantity,
-      controller: CartScope.maybeOf(context),
+      controller: CartScope.read(context),
       width: 57 * scale,
       height: 36 * scale,
       borderColor: _green,
@@ -654,6 +660,7 @@ class CuratedGiftBox {
   const CuratedGiftBox({
     required this.id,
     required this.photo,
+    this.imageAssets = const <String>[],
     required this.quantity,
     required this.price,
     required this.name,
@@ -675,6 +682,8 @@ class CuratedGiftBox {
 
   /// Exported `Product photograph` sprite crop.
   final String photo;
+
+  final List<String> imageAssets;
 
   /// `Quantity` text (`150 g`, `181.5 g`, …).
   final String quantity;
@@ -753,7 +762,8 @@ const List<CuratedGiftBox> kGiftSelection = <CuratedGiftBox>[
   ),
   CuratedGiftBox(
     id: '10:5801',
-    photo: 'assets/shop/curated_gift_boxes/product_beyond_snack_banana_chips.png',
+    photo:
+        'assets/shop/curated_gift_boxes/product_beyond_snack_banana_chips.png',
     quantity: '100 g',
     price: '₹72',
     originalPrice: '₹80',
@@ -804,8 +814,7 @@ const List<CuratedGiftBox> kMoreGiftBoxes = <CuratedGiftBox>[
   ),
   CuratedGiftBox(
     id: '10:5871',
-    photo:
-        'assets/shop/curated_gift_boxes/product_bakers_dozen_dark_chocolate.png',
+    photo: 'assets/shop/curated_gift_boxes/product_bakers_dozen_dark_chocolate.png',
     quantity: '100 g',
     price: '₹119',
     name: 'The Baker’s Dozen\nDark Chocolate',

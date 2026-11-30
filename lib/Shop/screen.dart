@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:flutter/rendering.dart';
 
+import 'recommendations/data/local_product_recommendation_repository.dart';
 import 'festive/advertisement/advertisement_section.dart';
 import 'festive/products/festive_products_section.dart';
 import 'category_sections/beauty_personal_care_section.dart';
@@ -11,25 +12,35 @@ import 'category_section_duplicates/duplicate_grocery_kitchen_section.dart';
 import 'category_section_duplicates/duplicate_snacks_drinks_section.dart';
 import 'recommendation_duplicates/duplicate_ice_cream_recommendation_section.dart';
 import 'featured_this_week/featured_this_week_section.dart';
-import 'frequently_bought/browse_frequent_purchases.dart';
 import 'festive_season_essentials/festive_season_essentials_section.dart';
+import 'startup/promotional_slider/promotional_slider_section.dart';
 import 'gifting/gifting_corner_section.dart';
 import 'header/header_section.dart';
 import 'recommendations/ice_cream_recommendation_section.dart';
-import 'vouchers/zomato_vouchers_section.dart';
+import 'top_rated/top_rated_section.dart';
 import 'weekend_party_deals/weekend_party_deals_section.dart';
 import 'weekend_party_deals/party_collections_section.dart';
 import 'weekend_party_deals/party_product_carousel.dart';
 import 'weekend_party_deals/party_product_groups.dart';
 import 'weekend_party_deals/browse_party_products_section.dart';
 import 'widgets/bottom_navigation_bar/bottom_navigation_bar.dart';
+import 'search/search_modal_screen.dart';
 import 'widgets/sticky_search_bar/sticky_search_category_bar.dart';
 import 'upcoming_events/upcoming_events_section.dart';
 import 'curated_gift_boxes/curated_gift_boxes_section.dart';
+import 'cart_state/cart_controller.dart';
+import 'cart_state/cart_scope.dart';
 import 'top_buys/top_buys.dart';
-import '../Offer/offer_screen.dart';
+import 'Offer/offer_screen.dart';
 import '../app_shell.dart';
+import 'category_sections/data/shop_category.dart';
 import 'product_list/navigation_helper.dart';
+import 'profile/profile_screen.dart';
+import 'shots/models/story_model.dart';
+import 'shots/stories/stories_section.dart';
+import 'shots/story_viewer/story_viewer_screen.dart';
+import 'skeletons/shop_skeletons.dart';
+import '../shared/widgets/skeleton_loading/skeleton_loading.dart';
 
 /// Shop home screen.
 ///
@@ -58,11 +69,18 @@ import 'product_list/navigation_helper.dart';
 /// back up restores the full at-rest header seamlessly — the header never
 /// leaves the tree.
 class ShopScreen extends StatefulWidget {
-  const ShopScreen({super.key, this.isInShell = false});
+  const ShopScreen({
+    super.key,
+    this.isInShell = false,
+    this.isActive = true,
+  });
 
   /// Whether this screen is rendered inside AppShell's content Navigator.
   /// When true, the bottom navigation bar is omitted (rendered by shell).
   final bool isInShell;
+
+  /// IndexedStack / tab visibility. Reactivation re-arms the skeleton gate.
+  final bool isActive;
 
   @override
   State<ShopScreen> createState() => _ShopScreenState();
@@ -75,8 +93,10 @@ class _ShopScreenState extends State<ShopScreen> {
 
   /// Whether the pinned search + category bar is currently shown. Toggled
   /// only when the scroll crosses the activation threshold, so scrolling
-  /// inside the sticky region never rebuilds the tree.
-  bool _stickyActive = false;
+  /// inside the sticky region never rebuilds the tree. A [ValueNotifier]
+  /// keeps the toggle scoped to the header and pinned bar instead of
+  /// rebuilding all ~20 home sections.
+  final ValueNotifier<bool> _stickyActive = ValueNotifier<bool>(false);
 
   /// Currently selected category. "All" shows the full home screen.
   String _selectedCategory = 'All';
@@ -87,6 +107,28 @@ class _ShopScreenState extends State<ShopScreen> {
   /// Scroll controller for the party product carousel so it resets to the
   /// first item when the selected tab changes.
   final ScrollController _partyCarouselController = ScrollController();
+
+  /// Guards against stacking multiple Profile routes on rapid taps.
+  bool _openingProfile = false;
+
+  /// Guards against overlapping pull-to-refresh operations.
+  bool _isRefreshing = false;
+
+  /// Reloads home content through the existing local data source.
+  Future<void> _onRefresh() async {
+    if (_isRefreshing) return;
+    _isRefreshing = true;
+    if (mounted) setState(() {});
+    try {
+      await const LocalProductRecommendationRepository().loadRecommendations();
+      if (mounted) setState(() {});
+    } catch (error) {
+      debugPrint('Home refresh failed: $error');
+    } finally {
+      _isRefreshing = false;
+      if (mounted) setState(() {});
+    }
+  }
 
   /// Scroll offset (logical px) at which the pinned bar takes over: the
   /// offset where the original [SearchField] top (103 design units, scaled)
@@ -120,10 +162,8 @@ class _ShopScreenState extends State<ShopScreen> {
       return false;
     }
     final bool active = notification.metrics.pixels >= _stickyThreshold;
-    if (active != _stickyActive) {
-      setState(() {
-        _stickyActive = active;
-      });
+    if (active != _stickyActive.value) {
+      _stickyActive.value = active;
     }
 
     if (widget.isInShell && notification is UserScrollNotification) {
@@ -140,11 +180,30 @@ class _ShopScreenState extends State<ShopScreen> {
     return false;
   }
 
+  /// Opens the account screen on the content navigator and hides the shell
+  /// bottom bar while it is visible.
+  void _openProfile() {
+    if (_openingProfile) return;
+    _openingProfile = true;
+    final BottomNavVisibility? nav = BottomNavVisibility.maybeOf(context);
+    nav?.hide();
+    Navigator.of(context)
+        .push<void>(
+          MaterialPageRoute<void>(
+            builder: (BuildContext context) => const ProfileScreen(),
+          ),
+        )
+        .whenComplete(() {
+      _openingProfile = false;
+      nav?.show();
+    });
+  }
+
   /// Selects [categoryLabel] and, while the pinned bar is showing, resets
   /// the scroll so the new category's first section begins directly below
   /// the bar.
   void _switchCategory(String categoryLabel) {
-    if (_stickyActive && _scrollController.hasClients) {
+    if (_stickyActive.value && _scrollController.hasClients) {
       _scrollController.jumpTo(_stickyResetOffset);
     }
     setState(() {
@@ -156,6 +215,31 @@ class _ShopScreenState extends State<ShopScreen> {
     if (_selectedCategory != categoryLabel) {
       _switchCategory(categoryLabel);
     }
+  }
+
+  void _onCategoryCardTap(ShopCategory category) {
+    openProductListScreen(
+      context,
+      categoryId: category.id,
+      categoryName: category.name.replaceAll('\n', ' '),
+    );
+  }
+
+  void _openStoryViewer(StoryModel story) {
+    final BottomNavVisibility? nav = BottomNavVisibility.maybeOf(context);
+    nav?.hide();
+    Navigator.of(context, rootNavigator: true)
+        .push<void>(
+          MaterialPageRoute<void>(
+            builder: (BuildContext context) => StoryViewerScreen(
+              initialStoryUsername: story.username,
+              initialSlideIndex: 0,
+            ),
+          ),
+        )
+        .whenComplete(() {
+      nav?.show();
+    });
   }
 
   void _onPartyTabSelected(int index) {
@@ -194,6 +278,7 @@ class _ShopScreenState extends State<ShopScreen> {
   void dispose() {
     _scrollController.dispose();
     _partyCarouselController.dispose();
+    _stickyActive.dispose();
     super.dispose();
   }
 
@@ -215,7 +300,11 @@ class _ShopScreenState extends State<ShopScreen> {
                 currentIndex: _bottomNavIndex,
                 onTabChanged: _onBottomNavTabChanged,
               ),
-        body: NotificationListener<ScrollNotification>(
+        body: ScreenSkeletonGate(
+          skeleton: const ShopHomeSkeleton(),
+          isActive: widget.isActive,
+          extraLoading: _isRefreshing,
+          child: NotificationListener<ScrollNotification>(
           onNotification: _handleScrollNotification,
           child: LayoutBuilder(
             builder: (context, constraints) {
@@ -235,52 +324,160 @@ class _ShopScreenState extends State<ShopScreen> {
               return Stack(
                 children: [
                   Positioned.fill(
-                    child: SingleChildScrollView(
-                      controller: _scrollController,
-                      child: Column(
-                        crossAxisAlignment: CrossAxisAlignment.stretch,
-                        children: [
-                          HeaderSection(
-                            hideSearchAndCategories: _stickyActive,
-                            selectedCategory: _selectedCategory,
-                            onCategoryTap: _onCategoryTap,
+                    child: RefreshIndicator(
+                      color: const Color(0xFF00A651),
+                      backgroundColor: Colors.white,
+                      onRefresh: _onRefresh,
+                      child: SingleChildScrollView(
+                        controller: _scrollController,
+                        child: Column(
+                          crossAxisAlignment: CrossAxisAlignment.stretch,
+                          children: [
+                          RepaintBoundary(
+                            child: ValueListenableBuilder<bool>(
+                              valueListenable: _stickyActive,
+                              builder: (
+                                BuildContext context,
+                                bool stickyActive,
+                                Widget? child,
+                              ) {
+                                return HeaderSection(
+                                  hideSearchAndCategories: stickyActive,
+                                  selectedCategory: _selectedCategory,
+                                  onCategoryTap: _onCategoryTap,
+                                  onSearchTap: () =>
+                                      SearchModalScreen.open(context),
+                                  onProfileTap: _openProfile,
+                                );
+                              },
+                            ),
                           ),
                           if (_selectedCategory == 'All') ...[
-                            const AdvertisementSection(),
-                            const FestiveProductsSection(),
-                            const GiftingCornerSection(),
-                            const ZomatoVouchersSection(),
-                            const WeekendPartyDealsBanner(),
-                            PartyCollectionsSection(
-                              initialIndex: _partyTabIndex,
-                              onTabSelected: _onPartyTabSelected,
+                            const RepaintBoundary(
+                              child: AdvertisementSection(),
                             ),
-                            PartyProductCarousel(
-                              products: PartyProductGroups.forIndex(_partyTabIndex),
-                              scrollController: _partyCarouselController,
+                            const RepaintBoundary(
+                              child: FestiveProductsSection(),
                             ),
-                            BrowsePartyProductsSection(
-                              onTap: () => openProductListScreen(context),
+                            const RepaintBoundary(
+                              child: GiftingCornerSection(),
                             ),
-                            BrowseFrequentPurchases(
-                              onTap: () => openProductListScreen(context),
+                            const RepaintBoundary(
+                              child: WeekendPartyDealsBanner(),
+                            ),
+                            RepaintBoundary(
+                              child: PartyCollectionsSection(
+                                initialIndex: _partyTabIndex,
+                                onTabSelected: _onPartyTabSelected,
+                              ),
+                            ),
+                            RepaintBoundary(
+                              child: PartyProductCarousel(
+                                products:
+                                    PartyProductGroups.forIndex(_partyTabIndex),
+                                scrollController: _partyCarouselController,
+                              ),
+                            ),
+                            RepaintBoundary(
+                              child: BrowsePartyProductsSection(
+                                onTap: () => openProductListScreen(context),
+                              ),
+                            ),
+                            RepaintBoundary(
+                              child: StoriesSection(
+                                showFilter: false,
+                                textColor: const Color(0xFF333333),
+                                onStoryTap: _openStoryViewer,
+                              ),
                             ),
                             const FeaturedThisWeekSection(),
                             const FestiveSeasonEssentialsSection(),
-                            const GroceryKitchenSection(),
-                            const SnacksDrinksSection(),
-                            const BeautyPersonalCareSection(),
+                            const SizedBox(height: 12.0),
+                            const RepaintBoundary(
+                              child: PromotionalSliderSection(),
+                            ),
+                            const SizedBox(height: 12.0),
+                            GroceryKitchenSection(
+                              onCategoryTap: _onCategoryCardTap,
+                            ),
+                            SnacksDrinksSection(
+                              onCategoryTap: _onCategoryCardTap,
+                            ),
+                            BeautyPersonalCareSection(
+                              onCategoryTap: _onCategoryCardTap,
+                            ),
                             const IceCreamRecommendationSection(),
-                            const DuplicateGroceryKitchenSection(),
-                            const DuplicateSnacksDrinksSection(),
-                            const DuplicateBeautyPersonalCareSection(),
+                            const RepaintBoundary(
+                              child: TopRatedSection(),
+                            ),
+                            DuplicateGroceryKitchenSection(
+                              onCategoryTap: _onCategoryCardTap,
+                            ),
+                            DuplicateSnacksDrinksSection(
+                              onCategoryTap: _onCategoryCardTap,
+                            ),
+                            DuplicateBeautyPersonalCareSection(
+                              onCategoryTap: _onCategoryCardTap,
+                            ),
                             const DuplicateIceCreamRecommendationSection(),
+                            // ── Bottom clearance ────────────────────────
+                            // 24 logical px of additional space below the
+                            // "See all products" button, accounting for the
+                            // bottom navigation bar, safe-area inset, and
+                            // floating View Cart button clearance.
+                            Builder(
+                              builder: (BuildContext context) {
+                                final CartController? cart =
+                                    CartScope.read(context);
+                                final double screenWidth =
+                                    MediaQuery.sizeOf(context).width;
+                                final double bottomInset =
+                                    MediaQuery.paddingOf(context).bottom;
+                                final double navHeight =
+                                    (168.0 * screenWidth / 1080.0) + bottomInset;
+                                if (cart == null) {
+                                  return SizedBox(height: navHeight + 24.0);
+                                }
+                                return AnimatedBuilder(
+                                  animation: cart,
+                                  builder: (context, _) {
+                                    final bool hasCart = !cart.isCartEmpty;
+                                    final double clearance =
+                                        navHeight + 24.0 + (hasCart ? 64.0 : 0.0);
+                                    return SizedBox(height: clearance);
+                                  },
+                                );
+                              },
+                            ),
                           ] else ...[
-                            const TopBuysSection(),
-                            const UpcomingEventsSection(),
-                            const CuratedGiftBoxesSection(),
+                            RepaintBoundary(
+                              child: StoriesSection(
+                                showFilter: false,
+                                textColor: const Color(0xFF333333),
+                                onStoryTap: _openStoryViewer,
+                              ),
+                            ),
+                            const RepaintBoundary(
+                              child: TopBuysSection(),
+                            ),
+                            const RepaintBoundary(
+                              child: UpcomingEventsSection(),
+                            ),
+                            const RepaintBoundary(
+                              child: CuratedGiftBoxesSection(),
+                            ),
+                            // ── Bottom clearance ────────────────────────
+                            // 250 logical px of actual scrollable empty space
+                            // immediately after the final "Gift them a curated
+                            // box of indulgence" section (whose last product
+                            // card is the ₹119 Baker's Dozen card).
+                            SizedBox(
+                              height: 250.0 +
+                                  MediaQuery.paddingOf(context).bottom,
+                            ),
                           ],
-                        ],
+                          ],
+                        ),
                       ),
                     ),
                   ),
@@ -288,12 +485,23 @@ class _ShopScreenState extends State<ShopScreen> {
                     top: 0,
                     left: 0,
                     right: 0,
-                    child: Offstage(
-                      offstage: !_stickyActive,
-                      child: StickySearchCategoryBar(
-                        selectedCategory: _selectedCategory,
-                        onCategoryTap: _onCategoryTap,
-                      ),
+                    child: ValueListenableBuilder<bool>(
+                      valueListenable: _stickyActive,
+                      builder: (
+                        BuildContext context,
+                        bool stickyActive,
+                        Widget? child,
+                      ) {
+                        return Offstage(
+                          offstage: !stickyActive,
+                          child: StickySearchCategoryBar(
+                            selectedCategory: _selectedCategory,
+                            onCategoryTap: _onCategoryTap,
+                            onSearchTap: () => SearchModalScreen.open(context),
+                            animatePlaceholder: stickyActive,
+                          ),
+                        );
+                      },
                     ),
                   ),
                 ],
@@ -301,6 +509,7 @@ class _ShopScreenState extends State<ShopScreen> {
             },
           ),
         ),
+      ),
       ),
     );
   }

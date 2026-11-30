@@ -10,7 +10,7 @@ class BrowsePartyProductsSection extends StatelessWidget {
   static const String kAssortmentAsset =
       'assets/shop/weekend_party_deals/browse_party_products_assortment.png';
   static const double referenceWidth = 400.0;
-  static const double referenceHeight = 90.0;
+  static const double referenceHeight = 58.0;
 
   final VoidCallback? onTap;
   final String imageAsset;
@@ -31,9 +31,9 @@ class BrowsePartyProductsSection extends StatelessWidget {
           child: Padding(
             padding: EdgeInsets.only(
               left: 12.0 * scale,
-              top: 22.0 * scale,
+              top: 6.0 * scale,
               right: 12.0 * scale,
-              bottom: 22.0 * scale,
+              bottom: 6.0 * scale,
             ),
             child: Center(
               child: Material(

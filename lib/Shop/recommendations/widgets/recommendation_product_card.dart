@@ -1,10 +1,11 @@
 import 'package:flutter/material.dart';
 
-import '../../cart/cart_scope.dart';
+import '../../cart_state/cart_scope.dart';
 import '../../product_screen/product_detail.dart';
 import '../../widgets/add_quantity_button/add_quantity_button.dart';
 import '../data/recommendation_product.dart';
-import 'product_card_image.dart';
+import '../../widgets/product_card_image_slider/product_card_image_slider.dart';
+import '../../widgets/product_card_image_slider/product_image_gallery.dart';
 
 /// One product card of the Shop "Ice-cream product recommendations"
 /// section — Figma file `bottom_data`, page `Page 2`, root frame `5:2`,
@@ -54,11 +55,13 @@ import 'product_card_image.dart';
 ///   name bottom + 23 for two-line names / + 15 otherwise).
 /// - Low-stock row: 43 × 24 icon at (132, text top + 6); text Poppins
 ///   SemiBold 22px / 32px #596477 at (179, delivery text top).
-class RecommendationProductCard extends StatelessWidget {
+class RecommendationProductCard extends StatefulWidget {
   const RecommendationProductCard({
     super.key,
     required this.product,
     required this.scale,
+    this.onTap,
+    this.onWishlistTap,
   });
 
   /// Data for this card — every text, flag and the photo box come from the
@@ -67,6 +70,82 @@ class RecommendationProductCard extends StatelessWidget {
 
   /// Geometry scale factor: rendered width / 1080 (Figma reference width).
   final double scale;
+  final VoidCallback? onTap;
+  final VoidCallback? onWishlistTap;
+
+  /// Visible test accessors for exact layout geometry:
+  double get quantityTop => _RecommendationProductCardState.deriveQuantityTop(product);
+  double get addLabelTop => _RecommendationProductCardState.deriveAddLabelTop(product);
+  double get priceLeft => _RecommendationProductCardState.derivePriceLeft(product);
+  double get mrpLeft => _RecommendationProductCardState.deriveMrpLeft(product);
+  double get nameTop => _RecommendationProductCardState.deriveNameTop(product);
+  double get deliveryTextTop => _RecommendationProductCardState.deriveDeliveryTextTop(product);
+
+  @override
+  State<RecommendationProductCard> createState() =>
+      _RecommendationProductCardState();
+}
+
+class _RecommendationProductCardState extends State<RecommendationProductCard> {
+  int _imageIndex = 0;
+
+  RecommendationProduct get product => widget.product;
+
+  double get scale => widget.scale;
+
+  VoidCallback? get onTap => widget.onTap;
+
+  VoidCallback? get onWishlistTap => widget.onWishlistTap;
+
+  int get _galleryCount => ProductImageGallery.forProduct(
+    primary: product.image,
+    existing: product.imageAssets,
+  ).length;
+
+  static double deriveQuantityTop(RecommendationProduct product) {
+    final int lines = _lineCount(product.quantity, _qtyWidth, _qtyStyle);
+    final double contentHeight = lines * _qtyLineHeight;
+    return _qtyZoneTop + (((_qtyZoneHeight - contentHeight) / 2).ceilToDouble());
+  }
+
+  static double deriveAddLabelTop(RecommendationProduct product) {
+    return product.optionsCount != null
+        ? _addLabelTopWithOptions
+        : _addLabelTopWithoutOptions;
+  }
+
+  static double derivePriceLeft(RecommendationProduct product) {
+    return product.priceDrop ? _priceDropLeft : 0;
+  }
+
+  static double deriveMrpLeft(RecommendationProduct product) {
+    final double left = derivePriceLeft(product);
+    return left + _textWidth(product.price, _priceStyle) + _mrpGapAfterPrice;
+  }
+
+  static double deriveNameTop(RecommendationProduct product) {
+    final bool hasPriceRow = product.mrp != null || product.discount != null;
+    return hasPriceRow ? _nameTopWithPriceRow : _nameTopWithoutPriceRow;
+  }
+
+  static double deriveDeliveryTextTop(RecommendationProduct product) {
+    if (product.badge != null) {
+      return _deliveryTextTopWithBadge;
+    }
+    final int lines = _lineCount(product.name, _nameWidth, _nameStyle);
+    final double nTop = deriveNameTop(product);
+    final double nameBottom = nTop + lines * _nameLineHeight;
+    return nameBottom + (lines == 2 ? _deliveryGapTwoLineName : _deliveryGapOtherName);
+  }
+
+  @override
+  void didUpdateWidget(covariant RecommendationProductCard oldWidget) {
+    super.didUpdateWidget(oldWidget);
+    if (oldWidget.product.id != widget.product.id ||
+        oldWidget.product.image != widget.product.image) {
+      _imageIndex = 0;
+    }
+  }
 
   // ── Card frame constants (5:4–5:9) ──────────────────────────────────────
   static const double cardWidth = 326;
@@ -91,7 +170,6 @@ class RecommendationProductCard extends StatelessWidget {
   static const double _activeDotLeft = 21;
   static const double _inactiveDotLeft = 41;
   static const double _inactiveDotGap = 20;
-  static const int _inactiveDotCount = 3;
   static const double _dotTop = 327;
   static const double _activeDotSize = 14;
   static const double _inactiveDotSize = 12;
@@ -273,53 +351,51 @@ class RecommendationProductCard extends StatelessWidget {
 
   /// Quantity top: vertically centered in the 87px zone below the divider
   /// (390 for one line, 374 for two).
-  double get quantityTop {
-    final double contentHeight = quantityLines * _qtyLineHeight;
-    return _qtyZoneTop +
-        (((_qtyZoneHeight - contentHeight) / 2).ceilToDouble());
-  }
+  double get quantityTop => deriveQuantityTop(product);
 
   /// ADD label top: 372 when an options tray is shown, 390 otherwise.
-  double get addLabelTop => product.optionsCount != null
-      ? _addLabelTopWithOptions
-      : _addLabelTopWithoutOptions;
+  double get addLabelTop => deriveAddLabelTop(product);
 
   /// Price left: shifted right onto the price-drop highlight.
-  double get priceLeft => product.priceDrop ? _priceDropLeft : 0;
+  double get priceLeft => derivePriceLeft(product);
 
   /// MRP left: price right edge + 6.
-  double get mrpLeft => priceLeft + _textWidth(product.price, _priceStyle) + _mrpGapAfterPrice;
-
-  /// Whether a price row (MRP or discount) pushes the name down to 565.
-  bool get _hasPriceRow => product.mrp != null || product.discount != null;
+  double get mrpLeft => deriveMrpLeft(product);
 
   /// Name lines in the 326px-wide name box.
   int get nameLines => _lineCount(product.name, _nameWidth, _nameStyle);
 
   /// Name top: 565 when a price row exists, else 527.
-  double get nameTop =>
-      _hasPriceRow ? _nameTopWithPriceRow : _nameTopWithoutPriceRow;
+  double get nameTop => deriveNameTop(product);
 
   /// Delivery text top: 745 when a badge is shown, else name bottom + 23
   /// for two-line names / + 15 otherwise.
-  double get deliveryTextTop {
-    if (product.badge != null) {
-      return _deliveryTextTopWithBadge;
-    }
-    final double nameBottom = nameTop + nameLines * _nameLineHeight;
-    return nameBottom +
-        (nameLines == 2 ? _deliveryGapTwoLineName : _deliveryGapOtherName);
-  }
+  double get deliveryTextTop => deriveDeliveryTextTop(product);
 
   @override
   Widget build(BuildContext context) {
     return GestureDetector(
-      onTap: () {
-        Navigator.of(context).push(
-          MaterialPageRoute<void>(
-            builder: (_) => const ProductDetailScreen(),
-          ),
-        );
+      onTapUp: (TapUpDetails details) {
+        // The ADD button has its own tap handler. With both detectors in the
+        // same hit-test path Flutter lets both fire, so ignore card taps that
+        // land inside the ADD control to avoid navigating off the screen.
+        final double left = _addButtonLeft * scale;
+        final double top = _addButtonTop * scale;
+        final double right = (_addButtonLeft + _addButtonWidth) * scale;
+        final double bottom = (_addButtonTop + _addButtonHeight) * scale;
+        final Offset p = details.localPosition;
+        if (p.dx >= left &&
+            p.dx <= right &&
+            p.dy >= top &&
+            p.dy <= bottom) {
+          return;
+        }
+        final VoidCallback? navigate = onTap;
+        if (navigate != null) {
+          navigate();
+        } else {
+          openProductDetailScreen(context, product: product);
+        }
       },
       behavior: HitTestBehavior.opaque,
       child: SizedBox(
@@ -364,7 +440,10 @@ class RecommendationProductCard extends StatelessWidget {
       decoration: BoxDecoration(
         color: _panelFill,
         borderRadius: BorderRadius.circular(_panelRadius * scale),
-        border: Border.all(color: _panelStroke, width: _panelStrokeWidth * scale),
+        border: Border.all(
+          color: _panelStroke,
+          width: _panelStrokeWidth * scale,
+        ),
       ),
     );
   }
@@ -375,10 +454,19 @@ class RecommendationProductCard extends StatelessWidget {
       top: product.photoBox.top * scale,
       width: product.photoBox.width * scale,
       height: product.photoBox.height * scale,
-      child: ProductCardImage(
-        source: product.image,
+      child: ProductCardImageSlider(
+        images: ProductImageGallery.forProduct(
+          primary: product.image,
+          existing: product.imageAssets,
+        ),
+        width: product.photoBox.width * scale,
+        height: product.photoBox.height * scale,
         fit: BoxFit.fill,
-        semanticLabel: product.name.replaceAll('\n', ' '),
+        showDots: false,
+        onIndexChanged: (int index) {
+          if (!mounted || index == _imageIndex) return;
+          setState(() => _imageIndex = index);
+        },
       ),
     );
   }
@@ -390,7 +478,7 @@ class RecommendationProductCard extends StatelessWidget {
       width: _heartWidth * scale,
       height: _heartHeight * scale,
       child: GestureDetector(
-        onTap: () {},
+        onTap: onWishlistTap,
         behavior: HitTestBehavior.opaque,
         child: Image.asset(_heartAsset, fit: BoxFit.fill),
       ),
@@ -399,11 +487,19 @@ class RecommendationProductCard extends StatelessWidget {
 
   List<Widget> _buildDots() {
     return <Widget>[
-      _dot(_activeDotLeft, _activeDotSize, _activeDotColor),
-      for (int i = 0; i < _inactiveDotCount; i++)
-        _dot(_inactiveDotLeft + _inactiveDotGap * i, _inactiveDotSize,
-            _inactiveDotColor),
+      for (int i = 0; i < _galleryCount; i++)
+        _dot(
+          _dotLeft(i),
+          i == _imageIndex ? _activeDotSize : _inactiveDotSize,
+          i == _imageIndex ? _activeDotColor : _inactiveDotColor,
+        ),
     ];
+  }
+
+  double _dotLeft(int index) {
+    return index == 0
+        ? _activeDotLeft
+        : _inactiveDotLeft + _inactiveDotGap * (index - 1);
   }
 
   Widget _dot(double left, double size, Color color) {
@@ -437,7 +533,10 @@ class RecommendationProductCard extends StatelessWidget {
         width: _vegDotSize * scale,
         height: _vegDotSize * scale,
         child: DecoratedBox(
-          decoration: BoxDecoration(color: _vegDotColor, shape: BoxShape.circle),
+          decoration: BoxDecoration(
+            color: _vegDotColor,
+            shape: BoxShape.circle,
+          ),
         ),
       ),
     ];
@@ -478,7 +577,7 @@ class RecommendationProductCard extends StatelessWidget {
     final bool hasOptions = product.optionsCount != null;
     final double labelTop =
         (hasOptions ? _addLabelTopWithOptions : _addLabelTopWithoutOptions) -
-            _addButtonTop;
+        _addButtonTop;
     return Positioned(
       left: _addButtonLeft * scale,
       top: _addButtonTop * scale,
@@ -491,7 +590,7 @@ class RecommendationProductCard extends StatelessWidget {
         productPrice: product.price,
         productMrp: product.mrp,
         productUnit: product.quantity,
-        controller: CartScope.maybeOf(context),
+        controller: CartScope.read(context),
         borderColor: _addGreen,
         textColor: _addGreen,
         borderWidth: _addButtonStrokeWidth * scale,
@@ -613,7 +712,10 @@ class RecommendationProductCard extends StatelessWidget {
         decoration: BoxDecoration(
           color: _badgeFill,
           borderRadius: BorderRadius.circular(_badgeRadius * scale),
-          border: Border.all(color: _badgeStroke, width: _badgeStrokeWidth * scale),
+          border: Border.all(
+            color: _badgeStroke,
+            width: _badgeStrokeWidth * scale,
+          ),
         ),
       ),
       Positioned(

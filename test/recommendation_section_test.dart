@@ -498,16 +498,23 @@ void main() {
       ),
     );
 
+    // cacheWidth wraps the source provider in ResizeImage; unwrap it so the
+    // assertion checks the image source rather than the decode-size wrapper.
+    ImageProvider source(ImageProvider p) =>
+        p is ResizeImage ? p.imageProvider : p;
+    bool matches(Image image) {
+      final ImageProvider provider = source(image.image);
+      return (provider is AssetImage && provider.assetName == _assetImage) ||
+          provider is NetworkImage;
+    }
+
     final List<Image> images = tester
         .widgetList<Image>(find.byType(Image))
-        .where((Image image) =>
-            (image.image is AssetImage &&
-                (image.image as AssetImage).assetName == _assetImage) ||
-            image.image is NetworkImage)
+        .where(matches)
         .toList();
     expect(images, hasLength(2));
-    expect(images[0].image, isA<AssetImage>());
-    expect(images[1].image, isA<NetworkImage>());
+    expect(source(images[0].image), isA<AssetImage>());
+    expect(source(images[1].image), isA<NetworkImage>());
   });
 
   // ── Model JSON round trip ─────────────────────────────────────────────────

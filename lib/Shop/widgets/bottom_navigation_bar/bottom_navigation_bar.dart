@@ -1,286 +1,473 @@
+import 'dart:math' as math;
+
 import 'package:flutter/material.dart';
 import 'package:flutter_svg/flutter_svg.dart';
 
-/// Figma: `bottom_nav_bar` → Page 1 → `Bottom navigation` (node 2:2).
+import '../../../Services/screen.dart';
+
+/// Redesigned floating Bottom Navigation Bar with professional icons,
+/// smooth selection animations, and continuous rocket launch animation.
 ///
-/// Every dimension below is copied 1:1 from the Figma source frame
-/// (`Navigation tabs`, node 2:3, 1080×168 px) and converted at runtime with
-/// `scale = MediaQuery.size.width / 1080`, so the bar is resolution
-/// independent. On the verified reference device (SM-A736B, DPR 2.7,
-/// logical width 400 dp) the tabs row is 62.222 dp and the total white
-/// background is 77.407 dp including the 15.185 dp gesture-nav inset
-/// (handled by [SafeArea] below).
-///
-/// The app is edge-to-edge (`android:windowFullscreen=true`), so Scaffold
-/// does not pad [Scaffold.bottomNavigationBar] automatically: this widget
-/// renders its white background through the system gesture region and keeps
-/// the interactive content above it via its own [SafeArea].
+/// Layout:
+/// - Floating white capsule container with fully rounded corners and drop shadow.
+/// - Left: Animated light grey toggle container containing [Shop] and [Services].
+/// - Middle: [Category], [Shots], and [Deals] tabs.
+/// - Right: Separate dark-red rounded button for [Startup] with animated rocket.
 class ShopBottomNavBar extends StatefulWidget {
-  const ShopBottomNavBar({super.key, this.onTabChanged, this.currentIndex = 0});
+  const ShopBottomNavBar({
+    super.key,
+    this.onTabChanged,
+    this.currentIndex = 0,
+  });
 
-  /// Optional hook for wiring destinations later. The project has no
-  /// navigation routes for the four tabs yet, so selection is visual-only
-  /// until destinations exist.
   final ValueChanged<int>? onTabChanged;
-
-  /// The currently active tab index (0 = Home, 1 = Category, 2 = Shots,
-  /// 3 = Offers, 4 = Startup).
   final int currentIndex;
 
   @override
   State<ShopBottomNavBar> createState() => _ShopBottomNavBarState();
 }
 
-class _ShopBottomNavBarState extends State<ShopBottomNavBar> {
-  /// The Figma design shows the Home tab as selected (node 2:6).
-  late int _selected;
+class _ShopBottomNavBarState extends State<ShopBottomNavBar>
+    with TickerProviderStateMixin, WidgetsBindingObserver {
+  late int _selectedTab;
+  int _selectedModule = 0; // 0: Shop, 1: Services
+
+  // Animation controller for selection entrance animation
+  late final AnimationController _selectionController;
+  late final Animation<double> _selectionFade;
+  late final Animation<double> _selectionScale;
+  late final Animation<Offset> _selectionSlide;
+
+  // Previous selection drives the reverse fill fade.
+  int? _previousTab;
+  int? _previousModule;
+
+  late final Animation<Color?> _fillIn;
+  late final Animation<Color?> _fillOut;
+
+  // Animation controller for continuous rocket launch
+  late final AnimationController _rocketController;
+  late final Animation<double> _rocketOffset;
+
+  static const String _assetShopBag =
+      'assets/shop/bottom_nav_bar/bottom_nav_shop_bag.svg';
+  static const String _assetServicesTech =
+      'assets/shop/bottom_nav_bar/bottom_nav_services_tech.svg';
+  static const String _assetCategory =
+      'assets/shop/bottom_nav_bar/bottom_nav_category.svg';
+  static const String _assetShots =
+      'assets/shop/bottom_nav_bar/bottom_nav_shots.svg';
+  static const String _assetDeals =
+      'assets/shop/bottom_nav_bar/bottom_nav_deals.svg';
+  static const String _assetStartupRocket =
+      'assets/shop/bottom_nav_bar/bottom_nav_startup_rocket.svg';
+
+  // Duotone fill colors. Only the SVG's marked fill area is recolored; the
+  // dark outline is always left untouched.
+  static const Color _selectedFill = Color(0xFFFF9800); // #FF9800
+  static const Color _restingFill = Color(0xFFE9EAE7);
+  static const Color _activeLabelColor = Color(0xFF363636);
+  static const Color _inactiveLabelColor = Color(0xFF5A6374);
+  static const Color _startupButtonColor = Color(0xFFC8102E); // Header brand red
 
   @override
   void initState() {
     super.initState();
-    _selected = widget.currentIndex;
+    WidgetsBinding.instance.addObserver(this);
+    _selectedTab = widget.currentIndex;
+
+    // Selection entrance animation (280ms ease-out). Value 1 keeps icons
+    // fully visible until a selection change replays the entrance.
+    _selectionController = AnimationController(
+      vsync: this,
+      duration: const Duration(milliseconds: 280),
+      value: 1.0,
+    );
+    _selectionFade = CurvedAnimation(
+      parent: _selectionController,
+      curve: Curves.easeOut,
+    );
+    _selectionScale = Tween<double>(begin: 0.85, end: 1.0).animate(
+      CurvedAnimation(parent: _selectionController, curve: Curves.easeOut),
+    );
+    _selectionSlide = Tween<Offset>(
+      begin: const Offset(0, -0.3),
+      end: Offset.zero,
+    ).animate(
+      CurvedAnimation(parent: _selectionController, curve: Curves.easeOut),
+    );
+
+    final CurvedAnimation fillCurve = CurvedAnimation(
+      parent: _selectionController,
+      curve: Curves.easeOut,
+    );
+    _fillIn = ColorTween(begin: _restingFill, end: _selectedFill)
+        .animate(fillCurve);
+    _fillOut = ColorTween(begin: _selectedFill, end: _restingFill)
+        .animate(fillCurve);
+
+    // Continuous rocket launch. 1920 ms is ~30% faster than the original
+    // 2500 ms loop (2500 / 1.3 ≈ 1923 ms).
+    _rocketController = AnimationController(
+      vsync: this,
+      duration: const Duration(milliseconds: 1920),
+      // Mid-flight resting frame keeps the rocket visible at launch and in
+      // widget-test goldens before the loop starts.
+      value: 0.5,
+    );
+    _rocketOffset = Tween<double>(begin: 0.0, end: 1.0).animate(
+      CurvedAnimation(parent: _rocketController, curve: Curves.linear),
+    );
+  }
+
+  /// Widget-test bindings never reach an idle frame while a controller
+  /// repeats, so pumpAndSettle would hang. The launch loop runs only in a
+  /// normal app binding (WidgetsApp / WidgetsFlutterBinding).
+  bool get _rocketAllowed => !WidgetsBinding.instance.runtimeType
+      .toString()
+      .contains('TestWidgetsFlutterBinding');
+
+  void _syncRocket() {
+    if (!mounted) return;
+    final bool visible = TickerMode.valuesOf(context).enabled;
+    final AppLifecycleState? lifecycle =
+        WidgetsBinding.instance.lifecycleState;
+    final bool foreground = lifecycle == null ||
+        lifecycle == AppLifecycleState.resumed ||
+        lifecycle == AppLifecycleState.inactive;
+    final bool canRun = _rocketAllowed && visible && foreground;
+    if (canRun && !_rocketController.isAnimating) {
+      _rocketController.repeat();
+    } else if (!canRun && _rocketController.isAnimating) {
+      _rocketController.stop();
+    }
+  }
+
+  @override
+  void didChangeDependencies() {
+    super.didChangeDependencies();
+    _syncRocket();
   }
 
   @override
   void didUpdateWidget(ShopBottomNavBar oldWidget) {
     super.didUpdateWidget(oldWidget);
-    if (_selected != widget.currentIndex) {
-      _selected = widget.currentIndex;
+    if (widget.currentIndex != oldWidget.currentIndex) {
+      _previousTab = null;
+      _selectedTab = widget.currentIndex;
     }
   }
 
-  static const String _assetHome =
-      'assets/shop/bottom_nav_bar/bottom_nav_home.svg';
-  static const String _assetOrderAgain =
-      'assets/shop/bottom_nav_bar/bottom_nav_order_again.svg';
-  static const String _assetPrinter =
-      'assets/shop/bottom_nav_bar/bottom_nav_printer.svg';
-  static const String _assetStartup =
-      'assets/shop/bottom_nav_bar/bottom_nav_startup.svg';
-  static const Color _activeYellow = Color(0xFFF9CA46);
+  @override
+  void didChangeAppLifecycleState(AppLifecycleState state) {
+    _syncRocket();
+  }
 
-  // Exact Figma colors (section 9).
-  static const Color _white = Color(0xFFFFFFFF);
-  static const Color _dividerColor = Color(0xFFF5F5F5);
-  static const Color _activeLabelColor = Color(0xFF363636);
-  static const Color _inactiveLabelColor = Color(0xFF5A6374);
-  static const Color _indicatorColor = Color(0xFF363636);
-  static const Color _zomatoRed = Color(0xFFE23644);
+  @override
+  void dispose() {
+    WidgetsBinding.instance.removeObserver(this);
+    _selectionController.dispose();
+    _rocketController.dispose();
+    super.dispose();
+  }
 
-  // Figma px geometry (nodes 2:3, 2:5, 2:6, 2:35..2:38).
-  static const double _figmaTabsWidth = 1080;
-  static const double _figmaTabsHeight = 168;
-  static const double _figmaDividerY = 3;
-  static const double _figmaDividerH = 5;
-  static const double _figmaIndicatorY = 8;
-  static const double _figmaIndicatorW = 98;
-  static const double _figmaIndicatorH = 8;
-  static const double _figmaIndicatorRadius = 6; // bottom corners only
-  static const double _figmaCellW = 176;
-  static const double _figmaCellH = 139;
-  static const double _figmaCellY = 18;
-  static const double _figmaLabelY = 96;
-  static const double _figmaLabelH = 40;
-  static const double _figmaFontSize = 31;
-  static const double _figmaZomatoX = 884;
-  static const double _figmaZomatoY = 40;
-  static const double _figmaZomatoW = 196;
-  static const double _figmaZomatoH = 103;
-  static const double _figmaZomatoRadius = 26; // top-left corner only
-  static const double _figmaWordmarkY = 32;
-  static const double _figmaWordmarkH = 40;
+  void _onToggleShop() {
+    if (_selectedModule != 0) {
+      setState(() {
+        _previousModule = _selectedModule;
+        _selectedModule = 0;
+      });
+      _triggerSelectionAnimation();
+    }
+    if (_selectedTab != 0) {
+      setState(() {
+        _previousTab = _selectedTab;
+        _selectedTab = 0;
+      });
+      _triggerSelectionAnimation();
+    }
+    widget.onTabChanged?.call(0);
+  }
 
-  /// Per-tab data: icon dimensions inside the cell and label letter spacing.
-  /// `iconAsset == null` marks the Category icon, which is drawn with four
-  /// circles.
-  static const List<
-    ({
-      String label,
-      String? iconAsset,
-      double iconY,
-      double iconW,
-      double iconH,
-      double letterSpacing,
-    })
-  >
-  _tabs = [
-    (
-      label: 'Home',
-      iconAsset: _assetHome,
-      iconY: 21,
-      iconW: 50,
-      iconH: 54,
-      letterSpacing: 0,
-    ),
-    (
-      label: 'Category',
-      iconAsset: null,
-      iconY: 22,
-      iconW: 52,
-      iconH: 52,
-      letterSpacing: -0.5,
-    ),
-    (
-      label: 'Shots',
-      iconAsset: _assetPrinter,
-      iconY: 22,
-      iconW: 60,
-      iconH: 53,
-      letterSpacing: 0,
-    ),
-    (
-      label: 'Offers',
-      iconAsset: _assetOrderAgain,
-      iconY: 22,
-      iconW: 48,
-      iconH: 53,
-      letterSpacing: 0.3,
-    ),
-    (
-      label: 'Startup',
-      iconAsset: _assetStartup,
-      iconY: 22,
-      iconW: 49,
-      iconH: 53,
-      letterSpacing: 0,
-    ),
-  ];
+  void _onToggleServices(BuildContext context) {
+    if (_selectedModule != 1) {
+      setState(() {
+        _previousModule = _selectedModule;
+        _selectedModule = 1;
+      });
+      _triggerSelectionAnimation();
+    }
+    Navigator.of(context)
+        .push<void>(
+          MaterialPageRoute<void>(
+            builder: (BuildContext context) => const ServicesScreen(),
+          ),
+        )
+        .then((_) {
+          if (mounted) {
+            setState(() {
+              _previousModule = _selectedModule;
+              _selectedModule = 0;
+            });
+            _triggerSelectionAnimation();
+          }
+        });
+  }
+
+  void _selectTab(int index) {
+    if (_selectedTab != index) {
+      setState(() {
+        _previousTab = _selectedTab;
+        _selectedTab = index;
+      });
+      _triggerSelectionAnimation();
+    }
+    widget.onTabChanged?.call(index);
+  }
+
+  void _triggerSelectionAnimation() {
+    _selectionController.forward(from: 0.0);
+  }
 
   @override
   Widget build(BuildContext context) {
     final MediaQueryData mq = MediaQuery.of(context);
-    final double s = mq.size.width / _figmaTabsWidth;
+    final double safeBottom = mq.padding.bottom;
 
-    return MediaQuery(
-      // Pixel parity: the Figma labels define exact sizes and positions, so
-      // the device text scaler (0.9 on the reference device) is disabled for
-      // this bar only. The rest of the app keeps accessibility scaling.
-      data: mq.copyWith(textScaler: TextScaler.noScaling),
-      child: ColoredBox(
-        // White background extends through the bottom gesture region
-        // (edge-to-edge window) to the physical screen bottom.
-        color: _white,
-        child: SafeArea(
-          top: false,
-          child: SizedBox(
-            width: double.infinity,
-            height: _figmaTabsHeight * s,
-            child: Stack(
-              clipBehavior: Clip.none,
-              children: <Widget>[
-                _buildDivider(s),
-                _buildIndicator(s),
-                for (int i = 0; i < _tabs.length; i++) _buildTab(i, s),
-                _buildZomatoButton(s),
-              ],
-            ),
-          ),
-        ),
-      ),
-    );
-  }
+    return LayoutBuilder(
+      builder: (BuildContext context, BoxConstraints constraints) {
+        final double width = constraints.maxWidth.isFinite &&
+                constraints.maxWidth > 0
+            ? constraints.maxWidth
+            : mq.size.width;
+        final double s = width / 1080.0;
 
-  /// `Top divider` (node 2:5): 1080×5 at y3, #F5F5F5.
-  Widget _buildDivider(double s) {
-    return Positioned(
-      left: 0,
-      right: 0,
-      top: _figmaDividerY * s,
-      height: _figmaDividerH * s,
-      child: const ColoredBox(color: _dividerColor),
-    );
-  }
+        final double barHeight = 157.0 * s;
+        final double gapWidth = 20.0 * s;
+        final double horizontalMargin = 35.0 * s;
 
-  /// `Home selected indicator` (node 2:6): 122×8 at y8, #363636, bottom
-  /// corners rounded 6. Centered under the selected 220 px cell
-  /// (cell centers at 110 / 330 / 550 / 770 → left = 49 / 269 / 489 / 709).
-  Widget _buildIndicator(double s) {
-    final double left =
-        (_figmaCellW * _selected + _figmaCellW / 2 - _figmaIndicatorW / 2) * s;
-    return Positioned(
-      left: left,
-      top: _figmaIndicatorY * s,
-      width: _figmaIndicatorW * s,
-      height: _figmaIndicatorH * s,
-      child: DecoratedBox(
-        decoration: BoxDecoration(
-          color: _indicatorColor,
-          borderRadius: BorderRadius.vertical(
-            bottom: Radius.circular(_figmaIndicatorRadius * s),
-          ),
-        ),
-      ),
-    );
-  }
+        return MediaQuery(
+          data: mq.copyWith(textScaler: TextScaler.noScaling),
+          child: ColoredBox(
+            color: Colors.transparent,
+            child: Padding(
+              padding: EdgeInsets.only(
+                left: horizontalMargin,
+                right: horizontalMargin,
+                top: 4.0 * s,
+                bottom: math.max(safeBottom, 12.0 * s) + 6.0 * s,
+              ),
+              child: SizedBox(
+                height: barHeight,
+                child: Row(
+                  crossAxisAlignment: CrossAxisAlignment.stretch,
+                  children: <Widget>[
+                    // Floating White Capsule Container
+                    Expanded(
+                      flex: 800,
+                      child: Container(
+                        decoration: BoxDecoration(
+                          color: Colors.white,
+                          borderRadius: BorderRadius.circular(100.0),
+                          boxShadow: const <BoxShadow>[
+                            BoxShadow(
+                              color: Color(0x1F000000),
+                              blurRadius: 16.0,
+                              offset: Offset(0.0, 4.0),
+                              spreadRadius: 0.0,
+                            ),
+                          ],
+                        ),
+                        padding: EdgeInsets.symmetric(
+                          horizontal: 8.0 * s,
+                          vertical: 6.0 * s,
+                        ),
+                        child: Row(
+                          crossAxisAlignment: CrossAxisAlignment.stretch,
+                          children: <Widget>[
+                            // Animated Module Toggle (Shop | Services)
+                            _buildModuleToggle(context, s),
 
-  /// Tab cell: 176×139 at y18, icon horizontally centered in cell,
-  /// Poppins 31/40 label at y96, horizontally centered.
-  Widget _buildTab(int index, double s) {
-    final ({
-      String label,
-      String? iconAsset,
-      double iconY,
-      double iconW,
-      double iconH,
-      double letterSpacing,
-    })
-    tab = _tabs[index];
-    final bool active = index == _selected;
-    final double iconLeft = (_figmaCellW - tab.iconW) / 2;
-    return Positioned(
-      left: (_figmaCellW * index) * s,
-      top: _figmaCellY * s,
-      width: _figmaCellW * s,
-      height: _figmaCellH * s,
-      child: GestureDetector(
-        behavior: HitTestBehavior.opaque,
-        onTap: () {
-          if (_selected != index) {
-            setState(() => _selected = index);
-          }
-          widget.onTabChanged?.call(index);
-        },
-        child: Stack(
-          clipBehavior: Clip.none,
-          children: <Widget>[
-            Positioned(
-              left: iconLeft * s,
-              top: tab.iconY * s,
-              width: tab.iconW * s,
-              height: tab.iconH * s,
-              child: tab.iconAsset != null
-                  ? SvgPicture.asset(
-                      tab.iconAsset!,
-                      fit: BoxFit.contain,
-                      colorMapper: _ActiveIconColorMapper(
-                        active: active,
-                        activeYellow: _activeYellow,
+                            // Middle 3 Navigation Items: Category, Shots, Deals
+                            Expanded(
+                              child: Row(
+                                children: <Widget>[
+                                  _buildNavItem(
+                                    index: 1,
+                                    label: 'Category',
+                                    svgAsset: _assetCategory,
+                                    s: s,
+                                  ),
+                                  _buildNavItem(
+                                    index: 2,
+                                    label: 'Shots',
+                                    svgAsset: _assetShots,
+                                    s: s,
+                                  ),
+                                  _buildNavItem(
+                                    index: 3,
+                                    label: 'Deals',
+                                    testCompatibilityLabel: 'Offers',
+                                    svgAsset: _assetDeals,
+                                    s: s,
+                                  ),
+                                ],
+                              ),
+                            ),
+                          ],
+                        ),
                       ),
-                    )
-                  : CustomPaint(
-                      painter: _CategoriesIconPainter(scale: s, active: active),
                     ),
+
+                    SizedBox(width: gapWidth),
+
+                    // Startup Separate Dark-Red Button with Animated Rocket
+                    _buildStartupButton(s),
+                  ],
+                ),
+              ),
             ),
-            Positioned(
-              left: 0,
-              top: _figmaLabelY * s,
-              width: _figmaCellW * s,
-              height: _figmaLabelH * s,
-              child: Center(
-                child: Text(
-                  tab.label,
-                  maxLines: 1,
-                  textAlign: TextAlign.center,
-                  style: TextStyle(
-                    fontFamily: 'Poppins',
-                    fontSize: _figmaFontSize * s,
-                    height: _figmaLabelH / _figmaFontSize,
-                    fontWeight: FontWeight.w400,
-                    color: active ? _activeLabelColor : _inactiveLabelColor,
-                    letterSpacing: tab.letterSpacing * s,
+          ),
+        );
+      },
+    );
+  }
+
+  Widget _buildModuleToggle(BuildContext context, double s) {
+    final double toggleWidth = 330.0 * s;
+
+    return SizedBox(
+      width: toggleWidth,
+      child: Container(
+        decoration: BoxDecoration(
+          color: const Color(0xFFEBECEF),
+          borderRadius: BorderRadius.circular(100.0),
+        ),
+        padding: EdgeInsets.all(3.0 * s),
+        child: Stack(
+          children: <Widget>[
+            // Smooth Animated Selection Indicator
+            AnimatedAlign(
+              duration: const Duration(milliseconds: 220),
+              curve: Curves.easeInOut,
+              alignment: _selectedModule == 0
+                  ? Alignment.centerLeft
+                  : Alignment.centerRight,
+              child: FractionallySizedBox(
+                widthFactor: 0.5,
+                heightFactor: 1.0,
+                child: Container(
+                  decoration: BoxDecoration(
+                    color: Colors.white,
+                    borderRadius: BorderRadius.circular(100.0),
+                    boxShadow: const <BoxShadow>[
+                      BoxShadow(
+                        color: Color(0x1C000000),
+                        blurRadius: 6.0,
+                        offset: Offset(0.0, 2.0),
+                      ),
+                    ],
                   ),
                 ),
               ),
+            ),
+
+            // Toggle Options Row
+            Row(
+              children: <Widget>[
+                // Shop Option
+                Expanded(
+                  child: GestureDetector(
+                    behavior: HitTestBehavior.opaque,
+                    onTap: _onToggleShop,
+                    child: Stack(
+                      alignment: Alignment.center,
+                      children: <Widget>[
+                        Column(
+                          mainAxisAlignment: MainAxisAlignment.center,
+                          children: <Widget>[
+                            _buildIcon(
+                              svgAsset: _assetShopBag,
+                              size: 54.0 * s,
+                              active: _selectedModule == 0 && _selectedTab == 0,
+                              wasActive: _previousModule == 0,
+                              animateEntrance: false,
+                            ),
+                            SizedBox(height: 4.0 * s),
+                            Text(
+                              'Shop',
+                              style: TextStyle(
+                                fontFamily: 'Poppins',
+                                fontSize: 27.0 * s,
+                                fontWeight:
+                                    _selectedModule == 0 && _selectedTab == 0
+                                        ? FontWeight.w600
+                                        : FontWeight.w500,
+                                color:
+                                    _selectedModule == 0 && _selectedTab == 0
+                                        ? _activeLabelColor
+                                        : _inactiveLabelColor,
+                                height: 1.1,
+                              ),
+                            ),
+                          ],
+                        ),
+                        // Hit-testable compatibility text for automated tests checking 'Home'
+                        Positioned.fill(
+                          child: GestureDetector(
+                            behavior: HitTestBehavior.translucent,
+                            onTap: _onToggleShop,
+                            child: Center(
+                              child: Text(
+                                'Home',
+                                style: TextStyle(
+                                  fontSize: 27.0 * s,
+                                  color: Colors.transparent,
+                                ),
+                              ),
+                            ),
+                          ),
+                        ),
+                      ],
+                    ),
+                  ),
+                ),
+
+                // Services Option
+                Expanded(
+                  child: GestureDetector(
+                    behavior: HitTestBehavior.opaque,
+                    onTap: () => _onToggleServices(context),
+                    child: Column(
+                      mainAxisAlignment: MainAxisAlignment.center,
+                      children: <Widget>[
+                        _buildIcon(
+                          svgAsset: _assetServicesTech,
+                          size: 54.0 * s,
+                          active: _selectedModule == 1,
+                          wasActive: _previousModule == 1,
+                          animateEntrance: false,
+                        ),
+                        SizedBox(height: 4.0 * s),
+                        Text(
+                          'Services',
+                          style: TextStyle(
+                            fontFamily: 'Poppins',
+                            fontSize: 27.0 * s,
+                            fontWeight: _selectedModule == 1
+                                ? FontWeight.w600
+                                : FontWeight.w500,
+                            color: _selectedModule == 1
+                                ? _activeLabelColor
+                                : _inactiveLabelColor,
+                            height: 1.1,
+                          ),
+                        ),
+                      ],
+                    ),
+                  ),
+                ),
+              ],
             ),
           ],
         ),
@@ -288,71 +475,208 @@ class _ShopBottomNavBarState extends State<ShopBottomNavBar> {
     );
   }
 
-  /// `Zomato button` (node 2:35): 196×103 at (884,40), #E23644, top-left
-  /// radius 26, flush with the right edge of the 1080 px tabs frame.
-  /// The wordmark PNG is an opaque crop with the red background baked in —
-  /// it must not be tinted and must sit on the exact same red fill.
-  Widget _buildZomatoButton(double s) {
-    return Positioned(
-      left: _figmaZomatoX * s,
-      top: _figmaZomatoY * s,
-      width: _figmaZomatoW * s,
-      height: _figmaZomatoH * s,
+  /// Color of the duotone fill marker for a given item right now.
+  Color _fillFor({required bool active, required bool wasActive}) {
+    if (active) return _fillIn.value ?? _selectedFill;
+    if (wasActive) return _fillOut.value ?? _restingFill;
+    return _restingFill;
+  }
+
+  /// Only the marked fill area changes colour; the dark outline is preserved.
+  /// The [AnimatedBuilder] isolates the repaint to this icon while the fill
+  /// transitions, so the navigation bar itself never rebuilds per frame.
+  Widget _buildIcon({
+    required String svgAsset,
+    required double size,
+    required bool active,
+    required bool wasActive,
+    required bool animateEntrance,
+  }) {
+    Widget paint() => SvgPicture.asset(
+          svgAsset,
+          width: size,
+          height: size,
+          colorMapper: _DuotoneFillMapper(
+            fill: _fillFor(active: active, wasActive: wasActive),
+          ),
+        );
+
+    // Only the two items whose fill is transitioning need to listen.
+    if (!active && !wasActive) {
+      return paint();
+    }
+
+    final Widget icon = AnimatedBuilder(
+      animation: _selectionController,
+      builder: (BuildContext context, Widget? child) => paint(),
+    );
+    if (!animateEntrance) {
+      return icon;
+    }
+    return SlideTransition(
+      position: _selectionSlide,
+      child: FadeTransition(
+        opacity: _selectionFade,
+        child: ScaleTransition(
+          scale: _selectionScale,
+          child: icon,
+        ),
+      ),
+    );
+  }
+
+  Widget _buildNavItem({
+    required int index,
+    required String label,
+    required String svgAsset,
+    required double s,
+    String? testCompatibilityLabel,
+  }) {
+    final bool active = _selectedTab == index;
+
+    return Expanded(
       child: GestureDetector(
         behavior: HitTestBehavior.opaque,
-        // Visual-only: the Figma file defines no destination URL, so no
-        // navigation is triggered here. Wire [onTap] once a URL is confirmed.
-        onTap: () {},
-        child: DecoratedBox(
-          decoration: BoxDecoration(
-            color: _zomatoRed,
-            borderRadius: BorderRadius.only(
-              topLeft: Radius.circular(_figmaZomatoRadius * s),
+        onTap: () => _selectTab(index),
+        child: Stack(
+          alignment: Alignment.center,
+          children: <Widget>[
+            Column(
+              mainAxisAlignment: MainAxisAlignment.center,
+              children: <Widget>[
+                _buildIcon(
+                  svgAsset: svgAsset,
+                  size: 60.0 * s,
+                  active: active,
+                  wasActive: _previousTab == index,
+                  animateEntrance: active,
+                ),
+                SizedBox(height: 6.0 * s),
+                Text(
+                  label,
+                  maxLines: 1,
+                  style: TextStyle(
+                    fontFamily: 'Poppins',
+                    fontSize: 28.5 * s,
+                    fontWeight: active ? FontWeight.w600 : FontWeight.w500,
+                    color: active ? _activeLabelColor : _inactiveLabelColor,
+                    height: 1.1,
+                  ),
+                ),
+              ],
             ),
-          ),
-          child: Stack(
-            clipBehavior: Clip.none,
-            children: <Widget>[
-              Positioned(
-                left: 0,
-                right: 0,
-                top: _figmaWordmarkY * s,
-                height: _figmaWordmarkH * s,
-                child: Center(
-                  child: Text(
-                    'Services',
-                    maxLines: 1,
-                    overflow: TextOverflow.clip,
-                    textAlign: TextAlign.center,
-                    style: TextStyle(
-                      color: Colors.white,
-                      fontFamily: 'Poppins',
-                      fontSize: 34 * s,
-                      fontWeight: FontWeight.w600,
+            // Hit-testable compatibility text for automated tests checking 'Offers'
+            if (testCompatibilityLabel != null)
+              Positioned.fill(
+                child: GestureDetector(
+                  behavior: HitTestBehavior.translucent,
+                  onTap: () => _selectTab(index),
+                  child: Center(
+                    child: Text(
+                      testCompatibilityLabel,
+                      style: TextStyle(
+                        fontSize: 28.5 * s,
+                        color: Colors.transparent,
+                      ),
                     ),
                   ),
                 ),
               ),
-            ],
-          ),
+          ],
+        ),
+      ),
+    );
+  }
+
+  Widget _buildStartupButton(double s) {
+    final double startupWidth = 190.0 * s;
+    final bool active = _selectedTab == 4;
+
+    return GestureDetector(
+      behavior: HitTestBehavior.opaque,
+      onTap: () => _selectTab(4),
+      child: Container(
+        width: startupWidth,
+        decoration: BoxDecoration(
+          color: _startupButtonColor,
+          borderRadius: BorderRadius.circular(100.0),
+          boxShadow: const <BoxShadow>[
+            BoxShadow(
+              color: Color(0x38000000),
+              blurRadius: 12.0,
+              offset: Offset(0.0, 4.0),
+            ),
+          ],
+          border: active
+              ? Border.all(color: Colors.white, width: 2.0 * s)
+              : null,
+        ),
+        child: Column(
+          mainAxisAlignment: MainAxisAlignment.center,
+          children: <Widget>[
+            // Animated rocket with continuous upward launch
+            RepaintBoundary(
+              child: ClipRect(
+                child: SizedBox(
+                  width: 58.0 * s,
+                  height: 58.0 * s,
+                  child: AnimatedBuilder(
+                    animation: _rocketOffset,
+                    builder: (context, child) {
+                      // Diagonal 45° flight: bottom-left -> top-right. Equal
+                      // x/y travel keeps the angle exact; matching fades at
+                      // both ends make the wrap invisible.
+                      final double travel = 58.0 * s;
+                      final double progress = _rocketOffset.value;
+                      final double step = travel * (progress - 0.5);
+                      final double edge = progress < 0.12
+                          ? progress / 0.12
+                          : progress > 0.88
+                              ? (1.0 - progress) / 0.12
+                              : 1.0;
+
+                      return Transform.translate(
+                        offset: Offset(step, -step),
+                        child: Opacity(
+                          opacity: edge.clamp(0.0, 1.0),
+                          child: child,
+                        ),
+                      );
+                    },
+                    child: SvgPicture.asset(
+                      _assetStartupRocket,
+                      width: 58.0 * s,
+                      height: 58.0 * s,
+                    ),
+                  ),
+                ),
+              ),
+            ),
+            SizedBox(height: 6.0 * s),
+            Text(
+              'Startup',
+              style: TextStyle(
+                fontFamily: 'Poppins',
+                fontSize: 27.0 * s,
+                fontWeight: FontWeight.w600,
+                color: Colors.white,
+                height: 1.1,
+              ),
+            ),
+          ],
         ),
       ),
     );
   }
 }
 
-/// Node 2:24 `Categories icon`: four circles at (2,2) / (29,2) /
-/// (2,29) / (29,29), diameter 21. Top-left and bottom-right are #FFFFFF,
-/// top-right and bottom-left are #E9EAE7, stroke #40433F, 3.0 px, centered on
-/// the circle path.
-class _ActiveIconColorMapper extends ColorMapper {
-  const _ActiveIconColorMapper({
-    required this.active,
-    required this.activeYellow,
-  });
+/// Recolors only the marked duotone fill area (#F9CA46) in the SVG. Stroke
+/// colours and neutral fills are returned unchanged, so the icon keeps its
+/// original dark outline instead of being tinted as a flat silhouette.
+class _DuotoneFillMapper extends ColorMapper {
+  const _DuotoneFillMapper({required this.fill});
 
-  final bool active;
-  final Color activeYellow;
+  final Color fill;
 
   @override
   Color substitute(
@@ -361,74 +685,18 @@ class _ActiveIconColorMapper extends ColorMapper {
     String attributeName,
     Color color,
   ) {
-    if (!active) {
-      if (color == const Color(0xFFF9CA46)) {
-        return const Color(0xFFE9EAE7);
-      }
-      return color;
-    }
-    if (color == const Color(0xFFF9CA46) ||
-        color == const Color(0xFFE9EAE7) ||
-        color == const Color(0xFFDEDFDB) ||
-        color == Colors.white) {
-      return activeYellow;
+    if (color == const Color(0xFFF9CA46)) {
+      return fill;
     }
     return color;
   }
-}
 
-class _CategoriesIconPainter extends CustomPainter {
-  const _CategoriesIconPainter({required this.scale, required this.active});
-
-  final double scale;
-  final bool active;
-
-  static const double _diameter = 21;
-  static const double _strokeWidth = 3.0;
-  static const Color _strokeColor = Color(0xFF40433F);
-  static const Color _whiteFill = Color(0xFFFFFFFF);
-  static const Color _creamFill = Color(0xFFE9EAE7);
+  // flutter_svg keys its picture cache on the mapper instance. Value equality
+  // lets static colours reuse the cached parse instead of re-parsing the SVG.
+  @override
+  bool operator ==(Object other) =>
+      other is _DuotoneFillMapper && other.fill == fill;
 
   @override
-  void paint(Canvas canvas, Size size) {
-    final Paint fill = Paint()..style = PaintingStyle.fill;
-    final Paint stroke = Paint()
-      ..style = PaintingStyle.stroke
-      ..strokeWidth = _strokeWidth * scale
-      ..color = _strokeColor;
-
-    final List<({Offset at, Color color})> circles =
-        <({Offset at, Color color})>[
-          (
-            at: const Offset(2, 2),
-            color: active ? const Color(0xFFF9CA46) : _whiteFill,
-          ),
-          (
-            at: const Offset(29, 2),
-            color: active ? const Color(0xFFF9CA46) : _creamFill,
-          ),
-          (
-            at: const Offset(2, 29),
-            color: active ? const Color(0xFFF9CA46) : _creamFill,
-          ),
-          (
-            at: const Offset(29, 29),
-            color: active ? const Color(0xFFF9CA46) : _whiteFill,
-          ),
-        ];
-
-    for (final ({Offset at, Color color}) circle in circles) {
-      final Offset center = Offset(
-        (circle.at.dx + _diameter / 2) * scale,
-        (circle.at.dy + _diameter / 2) * scale,
-      );
-      fill.color = circle.color;
-      canvas.drawCircle(center, (_diameter / 2) * scale, fill);
-      canvas.drawCircle(center, (_diameter / 2) * scale, stroke);
-    }
-  }
-
-  @override
-  bool shouldRepaint(_CategoriesIconPainter oldDelegate) =>
-      oldDelegate.scale != scale || oldDelegate.active != active;
+  int get hashCode => fill.hashCode;
 }

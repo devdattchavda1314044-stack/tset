@@ -8,10 +8,12 @@ class StoryItem extends StatelessWidget {
     super.key,
     required this.story,
     this.onTap,
+    this.textColor,
   });
 
   final StoryModel story;
   final ValueChanged<StoryModel>? onTap;
+  final Color? textColor;
 
   static const double itemWidth = 60.0;
   static const double itemHeight = 86.0;
@@ -50,12 +52,12 @@ class StoryItem extends StatelessWidget {
                 maxLines: 1,
                 overflow: TextOverflow.ellipsis,
                 textAlign: TextAlign.center,
-                style: const TextStyle(
+                style: TextStyle(
                   fontFamily: 'Inter',
                   fontSize: 11.0,
                   fontWeight: FontWeight.w500,
                   height: 16.0 / 11.0,
-                  color: Color(0xFFEEEEEF),
+                  color: textColor ?? const Color(0xFFEEEEEF),
                   letterSpacing: 0,
                 ),
               ),

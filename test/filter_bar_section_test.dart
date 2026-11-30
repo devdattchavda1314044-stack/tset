@@ -2,10 +2,10 @@ import 'dart:io';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
-import 'package:main_user_app/Offer/offer_screen.dart';
-import 'package:main_user_app/Offer/widgets/categories_section.dart';
-import 'package:main_user_app/Offer/widgets/filter_bar_section.dart';
-import 'package:main_user_app/Offer/widgets/status_navigation_section.dart';
+import 'package:main_user_app/Shop/Offer/offer_screen.dart';
+import 'package:main_user_app/Shop/Offer/widgets/categories_section.dart';
+import 'package:main_user_app/Shop/Offer/widgets/filter_bar_section.dart';
+import 'package:main_user_app/Shop/Offer/widgets/status_navigation_section.dart';
 import 'package:main_user_app/Shop/widgets/bottom_navigation_bar/bottom_navigation_bar.dart';
 import 'package:main_user_app/app_shell.dart';
 

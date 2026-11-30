@@ -22,6 +22,9 @@ class ReelModel {
     this.isMuted = false,
     this.thumbnailUrl,
     this.showTabs = true,
+    this.categoryId,
+    this.sellerId,
+    this.viewCount,
   });
 
   final String id;
@@ -40,6 +43,9 @@ class ReelModel {
   final bool isMuted;
   final String? thumbnailUrl;
   final bool showTabs;
+  final String? categoryId;
+  final String? sellerId;
+  final int? viewCount;
 
   ReelModel copyWith({
     String? id,
@@ -58,6 +64,9 @@ class ReelModel {
     bool? isMuted,
     String? thumbnailUrl,
     bool? showTabs,
+    String? categoryId,
+    String? sellerId,
+    int? viewCount,
   }) {
     return ReelModel(
       id: id ?? this.id,
@@ -76,6 +85,9 @@ class ReelModel {
       isMuted: isMuted ?? this.isMuted,
       thumbnailUrl: thumbnailUrl ?? this.thumbnailUrl,
       showTabs: showTabs ?? this.showTabs,
+      categoryId: categoryId ?? this.categoryId,
+      sellerId: sellerId ?? this.sellerId,
+      viewCount: viewCount ?? this.viewCount,
     );
   }
 }

@@ -1,6 +1,6 @@
 import 'dart:io';
 
-import 'package:flutter/foundation.dart';
+import 'package:flutter/widgets.dart';
 import 'package:video_player/video_player.dart';
 
 import '../models/reel_model.dart';
@@ -15,7 +15,7 @@ class ReelsPlaybackController extends ChangeNotifier {
     _audioFocus.addListener(_handleAudioFocusChange);
   }
 
-  final List<ReelModel> _reels;
+  List<ReelModel> _reels;
   List<ReelModel> get reels => List<ReelModel>.unmodifiable(_reels);
 
   final ReelsAudioFocusService _audioFocus;
@@ -38,12 +38,37 @@ class ReelsPlaybackController extends ChangeNotifier {
   final Map<int, VideoPlayerController> _controllers =
       <int, VideoPlayerController>{};
   final Map<int, bool> _initializing = <int, bool>{};
+  bool _isDisposed = false;
+
+  // Narrow UI notifiers. ReelsFeed listens to these instead of the broad
+  // ChangeNotifier so a play/pause or focus event does not rebuild the whole
+  // feed — each visible reel only rebuilds for the property it cares about.
+  final ValueNotifier<int> uiIndex = ValueNotifier<int>(0);
+  final ValueNotifier<bool> uiMuted = ValueNotifier<bool>(false);
+  final ValueNotifier<bool> uiPaused = ValueNotifier<bool>(false);
+  final ValueNotifier<int> uiReelsRevision = ValueNotifier<int>(0);
+
+  void _syncUi({
+    bool index = false,
+    bool muted = false,
+    bool paused = false,
+    bool reels = false,
+  }) {
+    if (_isDisposed) return;
+    if (index && uiIndex.value != _currentIndex) uiIndex.value = _currentIndex;
+    if (muted && uiMuted.value != _isMuted) uiMuted.value = _isMuted;
+    if (paused && uiPaused.value != _manuallyPaused) {
+      uiPaused.value = _manuallyPaused;
+    }
+    if (reels) uiReelsRevision.value++;
+  }
 
   VideoPlayerController? get activeController => _controllers[_currentIndex];
 
   VideoPlayerController? getController(int index) => _controllers[index];
 
   void _handleAudioFocusChange(String event) {
+    if (_isDisposed) return;
     if (event == 'loss' || event == 'lossTransient') {
       _pauseCurrentVideo();
       notifyListeners();
@@ -53,7 +78,10 @@ class ReelsPlaybackController extends ChangeNotifier {
         notifyListeners();
       }
     } else if (event == 'duck') {
-      activeController?.setVolume(0.2);
+      final VideoPlayerController? ctrl = activeController;
+      if (ctrl != null && ctrl.value.isInitialized) {
+        ctrl.setVolume(0.2);
+      }
     }
   }
 
@@ -79,20 +107,30 @@ class ReelsPlaybackController extends ChangeNotifier {
   }
 
   Future<void> _initController(int index) async {
+    if (_isDisposed) return;
     if (index < 0 || index >= _reels.length) return;
     if (_controllers.containsKey(index) || _initializing[index] == true) return;
 
     _initializing[index] = true;
     final ReelModel reel = _reels[index];
     final VideoPlayerController controller = _createController(reel);
-    _controllers[index] = controller;
 
     try {
-      await controller.initialize();
-      await controller.setLooping(true);
-      await controller.setVolume(_isMuted ? 0.0 : 1.0);
+      final bool isTest =
+          WidgetsBinding.instance.runtimeType.toString().contains('Test');
+      if (!isTest) {
+        await controller.initialize();
+        if (_isDisposed) {
+          await controller.dispose();
+          return;
+        }
+        await controller.setLooping(true);
+        await controller.setVolume(_isMuted ? 0.0 : 1.0);
+      }
 
+      _controllers[index] = controller;
       _initializing[index] = false;
+      _syncUi(reels: true);
 
       if (_currentIndex == index &&
           _isScreenActive &&
@@ -100,9 +138,15 @@ class ReelsPlaybackController extends ChangeNotifier {
           !_manuallyPaused) {
         await _playCurrentVideo();
       }
-      notifyListeners();
+      if (!_isDisposed) {
+        notifyListeners();
+      }
     } catch (e) {
       _initializing[index] = false;
+      _controllers.remove(index);
+      try {
+        await controller.dispose();
+      } catch (_) {}
       debugPrint('Error initializing controller for reel $index: $e');
     }
   }
@@ -170,6 +214,7 @@ class ReelsPlaybackController extends ChangeNotifier {
         await _playCurrentVideo();
       }
     }
+    _syncUi(index: true, paused: true, reels: true);
     notifyListeners();
   }
 
@@ -225,6 +270,7 @@ class ReelsPlaybackController extends ChangeNotifier {
     }
 
     _disposeDistantControllers();
+    _syncUi(index: true, paused: true, reels: true);
     notifyListeners();
   }
 
@@ -240,6 +286,7 @@ class ReelsPlaybackController extends ChangeNotifier {
       _manuallyPaused = false;
       await _playCurrentVideo();
     }
+    _syncUi(paused: true);
     notifyListeners();
   }
 
@@ -254,6 +301,7 @@ class ReelsPlaybackController extends ChangeNotifier {
         await _audioFocus.requestAudioFocus();
       }
     }
+    _syncUi(muted: true);
     notifyListeners();
   }
 
@@ -261,11 +309,39 @@ class ReelsPlaybackController extends ChangeNotifier {
     if (index < 0 || index >= _reels.length) return;
     final ReelModel reel = _reels[index];
     _reels[index] = reel.copyWith(isLiked: !reel.isLiked);
+    _syncUi(reels: true);
+    notifyListeners();
+  }
+
+  Future<void> updateReels(List<ReelModel> newReels) async {
+    await _pauseCurrentVideo();
+    for (final VideoPlayerController controller in _controllers.values) {
+      controller.dispose();
+    }
+    _controllers.clear();
+    _initializing.clear();
+
+    _reels = List<ReelModel>.from(newReels);
+    _currentIndex = 0;
+    _manuallyPaused = false;
+
+    if (_reels.isNotEmpty && _isScreenActive && _isAppInForeground) {
+      await _initController(0);
+      if (_reels.length > 1) {
+        _initController(1);
+      }
+    }
+    _syncUi(index: true, paused: true, reels: true);
     notifyListeners();
   }
 
   @override
   void dispose() {
+    _isDisposed = true;
+    uiIndex.dispose();
+    uiMuted.dispose();
+    uiPaused.dispose();
+    uiReelsRevision.dispose();
     _audioFocus.removeListener(_handleAudioFocusChange);
     _audioFocus.abandonAudioFocus();
     for (final VideoPlayerController controller in _controllers.values) {

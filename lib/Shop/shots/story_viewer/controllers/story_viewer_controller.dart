@@ -19,6 +19,11 @@ class StoryViewerController extends ChangeNotifier {
   Timer? _progressTimer;
   AnimationController? _progressAnimationController;
 
+  /// Fires only when the visible slide changes. StoryViewerScreen listens to
+  /// this instead of the broad ChangeNotifier so pause/resume no longer
+  /// rebuilds the whole story stack.
+  final ValueNotifier<int> uiSlideIndex = ValueNotifier<int>(0);
+
   int get currentSlideIndex => _currentSlideIndex;
   bool get isPaused => _isPaused;
   bool get isFirstSlide => _currentSlideIndex == 0;
@@ -65,6 +70,7 @@ class StoryViewerController extends ChangeNotifier {
     if (_isDisposed || isLastSlide) return;
     _isPaused = false;
     _currentSlideIndex++;
+    if (!_isDisposed) uiSlideIndex.value = _currentSlideIndex;
     _resetProgress();
     notifyListeners();
   }
@@ -73,6 +79,7 @@ class StoryViewerController extends ChangeNotifier {
     if (_isDisposed || isFirstSlide) return;
     _isPaused = false;
     _currentSlideIndex--;
+    if (!_isDisposed) uiSlideIndex.value = _currentSlideIndex;
     _resetProgress();
     notifyListeners();
   }
@@ -113,6 +120,7 @@ class StoryViewerController extends ChangeNotifier {
     _isDisposed = true;
     _progressTimer?.cancel();
     _progressAnimationController?.dispose();
+    uiSlideIndex.dispose();
     super.dispose();
   }
 }

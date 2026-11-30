@@ -6,7 +6,7 @@ import 'package:main_user_app/Shop/festive/products/artisanal_gift_boxes_card.da
 import 'package:main_user_app/Shop/festive/products/bedsheets_decor_dining_card.dart';
 import 'package:main_user_app/Shop/festive/products/halloween_party_card.dart';
 import 'package:main_user_app/Shop/festive/products/tea_light_candles_card.dart';
-import 'package:main_user_app/Shop/product_screen/image_slider.dart';
+import 'package:main_user_app/Shop/product_list/product_list_screen.dart';
 import 'package:main_user_app/Shop/product_screen/product_detail.dart';
 import 'package:main_user_app/Shop/recommendation_duplicates/widgets/duplicate_recommendation_product_card.dart';
 import 'package:main_user_app/Shop/recommendations/widgets/recommendation_product_card.dart';
@@ -42,46 +42,33 @@ void main() {
     expect(find.byType(ShopScreen), findsOneWidget);
     expect(find.byType(ProductDetailScreen), findsNothing);
 
-    // 2. Festive products cards tap -> opens ProductDetailScreen
+    // 2. Festive product cards tap -> opens the category ProductListScreen.
+    // (The current approved UI routes these cards to the product list, not
+    // directly to ProductDetailScreen.)
     expect(find.byType(TeaLightCandlesCard), findsOneWidget);
     await tester.tap(find.byType(TeaLightCandlesCard));
     await tester.pumpAndSettle();
-    expect(find.byType(ProductDetailScreen), findsOneWidget);
+    expect(find.byType(ProductListScreen), findsOneWidget);
 
-    // 3. Product Detail in-screen Back button tap -> returns to ShopScreen
-    final backBtn = find.descendant(
-      of: find.byType(ImageSlider),
-      matching: find.byType(GestureDetector),
-    ).first;
-    await tester.tap(backBtn);
+    // 3. Back from the product list returns to ShopScreen.
+    Navigator.of(tester.element(find.byType(ProductListScreen))).pop();
     await tester.pumpAndSettle();
-    expect(find.byType(ProductDetailScreen), findsNothing);
+    expect(find.byType(ProductListScreen), findsNothing);
     expect(find.byType(ShopScreen), findsOneWidget);
 
-    // Test remaining festive cards: BedsheetsDecorDiningCard, ArtisanalGiftBoxesCard, AppliancesGadgetsCard, HalloweenPartyCard
-    await tester.tap(find.byType(BedsheetsDecorDiningCard));
-    await tester.pumpAndSettle();
-    expect(find.byType(ProductDetailScreen), findsOneWidget);
-    Navigator.of(tester.element(find.byType(ProductDetailScreen))).pop();
-    await tester.pumpAndSettle();
-
-    await tester.tap(find.byType(ArtisanalGiftBoxesCard));
-    await tester.pumpAndSettle();
-    expect(find.byType(ProductDetailScreen), findsOneWidget);
-    Navigator.of(tester.element(find.byType(ProductDetailScreen))).pop();
-    await tester.pumpAndSettle();
-
-    await tester.tap(find.byType(AppliancesGadgetsCard));
-    await tester.pumpAndSettle();
-    expect(find.byType(ProductDetailScreen), findsOneWidget);
-    Navigator.of(tester.element(find.byType(ProductDetailScreen))).pop();
-    await tester.pumpAndSettle();
-
-    await tester.tap(find.byType(HalloweenPartyCard));
-    await tester.pumpAndSettle();
-    expect(find.byType(ProductDetailScreen), findsOneWidget);
-    Navigator.of(tester.element(find.byType(ProductDetailScreen))).pop();
-    await tester.pumpAndSettle();
+    // Remaining festive cards follow the same approved route.
+    for (final Finder card in <Finder>[
+      find.byType(BedsheetsDecorDiningCard),
+      find.byType(ArtisanalGiftBoxesCard),
+      find.byType(AppliancesGadgetsCard),
+      find.byType(HalloweenPartyCard),
+    ]) {
+      await tester.tap(card);
+      await tester.pumpAndSettle();
+      expect(find.byType(ProductListScreen), findsOneWidget);
+      Navigator.of(tester.element(find.byType(ProductListScreen))).pop();
+      await tester.pumpAndSettle();
+    }
 
     // 4. Scroll to PartyProductCarousel
     await tester.ensureVisible(find.byType(PartyProductCarousel));

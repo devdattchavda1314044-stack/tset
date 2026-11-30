@@ -1,9 +1,9 @@
 import 'package:flutter/material.dart';
 
+import 'animated_search_placeholder.dart';
 import 'mic_icon.dart';
 import 'search_divider.dart';
 import 'search_icon.dart';
-import 'search_placeholder_text.dart';
 
 /// Search field matching Figma node 98:35 ("Search field").
 ///
@@ -32,12 +32,19 @@ class SearchField extends StatelessWidget {
     this.onTap,
     this.onMicTap,
     this.height = referenceHeight,
+    this.animatePlaceholder = true,
   });
 
+  /// Retained for API compatibility. The textbox now displays the rotating
+  /// [kAnimatedSearchPlaceholders] sequence via [AnimatedSearchPlaceholder].
   final String placeholder;
   final VoidCallback? onTap;
   final VoidCallback? onMicTap;
   final double height;
+
+  /// False while a duplicate/hidden copy of the textbox (e.g. the scrolled-out
+  /// header behind the sticky bar) must not run its own rotation clock.
+  final bool animatePlaceholder;
 
   static const double referenceWidth = 374.0;
   static const double referenceHeight = 50.0;
@@ -65,7 +72,9 @@ class SearchField extends StatelessWidget {
             child: GestureDetector(
               onTap: onTap,
               behavior: HitTestBehavior.opaque,
-              child: SearchPlaceholderText(text: placeholder),
+              child: AnimatedSearchPlaceholder(
+                enabled: animatePlaceholder,
+              ),
             ),
           ),
           const SizedBox(width: itemSpacing),

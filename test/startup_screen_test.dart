@@ -5,6 +5,7 @@ import 'package:main_user_app/Shop/startup/startup_screen.dart';
 import 'package:main_user_app/Shop/startup/sections/furnishing_dining_section.dart';
 import 'package:main_user_app/Shop/startup/sections/top_buys_section.dart';
 import 'package:main_user_app/Shop/startup/sections/deck_up_your_home_section.dart';
+import 'package:main_user_app/Shop/startup/deal_of_day/deal_of_day_section.dart';
 import 'package:main_user_app/Shop/startup/widgets/header/startup_header.dart';
 import 'package:main_user_app/Shop/startup/widgets/header/startup_header_foreground.dart';
 import 'package:main_user_app/Shop/startup/widgets/header/startup_sponsor_brands.dart';
@@ -33,6 +34,7 @@ void main() {
         ),
       );
       await tester.pump();
+      await tester.pump(const Duration(milliseconds: 900));
 
       expect(find.byType(StartupScreen), findsOneWidget);
       expect(find.byType(FurnishingDiningSection), findsOneWidget);
@@ -63,6 +65,7 @@ void main() {
         ),
       );
       await tester.pump();
+      await tester.pump(const Duration(milliseconds: 900));
 
       final headerImages = find.byWidgetPredicate(
         (widget) =>
@@ -112,6 +115,7 @@ void main() {
         ),
       );
       await tester.pump();
+      await tester.pump(const Duration(milliseconds: 900));
 
       expect(find.byType(FurnishingDiningSection), findsOneWidget);
       expect(find.byType(TopBuysSection), findsOneWidget);
@@ -122,7 +126,7 @@ void main() {
 
       expect(find.text('Top buys'), findsOneWidget);
       expect(find.byType(TopBuysSeeAllButton), findsOneWidget);
-      expect(find.text('See all products'), findsOneWidget);
+      expect(find.descendant(of: find.byType(TopBuysSection), matching: find.text('See all products')), findsOneWidget);
     });
 
     testWidgets('TopBuysSection contains exactly 4 product cards from Figma', (
@@ -217,17 +221,21 @@ void main() {
           ),
         );
         await tester.pump();
+        await tester.pump(const Duration(milliseconds: 900));
 
         expect(find.byType(FurnishingDiningSection), findsOneWidget);
         expect(find.byType(TopBuysSection), findsOneWidget);
+        expect(find.byType(DealOfDaySection), findsOneWidget);
         expect(find.byType(DeckUpYourHomeSection), findsOneWidget);
 
         final Rect furnishingRect = tester.getRect(find.byType(FurnishingDiningSection));
         final Rect topBuysRect = tester.getRect(find.byType(TopBuysSection));
+        final Rect dealRect = tester.getRect(find.byType(DealOfDaySection));
         final Rect deckUpRect = tester.getRect(find.byType(DeckUpYourHomeSection));
 
         expect(furnishingRect.bottom, equals(topBuysRect.top));
-        expect(topBuysRect.bottom, equals(deckUpRect.top));
+        expect(topBuysRect.bottom, equals(dealRect.top));
+        expect(dealRect.bottom, equals(deckUpRect.top));
 
         expect(find.text('Deck up your home for Diwali'), findsOneWidget);
         expect(find.text('Get diyas & candles for your home'), findsOneWidget);
