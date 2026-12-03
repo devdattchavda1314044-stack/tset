@@ -8,7 +8,8 @@ import 'christmas_services_style.dart';
 ///
 /// The card width is derived from the live viewport width so exactly two cards
 /// fit and a small slice of the third peeks in from the right. Every card then
-/// scales its own contents from that width.
+/// scales its own contents from that width, keeping the 43% card-to-screen
+/// ratio consistent across device widths.
 class ChristmasServicesCarousel extends StatelessWidget {
   const ChristmasServicesCarousel({
     super.key,

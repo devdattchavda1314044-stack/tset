@@ -13,12 +13,19 @@ class ChristmasCardImageSlider extends StatefulWidget {
     required this.width,
     required this.height,
     required this.scale,
+    this.showOverlayDots = true,
+    this.onPageChanged,
   });
 
   final List<String> images;
   final double width;
   final double height;
   final double scale;
+
+  /// Keeps the classic in-image dots available, while cards that place the
+  /// pagination row below the image can turn them off.
+  final bool showOverlayDots;
+  final ValueChanged<int>? onPageChanged;
 
   @override
   State<ChristmasCardImageSlider> createState() =>
@@ -97,6 +104,7 @@ class _ChristmasCardImageSliderState extends State<ChristmasCardImageSlider> {
               if (index != _currentIndex) {
                 setState(() => _currentIndex = index);
               }
+              widget.onPageChanged?.call(index);
             },
             itemBuilder: (BuildContext context, int index) {
               return RepaintBoundary(
@@ -125,7 +133,7 @@ class _ChristmasCardImageSliderState extends State<ChristmasCardImageSlider> {
               );
             },
           ),
-          if (widget.images.length > 1)
+          if (widget.showOverlayDots && widget.images.length > 1)
             Positioned(
               left: 6 * widget.scale,
               bottom: 5 * widget.scale,
@@ -204,12 +212,12 @@ class _ImagePlaceholder extends StatelessWidget {
     return Container(
       width: width,
       height: height,
-      color: const Color(0xFF1B4638),
+      color: const Color(0xFFF1F3F2),
       alignment: Alignment.center,
       child: Icon(
         Icons.image_not_supported_outlined,
         size: 22 * scale,
-        color: ChristmasServicesStyle.gold.withValues(alpha: 0.7),
+        color: ChristmasServicesStyle.cardMuted.withValues(alpha: 0.7),
       ),
     );
   }

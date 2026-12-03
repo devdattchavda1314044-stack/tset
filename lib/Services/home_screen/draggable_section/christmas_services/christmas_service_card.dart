@@ -4,12 +4,11 @@ import 'christmas_card_image_slider.dart';
 import 'christmas_service_provider.dart';
 import 'christmas_services_style.dart';
 
-/// One service provider card, replacing the product card from the reference.
+/// One service provider card in the Christmas Services carousel.
 ///
-/// The card is drawn on a 112 unit-wide canvas and receives its own scale from
-/// the carousel, so the image, footer, typography and controls all grow together
-/// on wider screens. A full-width white footer holds the outlined View button,
-/// followed by provider details on the dark-green content surface.
+/// The 112 unit-wide card scales from the carousel width while keeping a white
+/// production-card surface: full-bleed image, gallery controls, provider copy,
+/// rating/location, divider and a compact price/action row.
 class ChristmasServiceCard extends StatefulWidget {
   const ChristmasServiceCard({
     super.key,
@@ -30,9 +29,19 @@ class ChristmasServiceCard extends StatefulWidget {
 class _ChristmasServiceCardState extends State<ChristmasServiceCard>
     with AutomaticKeepAliveClientMixin<ChristmasServiceCard> {
   bool _wishlisted = false;
+  int _imageIndex = 0;
 
   @override
   bool get wantKeepAlive => true;
+
+  @override
+  void didUpdateWidget(covariant ChristmasServiceCard oldWidget) {
+    super.didUpdateWidget(oldWidget);
+    if (oldWidget.provider.id != widget.provider.id) {
+      _wishlisted = false;
+      _imageIndex = 0;
+    }
+  }
 
   void _showSampleMessage(String message) {
     final ScaffoldMessengerState? messenger = ScaffoldMessenger.maybeOf(
@@ -65,26 +74,95 @@ class _ChristmasServiceCardState extends State<ChristmasServiceCard>
     return SizedBox(
       width: ChristmasServicesStyle.cardWidth * scale,
       height: ChristmasServicesStyle.cardHeight * scale,
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: <Widget>[
-          _buildMedia(provider, scale),
-          SizedBox(height: 5 * scale),
-          _buildPrice(provider, scale),
-          SizedBox(height: 2 * scale),
-          _buildProviderName(provider, scale),
-          SizedBox(height: 2 * scale),
-          _buildDescription(provider, scale),
-          SizedBox(height: 4 * scale),
-          _buildTags(provider, scale),
-          SizedBox(height: 3 * scale),
-          _buildRating(provider, scale),
-          SizedBox(height: 2 * scale),
-          _buildAvailability(provider, scale),
-          const Spacer(),
-          _buildRelatedButton(provider, scale),
-          SizedBox(height: 2 * scale),
-        ],
+      child: DecoratedBox(
+        decoration: BoxDecoration(
+          color: ChristmasServicesStyle.cardSurface,
+          borderRadius: BorderRadius.circular(
+            ChristmasServicesStyle.cardCornerRadius * scale,
+          ),
+          boxShadow: <BoxShadow>[
+            BoxShadow(
+              color: ChristmasServicesStyle.cardShadow,
+              blurRadius: 8 * scale,
+              offset: Offset(0, 3 * scale),
+            ),
+          ],
+        ),
+        child: ClipRRect(
+          borderRadius: BorderRadius.circular(
+            ChristmasServicesStyle.cardCornerRadius * scale,
+          ),
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.stretch,
+            children: <Widget>[
+              _buildMedia(provider, scale),
+              _buildGalleryControls(provider, scale),
+              Expanded(
+                child: Padding(
+                  padding: EdgeInsets.fromLTRB(
+                    ChristmasServicesStyle.cardContentInset * scale,
+                    4 * scale,
+                    ChristmasServicesStyle.cardContentInset * scale,
+                    7 * scale,
+                  ),
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: <Widget>[
+                      SizedBox(
+                        height: 22 * scale,
+                        child: Align(
+                          alignment: Alignment.topLeft,
+                          child: Text(
+                            provider.providerName,
+                            maxLines: 2,
+                            overflow: TextOverflow.ellipsis,
+                            style: TextStyle(
+                              fontFamily: 'Inter',
+                              fontSize: 8.4 * scale,
+                              fontWeight: FontWeight.w600,
+                              height: 1.18,
+                              color: ChristmasServicesStyle.cardTitle,
+                            ),
+                          ),
+                        ),
+                      ),
+                      SizedBox(height: 2 * scale),
+                      SizedBox(
+                        height: 20 * scale,
+                        child: Align(
+                          alignment: Alignment.topLeft,
+                          child: Text(
+                            provider.description,
+                            maxLines: 2,
+                            overflow: TextOverflow.ellipsis,
+                            style: TextStyle(
+                              fontFamily: 'Inter',
+                              fontSize: 7.2 * scale,
+                              fontWeight: FontWeight.w400,
+                              height: 1.25,
+                              color: ChristmasServicesStyle.cardMuted,
+                            ),
+                          ),
+                        ),
+                      ),
+                      SizedBox(height: 5 * scale),
+                      _buildRating(provider, scale),
+                      SizedBox(height: 3 * scale),
+                      _buildLocation(scale),
+                      const Spacer(),
+                      Container(
+                        height: 0.8 * scale,
+                        color: ChristmasServicesStyle.cardDivider,
+                      ),
+                      SizedBox(height: 6 * scale),
+                      _buildFooter(provider, scale),
+                    ],
+                  ),
+                ),
+              ),
+            ],
+          ),
+        ),
       ),
     );
   }
@@ -93,27 +171,45 @@ class _ChristmasServiceCardState extends State<ChristmasServiceCard>
     return SizedBox(
       width: ChristmasServicesStyle.cardWidth * scale,
       height: ChristmasServicesStyle.cardImageHeight * scale,
-      child: Stack(
-        children: <Widget>[
-          Positioned.fill(
-            child: ClipRRect(
-              borderRadius: BorderRadius.vertical(
-                top: Radius.circular(
-                  ChristmasServicesStyle.cardImageRadius * scale,
-                ),
-              ),
-              child: ChristmasCardImageSlider(
-                images: provider.imageAssets,
-                width: ChristmasServicesStyle.cardWidth * scale,
-                height: ChristmasServicesStyle.cardImageHeight * scale,
-                scale: scale,
-              ),
+      child: ChristmasCardImageSlider(
+        images: provider.imageAssets,
+        width: ChristmasServicesStyle.cardWidth * scale,
+        height: ChristmasServicesStyle.cardImageHeight * scale,
+        scale: scale,
+        showOverlayDots: false,
+        onPageChanged: (int index) {
+          if (index != _imageIndex) {
+            setState(() => _imageIndex = index);
+          }
+        },
+      ),
+    );
+  }
+
+  Widget _buildGalleryControls(
+    ChristmasServiceProvider provider,
+    double scale,
+  ) {
+    final int imageCount = provider.imageAssets.length;
+    final int activeIndex = imageCount == 0
+        ? 0
+        : _imageIndex.clamp(0, imageCount - 1);
+
+    return SizedBox(
+      height: 18 * scale,
+      child: Padding(
+        padding: EdgeInsets.symmetric(
+          horizontal: ChristmasServicesStyle.cardContentInset * scale,
+        ),
+        child: Row(
+          children: <Widget>[
+            _PaginationDots(
+              count: imageCount,
+              currentIndex: activeIndex,
+              scale: scale,
             ),
-          ),
-          Positioned(
-            top: 4 * scale,
-            right: 4 * scale,
-            child: Semantics(
+            const Spacer(),
+            Semantics(
               button: true,
               label: _wishlisted
                   ? 'Remove ${provider.providerName} from wishlist'
@@ -121,179 +217,21 @@ class _ChristmasServiceCardState extends State<ChristmasServiceCard>
               child: GestureDetector(
                 onTap: _toggleWishlist,
                 behavior: HitTestBehavior.opaque,
-                child: AnimatedContainer(
-                  duration: const Duration(milliseconds: 180),
-                  width: 24 * scale,
-                  height: 24 * scale,
-                  decoration: BoxDecoration(
-                    shape: BoxShape.circle,
-                    color: const Color(0xFF0A2620).withValues(alpha: 0.78),
-                    border: Border.all(
-                      color: ChristmasServicesStyle.gold.withValues(
-                        alpha: 0.65,
-                      ),
-                      width: 0.7 * scale,
-                    ),
-                  ),
-                  alignment: Alignment.center,
+                child: SizedBox(
+                  width: 20 * scale,
+                  height: 18 * scale,
                   child: Icon(
                     _wishlisted
                         ? Icons.favorite_rounded
                         : Icons.favorite_border_rounded,
-                    size: 13.5 * scale,
+                    size: 11.8 * scale,
                     color: _wishlisted
-                        ? const Color(0xFFFF7E7E)
-                        : ChristmasServicesStyle.cream,
+                        ? const Color(0xFFE24A4A)
+                        : ChristmasServicesStyle.cardMuted,
                   ),
                 ),
               ),
             ),
-          ),
-          Positioned(
-            right: 4 * scale,
-            bottom: 4 * scale,
-            child: _ViewButton(
-              scale: scale,
-              onTap: () => _showSampleMessage(
-                'Sample listing. Booking will be enabled with live providers.',
-              ),
-            ),
-          ),
-        ],
-      ),
-    );
-  }
-
-  Widget _buildPrice(ChristmasServiceProvider provider, double scale) {
-    final int? price = provider.startingPrice;
-    return SizedBox(
-      width: ChristmasServicesStyle.cardWidth * scale,
-      height: 20 * scale,
-      child: FittedBox(
-        fit: BoxFit.scaleDown,
-        alignment: Alignment.centerLeft,
-        child: Row(
-          crossAxisAlignment: CrossAxisAlignment.baseline,
-          textBaseline: TextBaseline.alphabetic,
-          children: <Widget>[
-            if (price != null) ...<Widget>[
-              Text(
-                'From ',
-                style: TextStyle(
-                  fontFamily: 'Inter',
-                  fontSize: 7.5 * scale,
-                  fontWeight: FontWeight.w500,
-                  color: ChristmasServicesStyle.mutedGreen,
-                ),
-              ),
-              Text(
-                '₹${_formatPrice(price)}',
-                style: TextStyle(
-                  fontFamily: 'Inter',
-                  fontSize: 14.5 * scale,
-                  fontWeight: FontWeight.w700,
-                  color: ChristmasServicesStyle.goldLight,
-                ),
-              ),
-            ] else
-              Text(
-                'On request',
-                style: TextStyle(
-                  fontFamily: 'Inter',
-                  fontSize: 10 * scale,
-                  fontWeight: FontWeight.w700,
-                  color: ChristmasServicesStyle.goldLight,
-                ),
-              ),
-          ],
-        ),
-      ),
-    );
-  }
-
-  Widget _buildProviderName(ChristmasServiceProvider provider, double scale) {
-    return SizedBox(
-      width: ChristmasServicesStyle.cardWidth * scale,
-      height: 30 * scale,
-      child: Text(
-        provider.providerName,
-        maxLines: 2,
-        overflow: TextOverflow.ellipsis,
-        style: TextStyle(
-          fontFamily: 'Inter',
-          fontSize: 10.5 * scale,
-          height: 1.22,
-          fontWeight: FontWeight.w500,
-          color: ChristmasServicesStyle.cream,
-        ),
-      ),
-    );
-  }
-
-  Widget _buildDescription(ChristmasServiceProvider provider, double scale) {
-    return SizedBox(
-      width: ChristmasServicesStyle.cardWidth * scale,
-      height: 22 * scale,
-      child: Text(
-        provider.description,
-        maxLines: 2,
-        overflow: TextOverflow.ellipsis,
-        style: TextStyle(
-          fontFamily: 'Inter',
-          fontSize: 8 * scale,
-          height: 1.25,
-          fontWeight: FontWeight.w400,
-          color: ChristmasServicesStyle.mutedGreen,
-        ),
-      ),
-    );
-  }
-
-  Widget _buildTags(ChristmasServiceProvider provider, double scale) {
-    if (provider.tags.isEmpty) {
-      return SizedBox(height: 17 * scale);
-    }
-
-    return SizedBox(
-      width: ChristmasServicesStyle.cardWidth * scale,
-      height: 17 * scale,
-      child: FittedBox(
-        fit: BoxFit.scaleDown,
-        alignment: Alignment.centerLeft,
-        child: Row(
-          mainAxisSize: MainAxisSize.min,
-          children: <Widget>[
-            for (
-              int index = 0;
-              index < provider.tags.length;
-              index++
-            ) ...<Widget>[
-              if (index > 0) SizedBox(width: 3.5 * scale),
-              Container(
-                padding: EdgeInsets.symmetric(
-                  horizontal: 3.8 * scale,
-                  vertical: 2 * scale,
-                ),
-                decoration: BoxDecoration(
-                  border: Border.all(
-                    color: ChristmasServicesStyle.gold.withValues(alpha: 0.52),
-                    width: 0.6 * scale,
-                  ),
-                  borderRadius: BorderRadius.circular(3 * scale),
-                ),
-                child: Text(
-                  provider.tags[index],
-                  maxLines: 1,
-                  style: TextStyle(
-                    fontFamily: 'Inter',
-                    fontSize: 7 * scale,
-                    height: 1.14,
-                    fontWeight: FontWeight.w500,
-                    color: ChristmasServicesStyle.goldLight,
-                  ),
-                ),
-              ),
-            ],
           ],
         ),
       ),
@@ -302,113 +240,176 @@ class _ChristmasServiceCardState extends State<ChristmasServiceCard>
 
   Widget _buildRating(ChristmasServiceProvider provider, double scale) {
     return SizedBox(
-      width: ChristmasServicesStyle.cardWidth * scale,
       height: 15 * scale,
-      child: FittedBox(
-        fit: BoxFit.scaleDown,
-        alignment: Alignment.centerLeft,
-        child: Row(
-          mainAxisSize: MainAxisSize.min,
-          crossAxisAlignment: CrossAxisAlignment.center,
-          children: <Widget>[
-            for (int index = 0; index < 5; index++)
-              Icon(
-                _starFor(provider.rating, index),
-                size: 9.5 * scale,
-                color: ChristmasServicesStyle.goldLight,
-              ),
-            SizedBox(width: 3 * scale),
-            Text(
-              '${provider.rating.toStringAsFixed(1)} (${provider.reviewCount})',
-              style: TextStyle(
-                fontFamily: 'Inter',
-                fontSize: 7.5 * scale,
-                height: 1.1,
-                fontWeight: FontWeight.w500,
-                color: ChristmasServicesStyle.mutedCream,
-              ),
+      child: Row(
+        children: <Widget>[
+          Container(
+            height: 14 * scale,
+            padding: EdgeInsets.symmetric(horizontal: 3.2 * scale),
+            decoration: BoxDecoration(
+              color: ChristmasServicesStyle.bookingGreen,
+              borderRadius: BorderRadius.circular(3.2 * scale),
             ),
-          ],
-        ),
-      ),
-    );
-  }
-
-  Widget _buildAvailability(ChristmasServiceProvider provider, double scale) {
-    return SizedBox(
-      width: ChristmasServicesStyle.cardWidth * scale,
-      height: 14 * scale,
-      child: FittedBox(
-        fit: BoxFit.scaleDown,
-        alignment: Alignment.centerLeft,
-        child: Row(
-          mainAxisSize: MainAxisSize.min,
-          children: <Widget>[
-            Icon(
-              Icons.schedule_rounded,
-              size: 9 * scale,
-              color: ChristmasServicesStyle.mutedGreen,
-            ),
-            SizedBox(width: 2.5 * scale),
-            Text(
-              provider.availability,
-              style: TextStyle(
-                fontFamily: 'Inter',
-                fontSize: 7.5 * scale,
-                height: 1.1,
-                fontWeight: FontWeight.w400,
-                color: ChristmasServicesStyle.mutedGreen,
-              ),
-            ),
-          ],
-        ),
-      ),
-    );
-  }
-
-  Widget _buildRelatedButton(ChristmasServiceProvider provider, double scale) {
-    return GestureDetector(
-      onTap: () => _showSampleMessage(
-        'Sample data. A full listing can be connected later.',
-      ),
-      behavior: HitTestBehavior.opaque,
-      child: Container(
-        height: 20 * scale,
-        padding: EdgeInsets.symmetric(horizontal: 5.5 * scale),
-        decoration: BoxDecoration(
-          color: ChristmasServicesStyle.relatedFill,
-          border: Border.all(
-            color: ChristmasServicesStyle.relatedBorder,
-            width: 0.8 * scale,
-          ),
-          borderRadius: BorderRadius.circular(3.6 * scale),
-        ),
-        child: Row(
-          mainAxisSize: MainAxisSize.min,
-          children: <Widget>[
-            Flexible(
-              child: Text(
-                provider.relatedLabel,
-                maxLines: 1,
-                overflow: TextOverflow.ellipsis,
-                style: TextStyle(
-                  fontFamily: 'Inter',
-                  fontSize: 7 * scale,
-                  height: 1.1,
-                  fontWeight: FontWeight.w500,
-                  color: ChristmasServicesStyle.cream,
+            child: Row(
+              mainAxisSize: MainAxisSize.min,
+              children: <Widget>[
+                Icon(
+                  Icons.star_rounded,
+                  size: 7.4 * scale,
+                  color: Colors.white,
                 ),
+                SizedBox(width: 1.2 * scale),
+                Text(
+                  provider.rating.toStringAsFixed(1),
+                  style: TextStyle(
+                    fontFamily: 'Inter',
+                    fontSize: 7.2 * scale,
+                    fontWeight: FontWeight.w600,
+                    height: 1,
+                    color: Colors.white,
+                  ),
+                ),
+              ],
+            ),
+          ),
+          SizedBox(width: 4 * scale),
+          Flexible(
+            child: Text(
+              '(${provider.reviewCount})',
+              maxLines: 1,
+              overflow: TextOverflow.ellipsis,
+              style: TextStyle(
+                fontFamily: 'Inter',
+                fontSize: 7.2 * scale,
+                fontWeight: FontWeight.w400,
+                height: 1,
+                color: ChristmasServicesStyle.cardMuted,
               ),
             ),
-            SizedBox(width: 2 * scale),
-            Icon(
-              Icons.chevron_right_rounded,
-              size: 10 * scale,
-              color: ChristmasServicesStyle.goldLight,
-            ),
-          ],
-        ),
+          ),
+        ],
       ),
+    );
+  }
+
+  Widget _buildLocation(double scale) {
+    return SizedBox(
+      height: 13 * scale,
+      child: Row(
+        children: <Widget>[
+          Icon(
+            Icons.location_on_outlined,
+            size: 8.6 * scale,
+            color: ChristmasServicesStyle.cardMuted,
+          ),
+          SizedBox(width: 2 * scale),
+          Text(
+            'Near you',
+            style: TextStyle(
+              fontFamily: 'Inter',
+              fontSize: 7.2 * scale,
+              fontWeight: FontWeight.w400,
+              height: 1,
+              color: ChristmasServicesStyle.cardMuted,
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+
+  Widget _buildFooter(ChristmasServiceProvider provider, double scale) {
+    final int? price = provider.startingPrice;
+
+    return SizedBox(
+      height: 28 * scale,
+      child: Row(
+        children: <Widget>[
+          Expanded(
+            child: Column(
+              mainAxisAlignment: MainAxisAlignment.center,
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: <Widget>[
+                Text(
+                  'Starts from',
+                  maxLines: 1,
+                  overflow: TextOverflow.ellipsis,
+                  style: TextStyle(
+                    fontFamily: 'Inter',
+                    fontSize: 6.7 * scale,
+                    fontWeight: FontWeight.w400,
+                    height: 1,
+                    color: ChristmasServicesStyle.cardMuted,
+                  ),
+                ),
+                SizedBox(height: 1.6 * scale),
+                Text(
+                  price == null ? 'On request' : '₹${_formatPrice(price)}',
+                  maxLines: 1,
+                  overflow: TextOverflow.ellipsis,
+                  style: TextStyle(
+                    fontFamily: 'Inter',
+                    fontSize: 9.8 * scale,
+                    fontWeight: FontWeight.w600,
+                    height: 1,
+                    color: ChristmasServicesStyle.cardTitle,
+                  ),
+                ),
+              ],
+            ),
+          ),
+          SizedBox(width: 4 * scale),
+          _ViewButton(
+            scale: scale,
+            onTap: () => _showSampleMessage(
+              'Sample listing. Booking will be enabled with live providers.',
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+}
+
+class _PaginationDots extends StatelessWidget {
+  const _PaginationDots({
+    required this.count,
+    required this.currentIndex,
+    required this.scale,
+  });
+
+  final int count;
+  final int currentIndex;
+  final double scale;
+
+  @override
+  Widget build(BuildContext context) {
+    if (count == 0) {
+      return const SizedBox.shrink();
+    }
+
+    return Row(
+      mainAxisSize: MainAxisSize.min,
+      children: <Widget>[
+        for (int index = 0; index < count; index++)
+          Padding(
+            padding: EdgeInsets.only(
+              right: index == count - 1 ? 0 : 2.6 * scale,
+            ),
+            child: AnimatedContainer(
+              duration: const Duration(milliseconds: 170),
+              curve: Curves.easeOutCubic,
+              width: (index == currentIndex ? 5 : 3.8) * scale,
+              height: (index == currentIndex ? 5 : 3.8) * scale,
+              decoration: BoxDecoration(
+                shape: BoxShape.circle,
+                color: index == currentIndex
+                    ? ChristmasServicesStyle.bookingGreen
+                    : ChristmasServicesStyle.cardDotInactive,
+              ),
+            ),
+          ),
+      ],
     );
   }
 }
@@ -428,16 +429,16 @@ class _ViewButton extends StatelessWidget {
         onTap: onTap,
         behavior: HitTestBehavior.opaque,
         child: SizedBox(
-          width: 50 * scale,
-          height: 25 * scale,
+          width: 35 * scale,
+          height: 18 * scale,
           child: DecoratedBox(
             decoration: BoxDecoration(
               color: Colors.white,
               border: Border.all(
                 color: ChristmasServicesStyle.bookingGreen,
-                width: 1 * scale,
+                width: 0.9 * scale,
               ),
-              borderRadius: BorderRadius.circular(7 * scale),
+              borderRadius: BorderRadius.circular(5 * scale),
             ),
             child: Center(
               child: Text(
@@ -445,10 +446,10 @@ class _ViewButton extends StatelessWidget {
                 maxLines: 1,
                 style: TextStyle(
                   fontFamily: 'Inter',
-                  fontSize: 10 * scale,
+                  fontSize: 7.8 * scale,
                   height: 1,
-                  letterSpacing: 0.4 * scale,
-                  fontWeight: FontWeight.w700,
+                  letterSpacing: 0.25 * scale,
+                  fontWeight: FontWeight.w600,
                   color: ChristmasServicesStyle.bookingGreen,
                 ),
               ),
@@ -458,17 +459,6 @@ class _ViewButton extends StatelessWidget {
       ),
     );
   }
-}
-
-IconData _starFor(double rating, int index) {
-  final double value = rating - index;
-  if (value >= 1) {
-    return Icons.star_rounded;
-  }
-  if (value >= 0.5) {
-    return Icons.star_half_rounded;
-  }
-  return Icons.star_outline_rounded;
 }
 
 String _formatPrice(int value) {

@@ -27,6 +27,14 @@ abstract final class ChristmasServicesStyle {
   static const Color badgeDeep = Color(0xFF0A2A21);
   static const Color badgeTop = Color(0xFF17493A);
 
+  // Provider card.
+  static const Color cardSurface = Color(0xFFFFFFFF);
+  static const Color cardTitle = Color(0xFF1B1D1C);
+  static const Color cardMuted = Color(0xFF6B7280);
+  static const Color cardDivider = Color(0xFFE5E7EB);
+  static const Color cardDotInactive = Color(0xFFD4D8DE);
+  static const Color cardShadow = Color(0x24000000);
+
   // Optional legal/footnote copy.
   static const Color sampleNote = Color(0xFF9DB7A6);
 
@@ -60,17 +68,18 @@ abstract final class ChristmasServicesStyle {
   // Cards.
   static const double horizontalInset = 12;
   static const double cardWidth = 112;
-  static const double cardHeight = 340;
-  static const double cardGap = 10;
-  static const double cardMediaHeight = 160;
-  static const double cardImageHeight = 126;
-  static const double cardFooterHeight = 34;
-  static const double cardImageRadius = 8;
-  static const double carouselTopPadding = 8;
+  static const double cardHeight = 260;
+  static const double cardGap = 8;
+  static const double cardImageHeight = 112;
+  static const double cardCornerRadius = 8;
+  static const double cardContentInset = 8;
+  static const double carouselTopPadding = 6;
   static const double carouselBottomPadding = 8;
 
-  /// Two complete cards plus a 14% peeking edge of the third card.
-  static const double visibleCards = 2.14;
+  /// Two complete cards plus a small peek of the third.
+  ///
+  /// At the 400 unit reference width each card uses roughly 43% of the screen.
+  static const double visibleCards = 2.15;
 
   // See all button.
   static const double seeAllHeight = 40;
@@ -82,8 +91,9 @@ abstract final class ChristmasServicesStyle {
   /// Card contents are drawn on a 112 unit-wide canvas, so the card keeps its
   /// proportions at every screen width while all typography grows with it.
   static double cardScaleFor(double viewportWidth, double sectionScale) {
+    final double visibleGaps = (visibleCards - 1) * cardGap * sectionScale;
     final double available =
-        viewportWidth - (horizontalInset + 2 * cardGap) * sectionScale;
+        viewportWidth - 2 * horizontalInset * sectionScale - visibleGaps;
     return available / (visibleCards * cardWidth);
   }
 
