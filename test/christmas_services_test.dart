@@ -54,4 +54,31 @@ void main() {
     expect(find.text('Glow & Co. Cleaning'), findsNothing);
     expect(tester.takeException(), isNull);
   });
+
+  testWidgets('last Christmas category selects and switches services', (
+    tester,
+  ) async {
+    tester.view.physicalSize = const Size(1080, 2400);
+    tester.view.devicePixelRatio = 3;
+    addTearDown(tester.view.resetPhysicalSize);
+    addTearDown(tester.view.resetDevicePixelRatio);
+
+    await tester.pumpWidget(
+      const MaterialApp(
+        home: Scaffold(
+          body: SingleChildScrollView(child: ChristmasServicesSection()),
+        ),
+      ),
+    );
+    await tester.pumpAndSettle();
+
+    await tester.ensureVisible(find.text('Home Repairs'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Home Repairs'));
+    await tester.pumpAndSettle();
+
+    expect(find.text('FixIt Home Services'), findsOneWidget);
+    expect(find.text('Glow & Co. Cleaning'), findsNothing);
+    expect(tester.takeException(), isNull);
+  });
 }

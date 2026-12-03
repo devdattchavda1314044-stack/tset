@@ -20,7 +20,7 @@ abstract final class ChristmasServicesStyle {
   static const Color cream = Color(0xFFFFF7E6);
   static const Color mutedCream = Color(0xFFE7D6B4);
   static const Color mutedGreen = Color(0xFFB8CFC1);
-  static const Color bookingGreen = Color(0xFF1C7A52);
+  static const Color bookingGreen = Color(0xFF28821E);
   static const Color relatedFill = Color(0xFF164735);
   static const Color relatedBorder = Color(0xFF4F8A69);
   static const Color seeAllText = Color(0xFF353B75);

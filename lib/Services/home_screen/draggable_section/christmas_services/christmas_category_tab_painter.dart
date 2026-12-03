@@ -4,13 +4,11 @@ import 'christmas_services_style.dart';
 
 /// Paints the whole Christmas category strip in one pass.
 ///
-/// Every tab occupies one slot on a shared baseline. The sides of each tab
-/// slant outward from a narrow rounded top to a wide foot, so neighbouring
-/// outlines converge and meet before the baseline instead of forming isolated
-/// rounded boxes. The selected tab is filled with the content green, painted
-/// above its neighbours, and left open at the bottom so it merges with the
-/// provider area. Its wider flare covers the neighbours' feet, exactly like the
-/// reference.
+/// Every tab occupies one slot on a shared baseline. The outline is built as
+/// one continuous path: rounded shoulders, cubic side curves and one unbroken
+/// golden baseline. Neighbouring tabs touch at the baseline, while the selected
+/// tab flares over their feet and deliberately omits its own bottom stroke so
+/// it opens directly into the provider content below.
 class ChristmasCategoryStripPainter extends CustomPainter {
   const ChristmasCategoryStripPainter({
     required this.tabCount,
@@ -34,18 +32,17 @@ class ChristmasCategoryStripPainter extends CustomPainter {
       return;
     }
 
-    final List<Path> paths = <Path>[
+    final List<_TabShape> shapes = <_TabShape>[
       for (int index = 0; index < tabCount; index++)
-        _tabPath(index, selected: index == selectedIndex),
+        _buildShape(index, selected: index == selectedIndex),
     ];
 
-    // Red tabs first so their adjoining feet form one continuous outline.
+    // Red tabs and their shared baseline first.
+    final Path unselectedBorder = Path();
     for (int index = 0; index < tabCount; index++) {
-      if (index == selectedIndex) {
-        continue;
-      }
+      if (index == selectedIndex) continue;
       canvas.drawPath(
-        paths[index],
+        shapes[index].fill,
         Paint()
           ..shader = LinearGradient(
             begin: Alignment.topCenter,
@@ -56,19 +53,15 @@ class ChristmasCategoryStripPainter extends CustomPainter {
             ],
           ).createShader(_tabBounds(index)),
       );
+      unselectedBorder.addPath(shapes[index].outline, Offset.zero);
     }
+    canvas.drawPath(unselectedBorder, _borderPaint);
 
-    for (int index = 0; index < tabCount; index++) {
-      if (index == selectedIndex) {
-        continue;
-      }
-      canvas.drawPath(paths[index], _borderPaint);
-    }
-
-    // The selected tab overlays the feet of both neighbours, exactly like the
-    // reference, and carries no bottom border.
+    // Selected tab is painted last: its flare covers the neighbours' feet and
+    // its open bottom leaves no dividing line above the content section.
+    final _TabShape selectedShape = shapes[selectedIndex];
     canvas.drawPath(
-      paths[selectedIndex],
+      selectedShape.fill,
       Paint()
         ..shader = const LinearGradient(
           begin: Alignment.topCenter,
@@ -79,11 +72,7 @@ class ChristmasCategoryStripPainter extends CustomPainter {
           ],
         ).createShader(_tabBounds(selectedIndex)),
     );
-
-    canvas.drawPath(
-      _tabPath(selectedIndex, selected: true, closeBottom: false),
-      _borderPaint,
-    );
+    canvas.drawPath(selectedShape.outline, _borderPaint);
   }
 
   Paint get _borderPaint => Paint()
@@ -104,75 +93,87 @@ class ChristmasCategoryStripPainter extends CustomPainter {
   }
 
   double _bodyHeight(int index) {
-    return index == selectedIndex
-        ? ChristmasServicesStyle.selectedTabHeight * scale
-        : ChristmasServicesStyle.tabHeight * scale;
+    return (index == selectedIndex
+            ? ChristmasServicesStyle.selectedTabHeight
+            : ChristmasServicesStyle.tabHeight) *
+        scale;
   }
 
-  /// One tab silhouette on the shared baseline.
-  ///
-  /// The sides are cubic curves spanning the whole body: they leave the rounded
-  /// shoulders vertically and reach the feet vertically, while bowing outward
-  /// in between. Unselected tabs use a gentle, even bow; the selected tab stays
-  /// close to vertical for longer at the top and flares harder near the
-  /// baseline, so it slips beneath its neighbours' feet.
-  Path _tabPath(
-    int index, {
-    required bool selected,
-    bool closeBottom = true,
-  }) {
+  _TabShape _buildShape(int index, {required bool selected}) {
     final double left = index * tabWidth;
     final double right = left + tabWidth;
     final double top = menuHeight - _bodyHeight(index);
     final double radius = ChristmasServicesStyle.tabCornerRadius * scale;
-    final double sideInset = ChristmasServicesStyle.tabSideInset * scale;
-    final double bottomRadius =
-        ChristmasServicesStyle.tabFootHeight * scale;
-    final double flare =
-        selected ? ChristmasServicesStyle.selectedTabFlare * scale : 0;
+    final double inset = ChristmasServicesStyle.tabSideInset * scale;
+    final double foot = ChristmasServicesStyle.tabFootHeight * scale;
+    final double flare = selected
+        ? ChristmasServicesStyle.selectedTabFlare * scale
+        : 0;
     final double baseLeft = left - flare;
     final double baseRight = right + flare;
-    final double topLeft = left + sideInset;
-    final double topRight = right - sideInset;
-    final double shoulder = top + radius;
-    final double sideBottom = menuHeight - bottomRadius;
-    final double sideHeight = sideBottom - shoulder;
-    final double bottomBend = selected ? 0.18 : 0.28;
-    final double topBend = selected ? 0.48 : 0.34;
+    final double topLeft = left + inset;
+    final double topRight = right - inset;
+    final double shoulderY = top + radius;
+    final double footY = menuHeight - foot;
+    final double sideHeight = footY - shoulderY;
 
-    final Path path = Path()
-      ..moveTo(baseLeft + bottomRadius, menuHeight)
-      ..quadraticBezierTo(baseLeft, menuHeight, baseLeft, sideBottom)
-      ..cubicTo(
-        baseLeft,
-        sideBottom - sideHeight * bottomBend,
-        topLeft,
-        shoulder + sideHeight * topBend,
-        topLeft,
-        shoulder,
-      )
-      ..quadraticBezierTo(topLeft, top, topLeft + radius, top)
+    // Filled silhouette is always closed, even for the selected tab.
+    final Path fill = Path()
+      ..moveTo(topLeft + radius, top)
       ..lineTo(topRight - radius, top)
-      ..quadraticBezierTo(topRight, top, topRight, shoulder)
+      ..quadraticBezierTo(topRight, top, topRight, shoulderY)
       ..cubicTo(
         topRight,
-        shoulder + sideHeight * topBend,
+        shoulderY + sideHeight * 0.55,
         baseRight,
-        sideBottom - sideHeight * bottomBend,
-        baseRight,
-        sideBottom,
-      )
-      ..quadraticBezierTo(
+        footY,
         baseRight,
         menuHeight,
-        baseRight - bottomRadius,
+      )
+      ..lineTo(baseLeft, menuHeight)
+      ..cubicTo(
+        baseLeft,
+        footY,
+        topLeft,
+        shoulderY + sideHeight * 0.55,
+        topLeft,
+        shoulderY,
+      )
+      ..quadraticBezierTo(topLeft, top, topLeft + radius, top)
+      ..close();
+
+    // Stroke outline omits the bottom edge of the selected tab.
+    final Path outline = Path()
+      ..moveTo(topLeft + radius, top)
+      ..lineTo(topRight - radius, top)
+      ..quadraticBezierTo(topRight, top, topRight, shoulderY)
+      ..cubicTo(
+        topRight,
+        shoulderY + sideHeight * 0.55,
+        baseRight,
+        footY,
+        baseRight,
         menuHeight,
       );
 
-    if (closeBottom) {
-      path.close();
+    if (selected) {
+      outline.moveTo(baseLeft, menuHeight);
+    } else {
+      outline.lineTo(baseLeft, menuHeight);
     }
-    return path;
+
+    outline
+      ..cubicTo(
+        baseLeft,
+        footY,
+        topLeft,
+        shoulderY + sideHeight * 0.55,
+        topLeft,
+        shoulderY,
+      )
+      ..quadraticBezierTo(topLeft, top, topLeft + radius, top);
+
+    return _TabShape(fill: fill, outline: outline);
   }
 
   @override
@@ -184,4 +185,11 @@ class ChristmasCategoryStripPainter extends CustomPainter {
         oldDelegate.scale != scale ||
         oldDelegate.borderWidth != borderWidth;
   }
+}
+
+class _TabShape {
+  const _TabShape({required this.fill, required this.outline});
+
+  final Path fill;
+  final Path outline;
 }
