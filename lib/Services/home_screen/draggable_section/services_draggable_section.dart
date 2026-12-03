@@ -54,6 +54,7 @@ class ServicesDraggableSection extends StatelessWidget {
               ),
               child: ServicesDraggableContent(
                 scrollController: scrollController,
+                sheetController: controller.sheetController,
               ),
             ),
           );

@@ -192,6 +192,8 @@ flutter:
     - assets/services/draggable_section/rent_and_hire/
     - assets/services/draggable_section/trending_categories/
     - assets/services/draggable_section/cover_banner/
+    - assets/services/draggable_section/christmas_services/banner/
+    - assets/services/draggable_section/christmas_services/providers/
     - assets/shop/product_screen/gallery_section.png
     - assets/shop/product_screen/product_main_photo.png
     - assets/shop/product_screen/replacement_illustration.png
