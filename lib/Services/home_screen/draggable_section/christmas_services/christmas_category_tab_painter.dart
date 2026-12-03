@@ -127,7 +127,7 @@ class ChristmasCategoryStripPainter extends CustomPainter {
     final double radius = ChristmasServicesStyle.tabCornerRadius * scale;
     final double sideInset = ChristmasServicesStyle.tabSideInset * scale;
     final double bottomRadius =
-        ChristmasServicesStyle.tabBottomRadius * scale;
+        ChristmasServicesStyle.tabFootHeight * scale;
     final double flare =
         selected ? ChristmasServicesStyle.selectedTabFlare * scale : 0;
     final double baseLeft = left - flare;

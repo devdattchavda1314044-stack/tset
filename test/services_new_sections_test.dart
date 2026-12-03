@@ -100,12 +100,12 @@ void main() {
       findsOneWidget,
     );
 
-    final ListView horizontal = tester.widget<ListView>(
-      find.byWidgetPredicate(
-        (Widget widget) =>
-            widget is ListView && widget.scrollDirection == Axis.horizontal,
-      ),
+    final Finder horizontalLists = find.byWidgetPredicate(
+      (Widget widget) =>
+          widget is ListView && widget.scrollDirection == Axis.horizontal,
     );
+    expect(horizontalLists, findsWidgets);
+    final ListView horizontal = tester.widget<ListView>(horizontalLists.first);
     expect(horizontal.scrollDirection, Axis.horizontal);
     expect(tester.takeException(), isNull);
   });
