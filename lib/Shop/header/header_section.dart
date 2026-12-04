@@ -32,7 +32,7 @@ class HeaderSection extends StatelessWidget {
     this.onMicTap,
     this.hideSearchAndCategories = false,
     this.hideCategoryNavigation = false,
-    this.selectedCategory = 'All',
+    this.selectedCategory = 'all',
     this.onCategoryTap,
   });
 
@@ -51,8 +51,9 @@ class HeaderSection extends StatelessWidget {
   final String? searchPlaceholder;
   final VoidCallback? onSearchTap;
   final VoidCallback? onMicTap;
+  /// The selected category's key.
   final String selectedCategory;
-  final void Function(String categoryLabel)? onCategoryTap;
+  final void Function(String categoryKey)? onCategoryTap;
 
   /// Sticky-scroll flag (Shop screen): when true, the original [SearchField]
   /// and [ShoppingCategories] stop painting ([Offstage]) because the pinned
@@ -209,10 +210,7 @@ class HeaderSection extends StatelessWidget {
                         iconAsset: cat.icon.asset ?? '',
                         icon: cat.icon,
                         categoryKey: cat.key,
-                        isSelected: isCategoryMatching(
-                          cat.label,
-                          selectedCategory,
-                        ),
+                        isSelected: cat.key == selectedCategory,
                       );
                     }).toList(),
                     onCategoryTap: onCategoryTap,

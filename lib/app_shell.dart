@@ -182,10 +182,10 @@ class _AppShellState extends State<AppShell>
           return;
         }
 
-        final NavigatorState? navigatorState = _navigatorKey.currentState;
-        if (navigatorState != null && navigatorState.canPop()) {
-          navigatorState.pop();
-        }
+        // `maybePop`, not `canPop` then `pop`: a screen that is the first route
+        // cannot be popped, but still has to hear Back (the Shop screen leaves
+        // a category tab on it), and a pushed route may refuse.
+        await _navigatorKey.currentState?.maybePop();
       },
       child: CartScope(
         controller: _cartController,

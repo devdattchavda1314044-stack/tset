@@ -1,5 +1,8 @@
 import '../../Shop/sdui/render/blocks/banner_block.dart';
+import '../../Shop/sdui/render/blocks/banner_carousel_block.dart';
 import '../../Shop/sdui/render/blocks/cta_strip_block.dart';
+import '../../Shop/sdui/render/blocks/product_feed_block.dart';
+import '../../Shop/sdui/render/blocks/product_list_block.dart';
 import '../../Shop/sdui/render/blocks/product_rail_block.dart';
 import '../../Shop/sdui/render/blocks/tile_grid_block.dart';
 import '../../Shop/sdui/render/section_model.dart';
@@ -50,7 +53,7 @@ class OfferSections {
 
   /// Every generic block this surface can draw.
   ///
-  /// The same four the home screen has, from the same files. Listed so a test
+  /// Shared with the home screen, from the same files. Listed so a test
   /// can assert the catalogue is genuinely *shared* rather than re-registered:
   /// if this surface needed its own copy of a block, the catalogue would not
   /// be a catalogue.
@@ -59,6 +62,9 @@ class OfferSections {
     'tile_grid',
     'product_rail',
     'cta_strip',
+    'product_feed',
+    'product_list',
+    'banner_carousel',
   ];
 
   /// The body the app ships with, in the order it has always rendered.
@@ -97,6 +103,20 @@ class OfferSections {
             onAction: onBlockAction,
           ),
       'cta_strip': (_, SectionModel section) => CtaStripBlock(
+            section: section,
+            onAction: onBlockAction,
+          ),
+
+      'product_feed': (_, SectionModel section) => ProductFeedBlock(
+            section: section,
+            onAction: onBlockAction,
+          ),
+      'product_list': (_, SectionModel section) => ProductListBlock(
+            section: section,
+            onAction: onBlockAction,
+          ),
+
+      'banner_carousel': (_, SectionModel section) => BannerCarouselBlock(
             section: section,
             onAction: onBlockAction,
           ),

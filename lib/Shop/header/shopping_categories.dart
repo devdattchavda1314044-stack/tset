@@ -32,7 +32,8 @@ class ShoppingCategories extends StatelessWidget {
   final List<ShoppingCategory> categories;
   final double height;
   final double scale;
-  final void Function(String categoryLabel)? onCategoryTap;
+  /// Reports the tapped category's [ShoppingCategory.key].
+  final void Function(String categoryKey)? onCategoryTap;
 
   static const double referenceWidth = 390.0;
   static const double referenceHeight = 48.0;
@@ -60,7 +61,7 @@ class ShoppingCategories extends StatelessWidget {
                 height: itemHeight,
                 scale: scale,
                 onTap: onCategoryTap != null
-                    ? () => onCategoryTap!(category.label)
+                    ? () => onCategoryTap!(category.key)
                     : null,
               ),
           ];

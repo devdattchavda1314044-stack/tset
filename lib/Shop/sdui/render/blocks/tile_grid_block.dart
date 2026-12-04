@@ -159,36 +159,39 @@ class TileGridBlock extends StatelessWidget {
 class TileGridEntry {
   const TileGridEntry({
     required this.image,
-    required this.label,
+    this.label,
     this.price,
     this.mrp,
     this.discount,
     this.action,
+    this.alt,
   });
 
   final MediaRef image;
-  final String label;
+  final String? label;
   final String? price;
   final String? mrp;
   final String? discount;
   final Map<String, Object?>? action;
 
-  /// A tile needs artwork and a label; without either there is nothing to
-  /// draw and nothing to read, so the row is skipped rather than rendered as
-  /// an empty square.
+  /// What a screen reader says for a tile with no name.
+  final String? alt;
+
+  /// A tile needs artwork; without it the row is skipped rather than rendered
+  /// as an empty square. A name is optional: a grid of pictures has none.
   static TileGridEntry? parse(Map<String, Object?> row) {
     final MediaRef? image = blockImage(row, 'image', TileGridBlock.fallbackAsset);
-    final String? label = blockText(row, 'label');
 
-    if (image == null || label == null) return null;
+    if (image == null) return null;
 
     return TileGridEntry(
       image: image,
-      label: label,
+      label: blockText(row, 'label'),
       price: blockText(row, 'price'),
       mrp: blockText(row, 'mrp'),
       discount: blockText(row, 'discount'),
       action: blockAction(row['action']),
+      alt: blockText(row, 'alt'),
     );
   }
 
@@ -218,8 +221,13 @@ class _TileView extends StatelessWidget {
         ? BorderRadius.zero
         : style.corner.radius;
 
+    // A round tile's copy sits under its middle; any other keeps the left edge.
+    final bool round = style.corner == CornerToken.full;
+
     final Widget body = Column(
-      crossAxisAlignment: CrossAxisAlignment.start,
+      crossAxisAlignment: round
+          ? CrossAxisAlignment.center
+          : CrossAxisAlignment.start,
       mainAxisSize: MainAxisSize.min,
       children: <Widget>[
         ClipRRect(
@@ -240,18 +248,21 @@ class _TileView extends StatelessWidget {
             ),
           ),
         ),
-        const SizedBox(height: 6),
-        Text(
-          tile.label,
-          maxLines: 2,
-          overflow: TextOverflow.ellipsis,
-          style: const TextStyle(
-            fontSize: 12,
-            height: 1.25,
-            fontWeight: FontWeight.w600,
-            color: Color(0xFF152033),
+        if (tile.label != null) ...<Widget>[
+          const SizedBox(height: 6),
+          Text(
+            tile.label!,
+            maxLines: 2,
+            textAlign: round ? TextAlign.center : TextAlign.start,
+            overflow: TextOverflow.ellipsis,
+            style: const TextStyle(
+              fontSize: 12,
+              height: 1.25,
+              fontWeight: FontWeight.w600,
+              color: Color(0xFF152033),
+            ),
           ),
-        ),
+        ],
         if (tile.price != null || tile.mrp != null) ...<Widget>[
           const SizedBox(height: 2),
           BlockPrice(price: tile.price, mrp: tile.mrp),
@@ -259,8 +270,12 @@ class _TileView extends StatelessWidget {
       ],
     );
 
-    if (onTap == null) return body;
+    final Widget view = onTap == null
+        ? body
+        : InkWell(onTap: onTap, borderRadius: radius, child: body);
 
-    return InkWell(onTap: onTap, borderRadius: radius, child: body);
+    if (tile.label != null || tile.alt == null) return view;
+
+    return Semantics(label: tile.alt, button: onTap != null, child: view);
   }
 }

@@ -124,6 +124,38 @@ class HeaderConfig {
   final String searchPlaceholder;
   final List<HeaderCategory> categories;
 
+  /// The key of the tab that shows the home page: `all`, or the first tab when
+  /// the panel's header has no `all`.
+  String get homeKey {
+    const String all = 'all';
+    if (categories.isEmpty) return all;
+
+    return categories.any((HeaderCategory category) => category.key == all)
+        ? all
+        : categories.first.key;
+  }
+
+  /// The header as the tab [key] shows it: with the tab's own background when
+  /// it has one, otherwise unchanged.
+  HeaderConfig forTab(String key) {
+    for (final HeaderCategory category in categories) {
+      final BackgroundSpec? own = category.background;
+      if (category.key != key || own == null) continue;
+
+      return HeaderConfig(
+        background: own,
+        brand: brand,
+        deliveryTime: deliveryTime,
+        address: address,
+        profileIcon: profileIcon,
+        searchPlaceholder: searchPlaceholder,
+        categories: categories,
+      );
+    }
+
+    return this;
+  }
+
   factory HeaderConfig.fromJson(
     Map<String, dynamic> config, {
     required List<Object?> items,
@@ -167,6 +199,7 @@ class HeaderCategory {
     required this.key,
     required this.label,
     required this.icon,
+    this.background,
   });
 
   /// Stable identity. Selection matches on this, never on [label] — see
@@ -175,6 +208,9 @@ class HeaderCategory {
   final String key;
   final String label;
   final MediaRef icon;
+
+  /// The header's colour while this tab is selected; null follows the header.
+  final BackgroundSpec? background;
 
   /// Returns null for a row with no usable label, so a malformed entry
   /// disappears instead of rendering as a blank tab.
@@ -201,7 +237,20 @@ class HeaderCategory {
       key: key,
       label: label,
       icon: MediaRef.fromJson(json['icon'], fallback: bundled),
+      background: _tabBackground(json['background']),
     );
+  }
+
+  /// A tab's background is a gradient or nothing: anything else, or one with
+  /// too few usable colours, leaves the tab on the shared header.
+  static BackgroundSpec? _tabBackground(Object? value) {
+    if (value is! Map || value['kind'] != 'gradient') return null;
+
+    final BackgroundSpec spec = BackgroundSpec.fromJson(
+      value,
+      fallback: const BackgroundSpec(),
+    );
+    return spec.isGradient ? spec : null;
   }
 }
 
@@ -224,7 +273,7 @@ class BackgroundSpec {
     final String kind = _string(value['kind'], 'image');
 
     if (kind == 'gradient') {
-      final Gradient? gradient = _gradient(value['stops']);
+      final Gradient? gradient = _gradient(value['stops'], value['direction']);
       return gradient == null ? fallback : BackgroundSpec(gradient: gradient);
     }
 
@@ -236,13 +285,29 @@ class BackgroundSpec {
     );
   }
 
+  /// The panel's direction tokens (`HeaderFill::DIRECTIONS` on the server).
+  /// A missing or unknown token runs top to bottom, as every gradient did
+  /// before there was a choice.
+  static const Map<String, (Alignment, Alignment)> _directions =
+      <String, (Alignment, Alignment)>{
+    'down': (Alignment.topCenter, Alignment.bottomCenter),
+    'up': (Alignment.bottomCenter, Alignment.topCenter),
+    'right': (Alignment.centerLeft, Alignment.centerRight),
+    'left': (Alignment.centerRight, Alignment.centerLeft),
+    'down_right': (Alignment.topLeft, Alignment.bottomRight),
+    'down_left': (Alignment.topRight, Alignment.bottomLeft),
+    'up_right': (Alignment.bottomLeft, Alignment.topRight),
+    'up_left': (Alignment.bottomRight, Alignment.topLeft),
+  };
+
   /// `[{"color": "#RRGGBB", "at": 0.0}, …]`. Needs at least two usable stops;
   /// anything less is not a gradient, and falling back beats guessing.
-  static Gradient? _gradient(Object? raw) {
+  static Gradient? _gradient(Object? raw, Object? direction) {
     if (raw is! List || raw.length < 2) return null;
 
     final List<Color> colors = <Color>[];
     final List<double> stops = <double>[];
+    bool allPlaced = true;
 
     for (final Object? entry in raw) {
       if (entry is! Map) continue;
@@ -250,16 +315,24 @@ class BackgroundSpec {
       if (color == null) continue;
       final Object? at = entry['at'];
       colors.add(color);
-      stops.add(at is num ? at.toDouble().clamp(0.0, 1.0) : stops.length.toDouble());
+      if (at is num) {
+        stops.add(at.toDouble().clamp(0.0, 1.0));
+      } else {
+        allPlaced = false;
+      }
     }
 
     if (colors.length < 2) return null;
 
+    final (Alignment begin, Alignment end) =
+        _directions[direction] ?? _directions['down']!;
+
     return LinearGradient(
-      begin: Alignment.topCenter,
-      end: Alignment.bottomCenter,
+      begin: begin,
+      end: end,
       colors: colors,
-      stops: stops,
+      // Null spreads the colours evenly.
+      stops: allPlaced ? stops : null,
     );
   }
 

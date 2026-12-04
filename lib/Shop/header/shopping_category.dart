@@ -21,10 +21,13 @@ class ShoppingCategory {
   /// Server-driven icon (Step 3). Null falls back to [iconAsset].
   final MediaRef? icon;
 
-  /// Stable identity from the payload. Selection still matches on [label]
-  /// today; moving it onto this key is 11-home-sdui-build.md §4.1, and must
-  /// happen before category labels are routinely renamed.
+  /// Stable identity from the payload.
   final String? categoryKey;
+
+  /// What selection matches on, never [label], so a renamed tab keeps its
+  /// content (11-home-sdui-build.md §4.1). The built-in set has no payload key
+  /// and takes its lower-cased label.
+  String get key => categoryKey ?? label.toLowerCase();
 
   /// What [CategoryIcon] draws: the server's icon when there is one,
   /// otherwise the bundled asset.
@@ -59,14 +62,3 @@ const List<ShoppingCategory> kShoppingCategories = [
     iconAsset: 'assets/header/category_decor.png',
   ),
 ];
-
-bool isCategoryMatching(String categoryLabel, String selectedCategory) {
-  if (categoryLabel == selectedCategory) return true;
-  if (categoryLabel == 'Beauty' && selectedCategory == 'Beauty & Personal Care') {
-    return true;
-  }
-  if (categoryLabel == 'Beauty & Personal Care' && selectedCategory == 'Beauty') {
-    return true;
-  }
-  return false;
-}

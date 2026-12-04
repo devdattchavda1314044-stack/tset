@@ -15,6 +15,7 @@ class SubHomeScreen extends StatefulWidget {
     required this.category,
   });
 
+  /// The category's key.
   final String category;
 
   @override
@@ -36,13 +37,13 @@ class _SubHomeScreenState extends State<SubHomeScreen> {
     return false;
   }
 
-  void _onCategoryTap(String categoryLabel) {
-    if (categoryLabel == 'All') {
+  void _onCategoryTap(String categoryKey) {
+    if (categoryKey == 'all') {
       Navigator.of(context).pop();
-    } else if (categoryLabel != widget.category) {
+    } else if (categoryKey != widget.category) {
       Navigator.of(context).pushReplacement(
         MaterialPageRoute(
-          builder: (context) => SubHomeScreen(category: categoryLabel),
+          builder: (context) => SubHomeScreen(category: categoryKey),
         ),
       );
     }

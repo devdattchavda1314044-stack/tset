@@ -55,6 +55,7 @@ class SurfaceRepository<T> {
     required T defaults,
     required T Function(Map<String, dynamic> payload) parse,
     SurfaceClient? client,
+    this.clearOnMissing = false,
   })
       :
         // ignore: prefer_initializing_formals
@@ -65,6 +66,11 @@ class SurfaceRepository<T> {
 
   /// Which surface this repository reads: `shops.home`, `shops.offers`.
   final String surfaceKey;
+
+  /// Whether a "nothing published" answer drops the saved copy and returns the
+  /// defaults. Off for a screen, which keeps the last page it was given; on for
+  /// a header tab's page, which exists only while the panel publishes it.
+  final bool clearOnMissing;
 
   final T _defaults;
   final T Function(Map<String, dynamic> payload) _parse;
@@ -120,6 +126,12 @@ class SurfaceRepository<T> {
     final SurfaceResult? result = await _client.fetch(surfaceKey, etag: etag);
 
     if (result == null || result.notModified) return null;
+
+    if (result.missing) {
+      if (!clearOnMissing) return null;
+      await clearCache();
+      return _defaults;
+    }
 
     final Map<String, dynamic> payload = result.payload!;
 

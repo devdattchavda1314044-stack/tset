@@ -7,7 +7,12 @@ import 'package:http/http.dart' as http;
 /// What a surface fetch produced.
 @immutable
 class SurfaceResult {
-  const SurfaceResult._({this.payload, this.etag, required this.notModified});
+  const SurfaceResult._({
+    this.payload,
+    this.etag,
+    required this.notModified,
+    this.missing = false,
+  });
 
   /// The server's copy is newer; [payload] holds it.
   const SurfaceResult.fresh(Map<String, dynamic> payload, String? etag)
@@ -16,9 +21,13 @@ class SurfaceResult {
   /// 304 — whatever is cached is still current.
   const SurfaceResult.unchanged() : this._(notModified: true);
 
+  /// 404 — the panel answered, and has nothing published for this surface.
+  const SurfaceResult.missing() : this._(notModified: false, missing: true);
+
   final Map<String, dynamic>? payload;
   final String? etag;
   final bool notModified;
+  final bool missing;
 }
 
 /// Reads one CMS surface from the panel
@@ -66,7 +75,11 @@ class SurfaceClient {
       }
 
       // 404 means nothing is published for this surface. That is a normal
-      // state, not an error, and the app simply keeps its own defaults.
+      // state, not an error; what to do about it is the caller's choice.
+      if (response.statusCode == HttpStatus.notFound) {
+        return const SurfaceResult.missing();
+      }
+
       if (response.statusCode != HttpStatus.ok) return null;
 
       final Object? decoded = jsonDecode(utf8.decode(response.bodyBytes));

@@ -1,0 +1,250 @@
+<!DOCTYPE html>
+<meta charset="utf-8">
+<title>UDUR splash motion</title>
+<style>
+  :root { --ink:#0E2745; }
+  * { box-sizing:border-box }
+  body { margin:0; background:#fff; color:var(--ink);
+         font:14px/1.5 "Segoe UI",system-ui,-apple-system,sans-serif; }
+  .stage { display:flex; align-items:center; justify-content:center;
+           height:72vh; min-height:360px; padding:24px; }
+  svg { width:min(96vw,1100px); height:auto; display:block }
+  .bar { display:flex; gap:14px; align-items:center; justify-content:center;
+         flex-wrap:wrap; padding:14px 20px 28px; }
+  button { font:inherit; padding:7px 16px; border:1px solid var(--ink);
+           background:var(--ink); color:#fff; border-radius:999px; cursor:pointer }
+  button.ghost { background:#fff; color:var(--ink) }
+  input[type=range] { width:min(60vw,420px); accent-color:var(--ink) }
+  label { display:flex; gap:6px; align-items:center; opacity:.75 }
+  .t { font-variant-numeric:tabular-nums; opacity:.6; min-width:76px }
+</style>
+
+<div class="stage">
+  <svg id="svg" viewBox="0 0 1542 600" xmlns="http://www.w3.org/2000/svg"></svg>
+</div>
+
+<div class="bar">
+  <button id="replay">Replay</button>
+  <button id="playpause" class="ghost">Pause</button>
+  <input id="scrub" type="range" min="0" max="1000" value="0">
+  <span class="t" id="time">0.00s</span>
+  <label><input id="loop" type="checkbox" checked> loop</label>
+  <label><input id="slow" type="checkbox"> half speed</label>
+  <label><input id="keep" type="checkbox"> keep the three words</label>
+</div>
+
+<script>
+const P = {"letterU1": "M0.0,0.0 0.0,262.0 3.0,281.0 10.0,304.0 21.0,327.0 31.0,342.0 51.0,363.0 79.0,382.0 108.0,394.0 151.0,402.0 189.0,402.0 228.0,395.0 248.0,388.0 264.0,380.0 289.0,363.0 303.0,349.0 321.0,323.0 333.0,294.0 339.0,265.0 341.0,246.0 341.0,0.0 246.0,0.0 246.0,85.0 256.0,85.0 260.0,90.0 273.0,251.0 268.0,271.0 257.0,289.0 246.0,300.0 237.0,306.0 224.0,312.0 212.0,315.0 124.0,314.0 100.0,304.0 80.0,285.0 70.0,265.0 67.0,251.0 67.0,236.0 80.0,87.0 95.0,85.0 94.0,0.0Z", "bagTop": "M148.0,5.0 140.0,10.0 129.0,21.0 123.0,32.0 120.0,45.0 120.0,68.0 96.0,69.0 96.0,85.0 120.0,87.0 120.0,106.0 115.0,114.0 117.0,124.0 125.0,129.0 133.0,128.0 138.0,124.0 140.0,120.0 140.0,113.0 135.0,106.0 136.0,86.0 204.0,86.0 205.0,106.0 200.0,115.0 201.0,122.0 208.0,128.0 218.0,128.0 225.0,120.0 225.0,112.0 220.0,106.0 220.0,87.0 245.0,85.0 245.0,69.0 220.0,68.0 220.0,43.0 217.0,32.0 208.0,17.0 196.0,7.0 185.0,2.0 175.0,0.0 159.0,1.0Z M137.0,38.0 141.0,31.0 150.0,22.0 157.0,18.0 164.0,16.0 181.0,17.0 193.0,24.0 203.0,38.0 205.0,45.0 205.0,68.0 136.0,69.0 135.0,45.0Z", "bagBody": "M81.0,87.0 68.0,236.0 68.0,251.0 71.0,265.0 81.0,285.0 100.0,303.0 114.0,310.0 129.0,314.0 212.0,314.0 229.0,309.0 246.0,299.0 262.0,281.0 267.0,271.0 272.0,251.0 258.0,87.0 221.0,87.0 221.0,106.0 226.0,112.0 226.0,120.0 221.0,127.0 214.0,130.0 206.0,128.0 200.0,122.0 199.0,118.0 200.0,112.0 204.0,106.0 204.0,87.0 136.0,87.0 136.0,106.0 141.0,113.0 141.0,120.0 136.0,127.0 129.0,130.0 120.0,128.0 114.0,120.0 115.0,111.0 119.0,106.0 119.0,87.0Z", "letterD": "M411.0,0.0 410.0,396.0 522.0,397.0 594.0,395.0 623.0,389.0 646.0,381.0 670.0,369.0 694.0,353.0 721.0,326.0 740.0,298.0 751.0,273.0 757.0,254.0 763.0,220.0 763.0,175.0 755.0,135.0 738.0,95.0 720.0,69.0 702.0,50.0 678.0,32.0 647.0,16.0 615.0,6.0 574.0,0.0Z", "wrench": "M662.0,141.0 656.0,132.0 641.0,117.0 622.0,105.0 602.0,98.0 570.0,96.0 549.0,101.0 534.0,109.0 523.0,119.0 512.0,134.0 502.0,144.0 490.0,151.0 475.0,155.0 410.0,155.0 410.0,242.0 477.0,242.0 490.0,246.0 500.0,252.0 531.0,286.0 549.0,296.0 563.0,300.0 590.0,301.0 606.0,298.0 620.0,293.0 643.0,278.0 656.0,264.0 662.0,255.0 662.0,251.0 658.0,248.0 585.0,248.0 555.0,198.0 585.0,149.0 658.0,149.0 662.0,146.0Z", "letterU2": "M820.0,0.0 820.0,266.0 824.0,288.0 830.0,307.0 848.0,341.0 871.0,365.0 900.0,384.0 931.0,396.0 957.0,401.0 1003.0,402.0 1035.0,397.0 1064.0,387.0 1092.0,371.0 1116.0,349.0 1131.0,327.0 1142.0,303.0 1150.0,270.0 1152.0,251.0 1152.0,0.0 1057.0,0.0 1056.0,256.0 1051.0,274.0 1046.0,284.0 1035.0,298.0 1015.0,311.0 995.0,316.0 969.0,315.0 946.0,306.0 927.0,288.0 917.0,267.0 914.0,252.0 914.0,1.0Z", "letterR": "M1221.0,0.0 1221.0,396.0 1315.0,397.0 1315.0,268.0 1357.0,267.0 1433.0,396.0 1541.0,397.0 1451.0,251.0 1481.0,233.0 1497.0,218.0 1508.0,203.0 1517.0,186.0 1525.0,161.0 1527.0,148.0 1527.0,114.0 1525.0,101.0 1515.0,72.0 1499.0,47.0 1486.0,34.0 1466.0,20.0 1444.0,10.0 1417.0,3.0 1389.0,0.0Z", "rocket": "M1434.0,72.0 1416.0,72.0 1400.0,75.0 1373.0,86.0 1354.0,100.0 1331.0,124.0 1310.0,125.0 1297.0,131.0 1283.0,145.0 1273.0,161.0 1281.0,159.0 1299.0,159.0 1310.0,161.0 1311.0,163.0 1306.0,174.0 1329.0,197.0 1333.0,198.0 1341.0,195.0 1345.0,197.0 1345.0,231.0 1347.0,231.0 1367.0,216.0 1374.0,208.0 1381.0,191.0 1381.0,174.0 1409.0,148.0 1420.0,132.0 1428.0,115.0 1433.0,97.0Z M1386.0,102.0 1395.0,104.0 1399.0,107.0 1404.0,116.0 1404.0,122.0 1401.0,128.0 1397.0,132.0 1390.0,135.0 1385.0,135.0 1378.0,132.0 1374.0,128.0 1371.0,121.0 1371.0,116.0 1374.0,109.0 1378.0,105.0Z", "porthole": "M1386.0,103.0 1375.0,109.0 1372.0,116.0 1372.0,121.0 1378.0,131.0 1385.0,134.0 1390.0,134.0 1400.0,128.0 1403.0,122.0 1403.0,116.0 1399.0,108.0 1395.0,105.0Z", "trail": "M1303.0,190.0 1300.0,190.0 1289.0,200.0 1256.0,222.0 1239.0,231.0 1221.0,237.0 1221.0,381.0 1221.0,374.0 1229.0,340.0 1237.0,317.0 1249.0,291.0 1276.0,247.0 1301.0,216.0 1314.0,203.0 1314.0,201.0Z", "letterU1Whole": "M0.0,0.0 0.0,262.0 3.0,281.0 10.0,304.0 21.0,327.0 31.0,342.0 51.0,363.0 79.0,382.0 108.0,394.0 151.0,402.0 189.0,402.0 228.0,395.0 248.0,388.0 264.0,380.0 289.0,363.0 303.0,349.0 321.0,323.0 333.0,294.0 339.0,265.0 341.0,246.0 341.0,0.0 246.0,0.0 245.0,256.0 238.0,278.0 224.0,296.0 210.0,307.0 187.0,315.0 153.0,315.0 138.0,311.0 128.0,306.0 108.0,288.0 102.0,280.0 97.0,267.0 94.0,252.0 94.0,0.0Z"};
+const B = {"letterU1": [0, 0, 341, 402], "bagTop": [96, 0, 245, 129], "bagBody": [68, 86, 272, 314], "letterD": [410, 0, 764, 397], "wrench": [410, 96, 662, 301], "letterU2": [819, 0, 1152, 402], "letterR": [1221, 0, 1541, 397], "rocket": [1273, 72, 1434, 231], "porthole": [1372, 103, 1403, 134], "trail": [1221, 190, 1314, 381], "letterU1Whole": [0, 0, 341, 402]};
+const INK = '#0E2745';
+
+/* ---------- timeline (seconds) ---------- */
+const T = {
+  u1In:     [0.10, 0.50],
+  bag:      [0.38, 1.18],
+  lblShop:  [1.02, 1.34],
+  dIn:      [1.10, 1.50],
+  wrench:   [1.46, 2.08],
+  lblServ:  [1.98, 2.30],
+  rIn:      [2.14, 2.54],
+  rocket:   [2.46, 3.26],
+  lblStart: [3.10, 3.42],
+  rSlide:   [3.60, 4.16],
+  u2In:     [4.12, 4.96],
+  tagline:  [4.82, 5.32],
+  END:      6.60,
+};
+
+// The R lands tucked against the D, where the second U will end up, and only
+// slides right once the rocket is home - that is what opens the gap.
+const R_GAP = 402;
+
+/* ---------- easing ---------- */
+const cl = t => t < 0 ? 0 : t > 1 ? 1 : t;
+const seg = (t,a,b) => cl((t-a)/(b-a));
+const eoc = t => 1 - Math.pow(1-t, 3);
+const eoq = t => 1 - Math.pow(1-t, 5);
+const eio = t => t < 0.5 ? 4*t*t*t : 1 - Math.pow(-2*t+2, 3)/2;
+const rShift = t => -R_GAP * (1 - eio(seg(t, T.rSlide[0], T.rSlide[1])));
+// accelerating fall that lands at `land`, then a small bounce that never
+// goes past the resting place (so a knockout never bites into a letter)
+function drop(u, dist, land, bounce) {
+  if (u <= land) { const k = u/land; return -dist * (1 - k*k); }
+  const v = (u-land)/(1-land);
+  return -bounce * Math.sin(Math.PI*v) * Math.exp(-2.4*v);
+}
+const wobble = (v,f,d) => Math.exp(-d*v) * Math.cos(f*v);
+
+/* ---------- geometry ---------- */
+const LOGO_Y = 40;                              // logo sits this far down the canvas
+const C = k => [ (B[k][0]+B[k][2])/2, (B[k][1]+B[k][3])/2 ];
+const ROCKET_C = C('rocket');
+const FLIGHT = { a: -60.15, ux: 0.498, uy: -0.868 };   // up-and-right, along the trail
+
+/* ---------- build the scene ---------- */
+const NS = 'http://www.w3.org/2000/svg';
+const svg = document.getElementById('svg');
+const el = (n,at={}) => { const e = document.createElementNS(NS,n);
+  for (const k in at) e.setAttribute(k, at[k]); return e; };
+
+const defs = el('defs');
+const clip = el('clipPath', {id:'trailClip', clipPathUnits:'userSpaceOnUse'});
+const clipRect = el('rect', {x:-4000, y:-2000, width:4000, height:4000});
+clip.appendChild(clipRect); defs.appendChild(clip); svg.appendChild(defs);
+
+const root = el('g', {transform:`translate(0 ${LOGO_Y})`});
+svg.appendChild(root);
+
+const g = {};
+function group(name, parent) { const e = el('g'); (parent||root).appendChild(e); g[name]=e; return e; }
+function path(key, parent, at={}) {
+  const e = el('path', Object.assign({d:P[key], fill:INK, 'fill-rule':'evenodd'}, at));
+  parent.appendChild(e); return e;
+}
+
+// letters (navy), drawn first. The first U is drawn whole - the bag's white
+// body is what gives it the bag-shaped counter when it lands.
+const gU1 = group('u1'); path('letterU1Whole', gU1);
+const gD  = group('d');  path('letterD',  gD);
+const gR  = group('r');  path('letterR',  gR);
+const gU2 = group('u2'); path('letterU2', gU2);
+
+// icons (white knock-outs with a navy outline while they travel)
+const gBag = group('bag');
+const pBagBody = path('bagBody', gBag, {fill:'#fff', stroke:INK, 'stroke-width':7});
+path('bagTop', gBag);
+
+const gWrench = group('wrench');
+const pWrench = path('wrench', gWrench, {fill:'#fff', stroke:INK, 'stroke-width':7});
+
+// The clip lives in the unshifted root space; the inner group carries the
+// R's slide, so the two never fight each other.
+const gTrailClip = group('trailClip');
+gTrailClip.setAttribute('clip-path','url(#trailClip)');
+const gTrail = el('g'); gTrailClip.appendChild(gTrail);
+path('trail', gTrail, {fill:'#fff'});
+
+const gRocket = group('rocket');
+const pRocket = path('rocket', gRocket, {fill:'#fff', stroke:INK, 'stroke-width':7});
+path('porthole', gRocket);
+
+// words
+function word(txt, x, size, weight) {
+  const e = el('text', {x, y:0, 'text-anchor':'middle', fill:INK,
+    'font-family':'"Segoe UI",system-ui,sans-serif', 'font-size':size,
+    'font-weight':weight, 'letter-spacing':size*0.14});
+  e.textContent = txt; root.appendChild(e); return e;
+}
+const LBL_Y = 492, TAG_Y = 492;
+const wShop  = word('SHOP',    (B.letterU1[0]+B.letterU1[2])/2, 46, 600);
+const wServ  = word('SERVICE', (B.letterD[0] +B.letterD[2]) /2, 46, 600);
+const wStart = word('STARTUP', (B.letterR[0] +B.letterR[2]) /2, 46, 600);
+const wTag   = word('AT YOUR DOORSTEP', 771, 56, 600);
+
+/* ---------- per-frame ---------- */
+function letterIn(gr, key, t, win, dx) {
+  const u = eoq(seg(t, win[0], win[1]));
+  const cx = C(key)[0], by = B[key][3];
+  const s = 0.90 + 0.10*u, dy = 46*(1-u);
+  gr.setAttribute('opacity', u);
+  gr.setAttribute('transform', `translate(${dx||0} 0) ` +
+    `translate(${cx} ${by}) scale(${s}) translate(${-cx} ${-by}) translate(0 ${dy})`);
+}
+function fadeWord(w, t, win, dx) {
+  const u = eoc(seg(t, win[0], win[1]));
+  w.setAttribute('opacity', u);
+  w.setAttribute('transform', `translate(${dx||0} ${LBL_Y - 22*(1-u)})`);
+}
+
+function render(t) {
+  const rs = rShift(t);
+  letterIn(gU1, 'letterU1Whole', t, T.u1In);
+  letterIn(gD,  'letterD',  t, T.dIn);
+  letterIn(gR,  'letterR',  t, T.rIn, rs);
+
+  // --- bag drops into the U ---------------------------------------------
+  const ub = seg(t, T.bag[0], T.bag[1]);
+  const by = drop(ub, 640, 0.74, 24);
+  gBag.setAttribute('opacity', cl(ub*8));
+  gBag.setAttribute('transform', `translate(0 ${by})`);
+  pBagBody.setAttribute('stroke-opacity', 1 - seg(ub, 0.50, 0.74));
+
+  // --- wrench screws itself into the D -----------------------------------
+  // The jaw stays on the bolt and the handle swings, the way you'd actually
+  // turn one - one short stroke, like a real tightening pull. It appears at
+  // 45 degrees, handle end down by the D's straight left edge, and comes up
+  // to the middle.
+  const uw = seg(t, T.wrench[0], T.wrench[1]);
+  const ew = eoc(uw);
+  const wx = 613, wy = 198;        // the bolt in the jaw (see find_bolt.py)
+  const settle = 4 * wobble(cl((uw-0.70)/0.30), 9, 5);
+  const rot = -49*(1-ew) + settle;
+  gWrench.setAttribute('opacity', cl(uw*8));
+  gWrench.setAttribute('transform', `rotate(${rot} ${wx} ${wy})`);
+  pWrench.setAttribute('stroke-opacity', 1 - seg(uw, 0.60, 0.84));
+
+  // --- rocket flies in along its own exhaust trail ------------------------
+  const ur = seg(t, T.rocket[0], T.rocket[1]);
+  const er = eoq(ur);
+  const rx = -FLIGHT.ux*820*(1-er), ry = -FLIGHT.uy*820*(1-er);
+  const tilt = -14*(1-er) + (ur>0.7 ? 5*wobble(cl((ur-0.7)/0.3), 8, 6) : 0);
+  gRocket.setAttribute('opacity', cl(ur*8));
+  gRocket.setAttribute('transform',
+    `translate(${rs+rx} ${ry}) rotate(${tilt} ${ROCKET_C[0]} ${ROCKET_C[1]})`);
+  pRocket.setAttribute('stroke-opacity', 1 - seg(ur, 0.56, 0.82));
+  gTrail.setAttribute('transform', `translate(${rs} 0)`);
+  clipRect.setAttribute('transform',
+    `translate(${ROCKET_C[0]+rx+rs} ${ROCKET_C[1]+ry}) rotate(${FLIGHT.a})`);
+
+  // --- the second U jiggles into the gap ---------------------------------
+  const uu = seg(t, T.u2In[0], T.u2In[1]);
+  const uy2 = drop(uu, 520, 0.58, 0);
+  const v = cl((uu-0.58)/0.42);
+  const osc = uu > 0.58 ? wobble(v, 11, 4.6) : 0;
+  const sy = 1 - 0.15*osc, sx = 1 + 0.11*osc, rz = 3.5*osc*Math.sin(9*v);
+  const cx2 = C('letterU2')[0], by2 = B.letterU2[3];
+  gU2.setAttribute('opacity', cl(uu*10));
+  gU2.setAttribute('transform',
+    `translate(0 ${uy2}) translate(${cx2} ${by2}) rotate(${rz}) scale(${sx} ${sy}) translate(${-cx2} ${-by2})`);
+
+  // --- words --------------------------------------------------------------
+  fadeWord(wShop,  t, T.lblShop);
+  fadeWord(wServ,  t, T.lblServ);
+  fadeWord(wStart, t, T.lblStart, rs);   // STARTUP rides with the R
+  const ug = eoc(seg(t, T.tagline[0], T.tagline[1]));
+  wTag.setAttribute('opacity', ug);
+  if (!document.getElementById('keep').checked) {
+    wTag.setAttribute('transform', `translate(0 ${TAG_Y - 22*(1-ug)})`);
+    const out = 1 - seg(t, T.tagline[0], T.tagline[0]+0.3);
+    [wShop,wServ,wStart].forEach(w => w.setAttribute('opacity',
+      Math.min(+w.getAttribute('opacity'), out)));
+  } else {
+    wTag.setAttribute('transform', `translate(0 ${TAG_Y + 86 - 22*(1-ug)})`);
+  }
+}
+
+/* ---------- transport ---------- */
+let t0 = performance.now(), playing = true, t = 0;
+const scrub = document.getElementById('scrub'), tlab = document.getElementById('time');
+function frame(now) {
+  if (playing) {
+    const sp = document.getElementById('slow').checked ? 0.5 : 1;
+    t += (now - t0)/1000 * sp;
+    t0 = now;
+    if (t > T.END) { if (document.getElementById('loop').checked) t = 0; else { t = T.END; playing = false; } }
+    scrub.value = Math.round(t / T.END * 1000);
+  } else { t0 = now; }
+  tlab.textContent = t.toFixed(2) + 's';
+  render(t);
+  requestAnimationFrame(frame);
+}
+requestAnimationFrame(frame);
+document.getElementById('replay').onclick = () => { t = 0; playing = true;
+  document.getElementById('playpause').textContent = 'Pause'; };
+document.getElementById('playpause').onclick = e => { playing = !playing;
+  e.target.textContent = playing ? 'Pause' : 'Play'; };
+scrub.oninput = () => { playing = false;
+  document.getElementById('playpause').textContent = 'Play';
+  t = scrub.value/1000 * T.END; };
+window.__setTime = x => { playing = false; t = x; render(t); };
+</script>

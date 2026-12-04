@@ -1,3 +1,6 @@
+import 'dart:async';
+import 'dart:math' as math;
+
 import 'package:flutter/material.dart';
 import 'package:flutter/rendering.dart';
 
@@ -12,7 +15,10 @@ import '../app_shell.dart';
 import 'sdui/home_config.dart';
 import 'sdui/home_config_defaults.dart';
 import 'sdui/home_config_repository.dart';
+import 'sdui/surface_client.dart';
 import 'sdui/surface_route.dart';
+import 'sdui/tab_pages.dart';
+import 'sdui/render/section_model.dart';
 import 'sdui/render/section_renderer.dart';
 import 'sdui/render/shop_home_sections.dart';
 import 'sdui/surface_view.dart';
@@ -44,11 +50,15 @@ import 'sdui/surface_view.dart';
 /// back up restores the full at-rest header seamlessly — the header never
 /// leaves the tree.
 class ShopScreen extends StatefulWidget {
-  const ShopScreen({super.key, this.isInShell = false});
+  const ShopScreen({super.key, this.isInShell = false, this.surfaceClient});
 
   /// Whether this screen is rendered inside AppShell's content Navigator.
   /// When true, the bottom navigation bar is omitted (rendered by shell).
   final bool isInShell;
+
+  /// How this screen reads the panel. Null uses the app's own client; a test
+  /// passes one it can answer.
+  final SurfaceClient? surfaceClient;
 
   @override
   State<ShopScreen> createState() => _ShopScreenState();
@@ -60,13 +70,25 @@ class _ShopScreenState extends State<ShopScreen> {
   /// Starts as the app's compiled-in defaults so the first frame is correct
   /// and complete, then the cached payload and the network refresh swap in as
   /// they arrive. The screen is never gated on a request.
-  final HomeConfigRepository _configRepository = HomeConfigRepository();
+  late final SurfaceClient _surfaceClient =
+      widget.surfaceClient ?? SurfaceClient();
+  late final HomeConfigRepository _configRepository = HomeConfigRepository(
+    client: _surfaceClient,
+  );
   HomeConfig _config = HomeConfigDefaults.config;
+
+  /// The header tabs' own pages, each read when its tab is opened.
+  late final TabPages _tabPages = TabPages(client: _surfaceClient);
 
   @override
   void initState() {
     super.initState();
+    _tabPages.addListener(_onTabPageChanged);
     _loadConfig();
+  }
+
+  void _onTabPageChanged() {
+    if (mounted) setState(() {});
   }
 
   /// Tier 2 then tier 1 (§8). The disk read is awaited because it is fast and
@@ -91,8 +113,18 @@ class _ShopScreenState extends State<ShopScreen> {
   /// inside the sticky region never rebuilds the tree.
   bool _stickyActive = false;
 
-  /// Currently selected category. "All" shows the full home screen.
-  String _selectedCategory = 'All';
+  /// The category tab the user chose, by key; null is the home tab.
+  String? _chosenTab;
+
+  /// The category tab being shown, or null for the home page. A chosen tab
+  /// that is no longer in the header counts as home.
+  String? get _tab {
+    final HeaderConfig header = _config.header;
+    final bool listed = header.categories.any(
+      (HeaderCategory category) => category.key == _chosenTab,
+    );
+    return listed && _chosenTab != header.homeKey ? _chosenTab : null;
+  }
 
   /// Selected index for Weekend Party Deals tabs (0 = Starting ₹39).
   int _partyTabIndex = 0;
@@ -121,23 +153,50 @@ class _ShopScreenState extends State<ShopScreen> {
   /// and restores the full at-rest header seamlessly: the header always
   /// stays in the tree, only its search/category children stop painting.
   /// Assigned by the [LayoutBuilder] in [build] every layout pass.
-  double _stickyResetOffset = HeaderSection.referenceHeight -
+  double _stickyResetOffset =
+      HeaderSection.referenceHeight -
       StickySearchCategoryBar.heightForWidth(width: 400, topInset: 0);
 
-  /// Tracks the outermost vertical scroll. Nested scrollables — the
-  /// horizontal category row, the featured carousel, the party carousel —
-  /// dispatch notifications with `depth >= 1` and are filtered out, so
-  /// horizontal scrolling can never activate the sticky bar.
-  bool _handleScrollNotification(ScrollNotification notification) {
-    if (notification.depth != 0) {
-      return false;
-    }
-    final bool active = notification.metrics.pixels >= _stickyThreshold;
+  /// Whether [metrics] belong to the screen's own vertical scroll. Scrollables
+  /// nested in it report `depth >= 1`; the pinned bar's category row sits
+  /// beside it, reports depth 0 too, and is told apart by its axis.
+  bool _isPageScroll(ScrollMetrics metrics, int depth) =>
+      depth == 0 && metrics.axis == Axis.vertical;
+
+  void _updateSticky(double offset) {
+    final bool active = offset >= _stickyThreshold;
     if (active != _stickyActive) {
       setState(() {
         _stickyActive = active;
       });
     }
+  }
+
+  /// The page changed size under the user: shorter content, or a turned phone.
+  /// No scroll notification is sent for that, though the offset or the
+  /// threshold may have moved.
+  bool _handleMetricsNotification(ScrollMetricsNotification notification) {
+    final ScrollMetrics metrics = notification.metrics;
+    if (!_isPageScroll(metrics, notification.depth)) {
+      return false;
+    }
+    _updateSticky(metrics.pixels);
+
+    // A page that cannot scroll can never bring a hidden bottom bar back.
+    if (widget.isInShell && metrics.maxScrollExtent <= 0) {
+      BottomNavVisibility.maybeOf(context)?.show();
+    }
+
+    return false;
+  }
+
+  /// Tracks the outermost vertical scroll, so that horizontal scrolling can
+  /// never activate or dismiss the sticky bar.
+  bool _handleScrollNotification(ScrollNotification notification) {
+    if (!_isPageScroll(notification.metrics, notification.depth)) {
+      return false;
+    }
+    _updateSticky(notification.metrics.pixels);
 
     if (widget.isInShell && notification is UserScrollNotification) {
       final navVis = BottomNavVisibility.maybeOf(context);
@@ -153,21 +212,25 @@ class _ShopScreenState extends State<ShopScreen> {
     return false;
   }
 
-  /// Selects [categoryLabel] and, while the pinned bar is showing, resets
-  /// the scroll so the new category's first section begins directly below
-  /// the bar.
-  void _switchCategory(String categoryLabel) {
+  /// Selects [tab] (null for home) and, while the pinned bar is showing,
+  /// resets the scroll so the new category's first section begins directly
+  /// below the bar.
+  void _switchCategory(String? tab) {
     if (_stickyActive && _scrollController.hasClients) {
       _scrollController.jumpTo(_stickyResetOffset);
     }
     setState(() {
-      _selectedCategory = categoryLabel;
+      _chosenTab = tab;
     });
   }
 
-  void _onCategoryTap(String categoryLabel) {
-    if (_selectedCategory != categoryLabel) {
-      _switchCategory(categoryLabel);
+  void _onCategoryTap(String categoryKey) {
+    final String? tab = categoryKey == _config.header.homeKey
+        ? null
+        : categoryKey;
+    if (tab != _tab) {
+      _switchCategory(tab);
+      if (tab != null) unawaited(_tabPages.open(tab));
     }
   }
 
@@ -203,7 +266,7 @@ class _ShopScreenState extends State<ShopScreen> {
     SurfaceRoute.follow(context, action);
   }
 
-  /// The "All" body, in the order the payload asks for.
+  /// The home body, in the order the payload asks for.
   ///
   /// This is Step D of 12-sdui-generic-catalogue.md. The list used to be
   /// nineteen hardcoded lines here; it is now `_config.sections`, which is
@@ -218,16 +281,52 @@ class _ShopScreenState extends State<ShopScreen> {
   /// rather than reaching for it, which is why the renderer is rebuilt here
   /// on every build instead of being held as a field — `_partyTabIndex`
   /// changes and the carousel below must follow it.
-  List<Widget> _buildBody(BuildContext context) {
-    final SectionRenderer renderer = ShopHomeSections.renderer(
+  List<Widget> _buildBody(BuildContext context) =>
+      SurfaceView.children(context, _config.sections, _renderer(context));
+
+  SectionRenderer _renderer(BuildContext context) {
+    return ShopHomeSections.renderer(
       partyTabIndex: _partyTabIndex,
       onPartyTabSelected: _onPartyTabSelected,
       partyCarouselController: _partyCarouselController,
       onBlockAction: (Map<String, Object?> action) =>
           _onBlockAction(context, action),
     );
+  }
 
-    return SurfaceView.children(context, _config.sections, renderer);
+  /// A category tab's content: the panel's page for it, or the app's own while
+  /// none is published.
+  ///
+  /// A panel page may be short, so it is at least [minHeight] tall. That keeps
+  /// [_stickyResetOffset] reachable: a switch under the pinned bar still lands
+  /// the page's first block at the bar's bottom edge.
+  List<Widget> _buildTab(
+    BuildContext context,
+    String tab, {
+    required double minHeight,
+  }) {
+    final List<SectionModel>? sections = _tabPages.of(tab).sections;
+
+    if (sections == null) {
+      return const <Widget>[
+        TopBuysSection(),
+        UpcomingEventsSection(),
+        CuratedGiftBoxesSection(),
+      ];
+    }
+
+    return <Widget>[
+      ConstrainedBox(
+        // Keyed by tab, so one page's block state never passes to another's.
+        key: ValueKey<String>('tab-$tab'),
+        constraints: BoxConstraints(minHeight: minHeight),
+        child: Column(
+          mainAxisSize: MainAxisSize.min,
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          children: SurfaceView.children(context, sections, _renderer(context)),
+        ),
+      ),
+    ];
   }
 
   int _bottomNavIndex = 0;
@@ -256,18 +355,26 @@ class _ShopScreenState extends State<ShopScreen> {
   void dispose() {
     _scrollController.dispose();
     _partyCarouselController.dispose();
+    _tabPages.dispose();
+    // Closes [_surfaceClient], which every repository here shares.
     _configRepository.dispose();
     super.dispose();
   }
 
   @override
   Widget build(BuildContext context) {
+    final String? tab = _tab;
+    final String selectedKey = tab ?? _config.header.homeKey;
+    // One object for the header and the pinned bar, so a tab with its own
+    // colour hands over between them as seamlessly as the shared header does.
+    final HeaderConfig header = _config.header.forTab(selectedKey);
+
     return PopScope(
-      canPop: _selectedCategory == 'All',
+      canPop: tab == null,
       onPopInvokedWithResult: (bool didPop, Object? result) {
         if (didPop) return;
-        if (_selectedCategory != 'All') {
-          _switchCategory('All');
+        if (_tab != null) {
+          _switchCategory(null);
         }
       },
       child: Scaffold(
@@ -280,62 +387,78 @@ class _ShopScreenState extends State<ShopScreen> {
               ),
         body: NotificationListener<ScrollNotification>(
           onNotification: _handleScrollNotification,
-          child: LayoutBuilder(
-            builder: (context, constraints) {
-              if (!constraints.maxWidth.isFinite || constraints.maxWidth <= 0) {
-                return const SizedBox.shrink();
-              }
-              final double scale =
-                  HeaderSection.scaleForWidth(constraints.maxWidth);
-              _stickyThreshold = HeaderSection.searchFieldTop * scale -
-                  (MediaQuery.paddingOf(context).top +
-                      StickySearchCategoryBar.statusBarGap);
-              _stickyResetOffset = HeaderSection.referenceHeight * scale -
-                  StickySearchCategoryBar.heightForWidth(
-                    width: constraints.maxWidth,
-                    topInset: MediaQuery.paddingOf(context).top,
-                  );
-              return Stack(
-                children: [
-                  Positioned.fill(
-                    child: SingleChildScrollView(
-                      controller: _scrollController,
-                      child: Column(
-                        crossAxisAlignment: CrossAxisAlignment.stretch,
-                        children: [
-                          HeaderSection(
-                            config: _config.header,
-                            hideSearchAndCategories: _stickyActive,
-                            selectedCategory: _selectedCategory,
-                            onCategoryTap: _onCategoryTap,
-                          ),
-                          if (_selectedCategory == 'All')
-                            ..._buildBody(context)
-                          else ...[
-                            const TopBuysSection(),
-                            const UpcomingEventsSection(),
-                            const CuratedGiftBoxesSection(),
+          child: NotificationListener<ScrollMetricsNotification>(
+            onNotification: _handleMetricsNotification,
+            child: LayoutBuilder(
+              builder: (context, constraints) {
+                if (!constraints.maxWidth.isFinite ||
+                    constraints.maxWidth <= 0) {
+                  return const SizedBox.shrink();
+                }
+                final double scale = HeaderSection.scaleForWidth(
+                  constraints.maxWidth,
+                );
+                _stickyThreshold =
+                    HeaderSection.searchFieldTop * scale -
+                    (MediaQuery.paddingOf(context).top +
+                        StickySearchCategoryBar.statusBarGap);
+                _stickyResetOffset =
+                    HeaderSection.referenceHeight * scale -
+                    StickySearchCategoryBar.heightForWidth(
+                      width: constraints.maxWidth,
+                      topInset: MediaQuery.paddingOf(context).top,
+                    );
+                return Stack(
+                  children: [
+                    Positioned.fill(
+                      child: SingleChildScrollView(
+                        controller: _scrollController,
+                        child: Column(
+                          crossAxisAlignment: CrossAxisAlignment.stretch,
+                          children: [
+                            HeaderSection(
+                              config: header,
+                              hideSearchAndCategories: _stickyActive,
+                              selectedCategory: selectedKey,
+                              onCategoryTap: _onCategoryTap,
+                            ),
+                            if (tab == null)
+                              ..._buildBody(context)
+                            else
+                              ..._buildTab(
+                                context,
+                                tab,
+                                minHeight: math.max(
+                                  0,
+                                  constraints.maxHeight -
+                                      StickySearchCategoryBar.heightForWidth(
+                                        width: constraints.maxWidth,
+                                        topInset: MediaQuery.paddingOf(context)
+                                            .top,
+                                      ),
+                                ),
+                              ),
                           ],
-                        ],
+                        ),
                       ),
                     ),
-                  ),
-                  Positioned(
-                    top: 0,
-                    left: 0,
-                    right: 0,
-                    child: Offstage(
-                      offstage: !_stickyActive,
-                      child: StickySearchCategoryBar(
-                        config: _config.header,
-                        selectedCategory: _selectedCategory,
-                        onCategoryTap: _onCategoryTap,
+                    Positioned(
+                      top: 0,
+                      left: 0,
+                      right: 0,
+                      child: Offstage(
+                        offstage: !_stickyActive,
+                        child: StickySearchCategoryBar(
+                          config: header,
+                          selectedCategory: selectedKey,
+                          onCategoryTap: _onCategoryTap,
+                        ),
                       ),
                     ),
-                  ),
-                ],
-              );
-            },
+                  ],
+                );
+              },
+            ),
           ),
         ),
       ),

@@ -193,7 +193,7 @@ void main() {
   });
 
   group('items', () {
-    testWidgets('a row with no artwork or no label is dropped',
+    testWidgets('a row with no usable artwork is dropped; a name is optional',
         (WidgetTester tester) async {
       await _pump(
         tester,
@@ -214,8 +214,9 @@ void main() {
         ),
       );
 
-      // Two survivors, and no empty squares where the others were.
-      expect(find.byType(AspectRatio), findsNWidgets(2));
+      // Three survivors (the unnamed picture among them), and no empty squares
+      // where the others were.
+      expect(find.byType(AspectRatio), findsNWidgets(3));
       expect(find.text('Good one'), findsOneWidget);
       expect(find.text('Another good one'), findsOneWidget);
       expect(find.text('No image'), findsNothing);

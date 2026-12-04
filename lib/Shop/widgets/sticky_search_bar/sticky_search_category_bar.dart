@@ -50,7 +50,7 @@ class StickySearchCategoryBar extends StatelessWidget {
   const StickySearchCategoryBar({
     super.key,
     this.config = HomeConfigDefaults.header,
-    this.selectedCategory = 'All',
+    this.selectedCategory = 'all',
     this.onCategoryTap,
   });
 
@@ -60,8 +60,9 @@ class StickySearchCategoryBar extends StatelessWidget {
   /// the category icons mid-gesture.
   final HeaderConfig config;
 
+  /// The selected category's key.
   final String selectedCategory;
-  final void Function(String categoryLabel)? onCategoryTap;
+  final void Function(String categoryKey)? onCategoryTap;
 
   /// Logical-px gap between the status bar area's bottom edge
   /// ([MediaQuery.padding.top]) and the top of the pinned [SearchField].
@@ -170,8 +171,7 @@ class StickySearchCategoryBar extends StatelessWidget {
                       iconAsset: cat.icon.asset ?? '',
                       icon: cat.icon,
                       categoryKey: cat.key,
-                      isSelected:
-                          isCategoryMatching(cat.label, selectedCategory),
+                      isSelected: cat.key == selectedCategory,
                     );
                   }).toList(),
                   onCategoryTap: onCategoryTap,

@@ -1,8 +1,11 @@
 import 'package:flutter/material.dart';
 
 import 'blocks/banner_block.dart';
+import 'blocks/banner_carousel_block.dart';
 import 'blocks/cta_strip_block.dart';
 import 'blocks/feature_grid_block.dart';
+import 'blocks/product_feed_block.dart';
+import 'blocks/product_list_block.dart';
 import 'blocks/product_rail_block.dart';
 import 'blocks/tab_strip_block.dart';
 import 'blocks/tile_grid_block.dart';
@@ -121,6 +124,9 @@ class ShopHomeSections {
   static const String featureGrid = 'feature_grid';
   static const String tabStrip = 'tab_strip';
   static const String voucherRow = 'voucher_row';
+  static const String productFeed = 'product_feed';
+  static const String productList = 'product_list';
+  static const String bannerCarousel = 'banner_carousel';
 
   /// Every band that was real and is not any more, and what replaced it.
   ///
@@ -162,6 +168,9 @@ class ShopHomeSections {
     featureGrid,
     tabStrip,
     voucherRow,
+    productFeed,
+    productList,
+    bannerCarousel,
   ];
 
   /// The compiled-in body, parsed from the bundled default payload
@@ -204,6 +213,12 @@ class ShopHomeSections {
           TabStripBlock(section: section, onAction: onBlockAction),
       voucherRow: (_, SectionModel section) =>
           VoucherRowBlock(section: section, onAction: onBlockAction),
+      productFeed: (_, SectionModel section) =>
+          ProductFeedBlock(section: section, onAction: onBlockAction),
+      productList: (_, SectionModel section) =>
+          ProductListBlock(section: section, onAction: onBlockAction),
+      bannerCarousel: (_, SectionModel section) =>
+          BannerCarouselBlock(section: section, onAction: onBlockAction),
     });
   }
 }
