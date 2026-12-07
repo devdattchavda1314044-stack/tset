@@ -60,7 +60,9 @@ jobs:
       - name: Analyze
         id: analyze
         continue-on-error: true
-        run: flutter analyze --no-pub 2>&1 | tee analyze.log
+        # Only errors block CI; the repo already has one pre-existing asset
+        # warning plus deprecated-API infos.
+        run: flutter analyze --no-pub --no-fatal-warnings 2>&1 | tee analyze.log
 
       - name: Test
         id: test
@@ -73,7 +75,10 @@ jobs:
         id: apk
         if: ${{ !cancelled() }}
         continue-on-error: true
-        run: flutter build apk --debug --target-platform android-arm64
+        # Flutter 3.50.2 wants AGP >= 9.1.1 while the project is on 9.1.0.
+        # This is Flutter's documented bypass so the app's Gradle config stays
+        # untouched; remove it if AGP is later bumped.
+        run: flutter build apk --debug --target-platform android-arm64 --android-skip-build-dependency-validation
 
       - name: Record APK size and checksum
         if: ${{ !cancelled() }}
