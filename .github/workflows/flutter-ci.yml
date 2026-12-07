@@ -1,0 +1,181 @@
+name: Flutter CI
+
+# Manual runs plus an automatic build after every push to main.
+# Pull requests are verified but never publish the web preview.
+on:
+  workflow_dispatch:
+  push:
+    branches: [main]
+  pull_request:
+    branches: [main]
+
+# A newer push to the same ref cancels the older run.
+concurrency:
+  group: flutter-ci-${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+
+env:
+  FLUTTER_VERSION: "3.50.2"
+
+jobs:
+  analyze-test-apk:
+    name: Analyze, test, debug APK
+    runs-on: ubuntu-latest
+    timeout-minutes: 60
+    permissions:
+      contents: read
+
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v7
+        with:
+          fetch-depth: 1
+
+      - name: Set up JDK 17
+        uses: actions/setup-java@v6
+        with:
+          distribution: temurin
+          java-version: "17"
+
+      - name: Set up Android SDK
+        uses: android-actions/setup-android@v4
+        with:
+          packages: >-
+            platform-tools
+            platforms;android-36
+            build-tools;36.0.0
+
+      - name: Set up Flutter
+        uses: subosito/flutter-action@v2
+        with:
+          flutter-version: ${{ env.FLUTTER_VERSION }}
+          cache: true
+
+      - name: Flutter version
+        run: flutter --version
+
+      - name: Install dependencies
+        run: flutter pub get
+
+      - name: Analyze
+        id: analyze
+        continue-on-error: true
+        run: flutter analyze --no-pub 2>&1 | tee analyze.log
+
+      - name: Test
+        id: test
+        if: ${{ !cancelled() }}
+        continue-on-error: true
+        timeout-minutes: 20
+        run: flutter test --no-pub 2>&1 | tee test.log
+
+      - name: Build debug APK (arm64)
+        id: apk
+        if: ${{ !cancelled() }}
+        continue-on-error: true
+        run: flutter build apk --debug --target-platform android-arm64
+
+      - name: Record APK size and checksum
+        if: ${{ !cancelled() }}
+        run: |
+          apk="build/app/outputs/flutter-apk/app-debug.apk"
+          if [ -f "$apk" ]; then
+            ls -lh "$apk"
+            sha256sum "$apk"
+            {
+              echo "### Debug APK (arm64)"
+              echo ""
+              echo "| Field | Value |"
+              echo "| --- | --- |"
+              echo "| Size | $(du -h "$apk" | cut -f1) |"
+              echo "| Bytes | $(stat -c%s "$apk") |"
+              echo "| SHA-256 | \`$(sha256sum "$apk" | cut -d' ' -f1)\` |"
+            } >> "$GITHUB_STEP_SUMMARY"
+          else
+            echo "APK was not produced." >> "$GITHUB_STEP_SUMMARY"
+          fi
+
+      - name: Upload analyze and test logs
+        if: ${{ always() }}
+        uses: actions/upload-artifact@v7
+        with:
+          name: quality-logs
+          overwrite: true
+          retention-days: 7
+          path: |
+            analyze.log
+            test.log
+          if-no-files-found: warn
+
+      - name: Upload debug APK
+        if: ${{ always() && hashFiles('build/app/outputs/flutter-apk/app-debug.apk') != '' }}
+        uses: actions/upload-artifact@v7
+        with:
+          name: app-debug-arm64
+          overwrite: true
+          retention-days: 1
+          compression-level: 0
+          path: build/app/outputs/flutter-apk/app-debug.apk
+          if-no-files-found: error
+
+      # Fail the job only after logs and the APK have been uploaded, so a
+      # pre-existing test failure never hides a usable build.
+      - name: Fail if analyze or APK build failed
+        if: ${{ !cancelled() && (steps.analyze.outcome == 'failure' || steps.apk.outcome == 'failure') }}
+        run: exit 1
+
+  web-preview:
+    name: Build web preview
+    runs-on: ubuntu-latest
+    timeout-minutes: 60
+    if: ${{ github.event_name != 'pull_request' }}
+    permissions:
+      contents: write
+
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v7
+        with:
+          fetch-depth: 1
+
+      - name: Set up Flutter
+        uses: subosito/flutter-action@v2
+        with:
+          flutter-version: ${{ env.FLUTTER_VERSION }}
+          cache: true
+
+      - name: Install dependencies
+        run: flutter pub get
+
+      - name: Build web (release)
+        run: flutter build web --release --base-href /
+
+      - name: Package web build
+        run: |
+          cd build/web
+          zip -r -q ../../web.zip .
+          cd ../..
+          ls -lh web.zip
+          {
+            echo "### Web preview"
+            echo ""
+            echo "| Field | Value |"
+            echo "| --- | --- |"
+            echo "| Size | $(du -h web.zip | cut -f1) |"
+            echo "| SHA-256 | \`$(sha256sum web.zip | cut -d' ' -f1)\` |"
+          } >> "$GITHUB_STEP_SUMMARY"
+
+      # Rolling private prerelease. Release assets do not consume the Actions
+      # artifact storage allowance, and a prerelease is never shown as "latest".
+      - name: Publish private web preview release
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          if ! gh release view ci-preview >/dev/null 2>&1; then
+            gh release create ci-preview \
+              --prerelease \
+              --target "$GITHUB_SHA" \
+              --title "CI web preview (rolling)" \
+              --notes "Private Flutter web build produced by the Flutter CI workflow. Download web.zip and serve it locally."
+          fi
+          gh release upload ci-preview web.zip --clobber

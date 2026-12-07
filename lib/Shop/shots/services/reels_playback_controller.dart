@@ -1,8 +1,7 @@
-import 'dart:io';
-
 import 'package:flutter/widgets.dart';
 import 'package:video_player/video_player.dart';
 
+import '../../../shared/platform/file_video_controller.dart';
 import '../models/reel_model.dart';
 import 'reels_audio_focus_service.dart';
 
@@ -99,9 +98,9 @@ class ReelsPlaybackController extends ChangeNotifier {
           videoPlayerOptions: options,
         );
       case VideoSourceType.file:
-        return VideoPlayerController.file(
-          File(reel.videoSource),
-          videoPlayerOptions: options,
+        return createFileVideoController(
+          reel.videoSource,
+          options: options,
         );
     }
   }

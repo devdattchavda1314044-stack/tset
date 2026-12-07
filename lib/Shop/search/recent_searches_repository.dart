@@ -1,5 +1,4 @@
-import 'dart:convert';
-import 'dart:io';
+import '../../shared/platform/recent_searches_storage.dart';
 
 /// Manages persistence and in-memory cache for user search history.
 ///
@@ -10,7 +9,8 @@ class RecentSearchesRepository {
   static final RecentSearchesRepository instance = RecentSearchesRepository._();
 
   static const int maxRecentSearches = 10;
-  static const String _fileName = 'recent_searches.json';
+
+  final RecentSearchesStorage _storage = RecentSearchesStorage();
 
   List<String> _cached = <String>[];
   bool _isLoaded = false;
@@ -20,17 +20,11 @@ class RecentSearchesRepository {
   Future<List<String>> load() async {
     if (_isLoaded) return searches;
     try {
-      final File? file = await _resolveStorageFile();
-      if (file != null && await file.exists()) {
-        final String content = await file.readAsString();
-        final dynamic decoded = jsonDecode(content);
-        if (decoded is List) {
-          _cached = decoded
-              .map((dynamic item) => item.toString().trim())
-              .where((String item) => item.isNotEmpty)
-              .toList(growable: true);
-        }
-      }
+      final List<String> stored = await _storage.read();
+      _cached = stored
+          .map((String item) => item.trim())
+          .where((String item) => item.isNotEmpty)
+          .toList(growable: true);
     } catch (_) {}
     _isLoaded = true;
     return searches;
@@ -72,29 +66,7 @@ class RecentSearchesRepository {
 
   Future<void> _persist() async {
     try {
-      final File? file = await _resolveStorageFile();
-      if (file != null) {
-        await file.writeAsString(jsonEncode(_cached), flush: true);
-      }
+      await _storage.write(_cached);
     } catch (_) {}
-  }
-
-  Future<File?> _resolveStorageFile() async {
-    final List<String> candidates = <String>[
-      '/data/user/0/com.example.main_user_app/files/$_fileName',
-      '/data/data/com.example.main_user_app/files/$_fileName',
-      '${Directory.systemTemp.path}/$_fileName',
-    ];
-
-    for (final String path in candidates) {
-      try {
-        final File file = File(path);
-        if (!file.parent.existsSync()) {
-          file.parent.createSync(recursive: true);
-        }
-        return file;
-      } catch (_) {}
-    }
-    return null;
   }
 }
