@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:main_user_app/Services/home_screen/draggable_section/christmas_services/christmas_category_tab.dart';
 import 'package:main_user_app/Services/home_screen/draggable_section/christmas_services/christmas_services_data.dart';
 import 'package:main_user_app/Services/home_screen/draggable_section/christmas_services/christmas_services_section.dart';
 
@@ -47,7 +48,7 @@ void main() {
     expect(find.text('See all services'), findsOneWidget);
     expect(tester.takeException(), isNull);
 
-    await tester.tap(find.text('Tailors'));
+    await tester.tap(find.widgetWithText(ChristmasCategoryTab, 'Tailors'));
     await tester.pumpAndSettle();
 
     expect(find.text('North Star Tailors'), findsOneWidget);
@@ -72,9 +73,13 @@ void main() {
     );
     await tester.pumpAndSettle();
 
-    await tester.ensureVisible(find.text('Home Repairs'));
+    final Finder homeRepairsTab = find.widgetWithText(
+      ChristmasCategoryTab,
+      'Home Repairs',
+    );
+    await tester.ensureVisible(homeRepairsTab);
     await tester.pumpAndSettle();
-    await tester.tap(find.text('Home Repairs'));
+    await tester.tap(homeRepairsTab);
     await tester.pumpAndSettle();
 
     expect(find.text('FixIt Home Services'), findsOneWidget);

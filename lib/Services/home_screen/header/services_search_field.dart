@@ -39,12 +39,17 @@ class ServicesSearchField extends StatelessWidget {
   static const double itemSpacing = 11.0;
   static const Color backgroundColor = Colors.white;
 
+  /// Hairline outline that keeps the white field distinguishable from the
+  /// pure-white header behind it.
+  static const Color outlineColor = Color(0xFFE5E7EB);
+
   @override
   Widget build(BuildContext context) {
     return Container(
       height: height,
       decoration: BoxDecoration(
         color: backgroundColor,
+        border: Border.all(color: outlineColor),
         borderRadius: BorderRadius.circular(cornerRadius),
       ),
       clipBehavior: Clip.hardEdge,

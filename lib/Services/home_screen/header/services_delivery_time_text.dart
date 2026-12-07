@@ -3,9 +3,9 @@ import 'package:flutter/material.dart';
 /// Services header delivery arrival estimate matching the Shop Category
 /// header.
 ///
-/// The Shop header renders Figma node 98:30 with Inter Extra Bold 25 px white
-/// text at a 1.0 line height. This Services copy keeps the same typography
-/// and colour so the header is visually identical apart from the background.
+/// The Shop header renders Figma node 98:30 with Inter Extra Bold 25 px text
+/// at a 1.0 line height. This Services copy keeps the same typography in white
+/// so it stays legible on the `#00439C` Services header.
 class ServicesDeliveryTimeText extends StatelessWidget {
   const ServicesDeliveryTimeText({super.key, this.text = '8 minutes'});
 

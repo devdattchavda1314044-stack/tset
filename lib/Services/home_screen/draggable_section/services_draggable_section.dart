@@ -7,7 +7,7 @@ import 'services_draggable_controller.dart';
 ///
 /// It is placed as a sibling of the page scroll view inside a [Stack] that
 /// starts directly below the fixed header, so expanding it overlays the
-/// advertisement and category sections instead of pushing them away. At full
+/// video banner and category grid instead of pushing them away. At full
 /// expansion the sheet top stops exactly at the header bottom.
 class ServicesDraggableSection extends StatelessWidget {
   const ServicesDraggableSection({super.key, required this.controller});
@@ -16,7 +16,6 @@ class ServicesDraggableSection extends StatelessWidget {
 
   static const double cornerRadius = 20;
   static const Color borderColor = Color(0xFFEEEEEE);
-  static const Color shadowColor = Color(0x1A000000);
 
   @override
   Widget build(BuildContext context) {
@@ -40,13 +39,10 @@ class ServicesDraggableSection extends StatelessWidget {
                 left: BorderSide(color: borderColor, width: 1),
                 right: BorderSide(color: borderColor, width: 1),
               ),
-              boxShadow: const <BoxShadow>[
-                BoxShadow(
-                  color: shadowColor,
-                  blurRadius: 12,
-                  offset: Offset(0, -2),
-                ),
-              ],
+              // No upward shadow: this sheet is a later Stack sibling, so a
+              // negative-offset blur paints over the bottom of the category
+              // section and darkens its pure-white background. The 1px border
+              // above is enough separation without tinting the category.
             ),
             child: ClipRRect(
               borderRadius: const BorderRadius.vertical(
@@ -54,7 +50,6 @@ class ServicesDraggableSection extends StatelessWidget {
               ),
               child: ServicesDraggableContent(
                 scrollController: scrollController,
-                sheetController: controller.sheetController,
               ),
             ),
           );

@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
 
 import 'services_delivery_summary.dart';
 import 'services_header_bg.dart';
@@ -12,8 +13,8 @@ import 'services_shopping_category.dart';
 /// `hideCategoryNavigation: true`, which produces a 160 px tall header made of
 /// the background, the delivery summary and the search field. This Services
 /// implementation keeps every position, size, typography value, animation and
-/// safe-area behaviour identical; only the background is a light-blue
-/// gradient instead of the Shop red PNG.
+/// safe-area behaviour identical; only the background is a flat `#00439C`
+/// surface, with the Winter Sale banner retained immediately below the header.
 ///
 /// Figma Specifications (Frame 98:4 "Delivery and navigation"):
 /// - Reference Dimensions: 400 x 224 px
@@ -104,7 +105,6 @@ class ServicesHeaderSection extends StatelessWidget {
         final double catsHeight;
         final double catsInset;
         final double catsScale;
-        final BoxFit bgFit;
 
         final bool reduceHeaderHeight = hideCategoryNavigation;
 
@@ -123,7 +123,6 @@ class ServicesHeaderSection extends StatelessWidget {
           catsHeight = categoriesHeight * scale;
           catsInset = categoriesHorizontalInset * scale;
           catsScale = scale;
-          bgFit = BoxFit.fitWidth;
         } else {
           headerHeight = reduceHeaderHeight
               ? referenceHeightWithoutCategories
@@ -137,77 +136,82 @@ class ServicesHeaderSection extends StatelessWidget {
           catsHeight = categoriesHeight;
           catsInset = categoriesHorizontalInset;
           catsScale = 1.0;
-          bgFit = BoxFit.cover;
         }
 
-        return SizedBox(
-          width: screenWidth,
-          height: headerHeight,
-          child: Stack(
-            clipBehavior: Clip.hardEdge,
-            children: [
-              Positioned.fill(
-                child: FittedBox(
-                  fit: bgFit,
-                  alignment: Alignment.topCenter,
-                  child: const ServicesHeaderBackground(),
-                ),
-              ),
-              Positioned(
-                top: summaryTop,
-                left: 0,
-                right: 0,
-                height: summaryHeight,
-                child: ServicesDeliverySummary(
-                  brand: brand,
-                  deliveryTime: deliveryTime,
-                  address: address,
-                  onProfileTap: onProfileTap,
-                ),
-              ),
-              Positioned(
-                top: searchTop,
-                left: searchInset,
-                right: searchInset,
-                height: searchHeight,
-                child: Offstage(
-                  offstage: hideSearchAndCategories,
-                  child: ServicesSearchField(
-                    placeholder: searchPlaceholder,
-                    onTap: onSearchTap,
-                    onMicTap: onMicTap,
-                    height: searchHeight,
-                    // A sticky bar would own the visible clock while this copy
-                    // is scrolled out of view.
-                    animatePlaceholder: !hideSearchAndCategories,
+        return AnnotatedRegion<SystemUiOverlayStyle>(
+          // The header is deep blue, so light glyphs stay legible.
+          value: const SystemUiOverlayStyle(
+            statusBarColor: Colors.transparent,
+            statusBarIconBrightness: Brightness.light,
+          ),
+          child: SizedBox(
+            width: screenWidth,
+            height: headerHeight,
+            child: Stack(
+              clipBehavior: Clip.hardEdge,
+              children: [
+                Positioned.fill(
+                  child: ServicesHeaderBackground(
+                    width: screenWidth,
+                    height: headerHeight,
                   ),
                 ),
-              ),
-              Positioned(
-                top: catsTop,
-                left: catsInset,
-                right: catsInset,
-                height: catsHeight,
-                child: Offstage(
-                  offstage: hideSearchAndCategories || hideCategoryNavigation,
-                  child: ServicesShoppingCategories(
-                    height: catsHeight,
-                    scale: catsScale,
-                    categories: kServicesShoppingCategories.map((cat) {
-                      return ServicesShoppingCategory(
-                        label: cat.label,
-                        iconAsset: cat.iconAsset,
-                        isSelected: isServicesCategoryMatching(
-                          cat.label,
-                          selectedCategory,
-                        ),
-                      );
-                    }).toList(),
-                    onCategoryTap: onCategoryTap,
+                Positioned(
+                  top: summaryTop,
+                  left: 0,
+                  right: 0,
+                  height: summaryHeight,
+                  child: ServicesDeliverySummary(
+                    brand: brand,
+                    deliveryTime: deliveryTime,
+                    address: address,
+                    onProfileTap: onProfileTap,
                   ),
                 ),
-              ),
-            ],
+                Positioned(
+                  top: searchTop,
+                  left: searchInset,
+                  right: searchInset,
+                  height: searchHeight,
+                  child: Offstage(
+                    offstage: hideSearchAndCategories,
+                    child: ServicesSearchField(
+                      placeholder: searchPlaceholder,
+                      onTap: onSearchTap,
+                      onMicTap: onMicTap,
+                      height: searchHeight,
+                      // A sticky bar would own the visible clock while this copy
+                      // is scrolled out of view.
+                      animatePlaceholder: !hideSearchAndCategories,
+                    ),
+                  ),
+                ),
+                Positioned(
+                  top: catsTop,
+                  left: catsInset,
+                  right: catsInset,
+                  height: catsHeight,
+                  child: Offstage(
+                    offstage: hideSearchAndCategories || hideCategoryNavigation,
+                    child: ServicesShoppingCategories(
+                      height: catsHeight,
+                      scale: catsScale,
+                      categories: kServicesShoppingCategories.map((cat) {
+                        return ServicesShoppingCategory(
+                          label: cat.label,
+                          iconAsset: cat.iconAsset,
+                          isSelected: isServicesCategoryMatching(
+                            cat.label,
+                            selectedCategory,
+                          ),
+                        );
+                      }).toList(),
+                      onCategoryTap: onCategoryTap,
+                    ),
+                  ),
+                ),
+              ],
+            ),
           ),
         );
       },

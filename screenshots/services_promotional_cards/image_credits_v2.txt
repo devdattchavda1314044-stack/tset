@@ -1,0 +1,43 @@
+Services Gifting Corner - Promotional Card Images (Updated 2026-12-06)
+=======================================================================
+
+All three service images are sourced from Pexels and licensed under the Pexels License,
+which permits free commercial and non-commercial use without attribution.
+
+1. AC & Appliance Care (Chocolates & Hampers card)
+   Source: Pexels Photo #32588555
+   URL: https://www.pexels.com/photo/32588555/
+   Photographer: Pexels contributor
+   Description: Professional AC technician in blue uniform performing maintenance
+   License: Pexels License (Free to use)
+   Downloaded: 2026-12-06
+   Asset: assets/services/gifting_corner/chocolates_hampers/ac_appliance_repair_service_2x.png
+
+2. Deep Home Cleaning (Dry Fruits card)
+   Source: Pexels Photo #6195273
+   URL: https://www.pexels.com/photo/6195273/
+   Photographer: Pexels contributor
+   Description: Professional cleaner in orange uniform with yellow vacuum in modern space
+   License: Pexels License (Free to use)
+   Downloaded: 2026-12-06
+   Asset: assets/services/gifting_corner/dry_fruits/home_cleaning_service_2x.png
+
+3. Safe Electrical Fixes (Indian Sweets card)
+   Source: Pexels Photo #257736
+   URL: https://www.pexels.com/photo/257736/
+   Photographer: Pexels contributor
+   Description: Electrician working on circuit breaker panel with colorful wires
+   License: Pexels License (Free to use)
+   Downloaded: 2026-12-06
+   Asset: assets/services/gifting_corner/indian_sweets/electrician_service_2x.png
+
+Pexels License Summary:
+- All photos and videos on Pexels are free to use.
+- Attribution is not required. Giving credit to the photographer or Pexels is not necessary but always appreciated.
+- You can modify the photos and videos from Pexels. Be creative and edit them as you like.
+- https://www.pexels.com/license/
+
+Background Color:
+- Changed from #FDF3DB (beige) to #78BAD4 (light blue) to match the video banner's
+  bottom sky color for a seamless visual transition.
+- Color value measured from actual video frames using the ServicesMonsoonVideoBanner.skyLow constant.

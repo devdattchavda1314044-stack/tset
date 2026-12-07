@@ -2,13 +2,15 @@ import 'package:flutter/material.dart';
 
 import 'christmas_card_image_slider.dart';
 import 'christmas_service_provider.dart';
+import 'christmas_services_data.dart';
 import 'christmas_services_style.dart';
 
 /// One service provider card in the Christmas Services carousel.
 ///
 /// The 112 unit-wide card scales from the carousel width while keeping a white
-/// production-card surface: full-bleed image, gallery controls, provider copy,
-/// rating/location, divider and a compact price/action row.
+/// production-card surface: a full-bleed image with overlay gallery controls and
+/// wishlist, a category/rating row, provider copy, divider and a compact
+/// price/action row.
 class ChristmasServiceCard extends StatefulWidget {
   const ChristmasServiceCard({
     super.key,
@@ -29,7 +31,6 @@ class ChristmasServiceCard extends StatefulWidget {
 class _ChristmasServiceCardState extends State<ChristmasServiceCard>
     with AutomaticKeepAliveClientMixin<ChristmasServiceCard> {
   bool _wishlisted = false;
-  int _imageIndex = 0;
 
   @override
   bool get wantKeepAlive => true;
@@ -39,7 +40,6 @@ class _ChristmasServiceCardState extends State<ChristmasServiceCard>
     super.didUpdateWidget(oldWidget);
     if (oldWidget.provider.id != widget.provider.id) {
       _wishlisted = false;
-      _imageIndex = 0;
     }
   }
 
@@ -96,20 +96,21 @@ class _ChristmasServiceCardState extends State<ChristmasServiceCard>
             crossAxisAlignment: CrossAxisAlignment.stretch,
             children: <Widget>[
               _buildMedia(provider, scale),
-              _buildGalleryControls(provider, scale),
               Expanded(
                 child: Padding(
                   padding: EdgeInsets.fromLTRB(
                     ChristmasServicesStyle.cardContentInset * scale,
-                    4 * scale,
+                    7 * scale,
                     ChristmasServicesStyle.cardContentInset * scale,
                     7 * scale,
                   ),
                   child: Column(
                     crossAxisAlignment: CrossAxisAlignment.start,
                     children: <Widget>[
+                      _buildCategoryRow(provider, scale),
+                      SizedBox(height: 3 * scale),
                       SizedBox(
-                        height: 22 * scale,
+                        height: 20 * scale,
                         child: Align(
                           alignment: Alignment.topLeft,
                           child: Text(
@@ -128,7 +129,7 @@ class _ChristmasServiceCardState extends State<ChristmasServiceCard>
                       ),
                       SizedBox(height: 2 * scale),
                       SizedBox(
-                        height: 20 * scale,
+                        height: 18 * scale,
                         child: Align(
                           alignment: Alignment.topLeft,
                           child: Text(
@@ -145,10 +146,6 @@ class _ChristmasServiceCardState extends State<ChristmasServiceCard>
                           ),
                         ),
                       ),
-                      SizedBox(height: 5 * scale),
-                      _buildRating(provider, scale),
-                      SizedBox(height: 3 * scale),
-                      _buildLocation(scale),
                       const Spacer(),
                       Container(
                         height: 0.8 * scale,
@@ -171,120 +168,23 @@ class _ChristmasServiceCardState extends State<ChristmasServiceCard>
     return SizedBox(
       width: ChristmasServicesStyle.cardWidth * scale,
       height: ChristmasServicesStyle.cardImageHeight * scale,
-      child: ChristmasCardImageSlider(
-        images: provider.imageAssets,
-        width: ChristmasServicesStyle.cardWidth * scale,
-        height: ChristmasServicesStyle.cardImageHeight * scale,
-        scale: scale,
-        showOverlayDots: false,
-        onPageChanged: (int index) {
-          if (index != _imageIndex) {
-            setState(() => _imageIndex = index);
-          }
-        },
-      ),
-    );
-  }
-
-  Widget _buildGalleryControls(
-    ChristmasServiceProvider provider,
-    double scale,
-  ) {
-    final int imageCount = provider.imageAssets.length;
-    final int activeIndex = imageCount == 0
-        ? 0
-        : _imageIndex.clamp(0, imageCount - 1);
-
-    return SizedBox(
-      height: 18 * scale,
-      child: Padding(
-        padding: EdgeInsets.symmetric(
-          horizontal: ChristmasServicesStyle.cardContentInset * scale,
-        ),
-        child: Row(
-          children: <Widget>[
-            _PaginationDots(
-              count: imageCount,
-              currentIndex: activeIndex,
-              scale: scale,
-            ),
-            const Spacer(),
-            Semantics(
-              button: true,
-              label: _wishlisted
-                  ? 'Remove ${provider.providerName} from wishlist'
-                  : 'Add ${provider.providerName} to wishlist',
-              child: GestureDetector(
-                onTap: _toggleWishlist,
-                behavior: HitTestBehavior.opaque,
-                child: SizedBox(
-                  width: 20 * scale,
-                  height: 18 * scale,
-                  child: Icon(
-                    _wishlisted
-                        ? Icons.favorite_rounded
-                        : Icons.favorite_border_rounded,
-                    size: 11.8 * scale,
-                    color: _wishlisted
-                        ? const Color(0xFFE24A4A)
-                        : ChristmasServicesStyle.cardMuted,
-                  ),
-                ),
-              ),
-            ),
-          ],
-        ),
-      ),
-    );
-  }
-
-  Widget _buildRating(ChristmasServiceProvider provider, double scale) {
-    return SizedBox(
-      height: 15 * scale,
-      child: Row(
+      child: Stack(
+        fit: StackFit.expand,
         children: <Widget>[
-          Container(
-            height: 14 * scale,
-            padding: EdgeInsets.symmetric(horizontal: 3.2 * scale),
-            decoration: BoxDecoration(
-              color: ChristmasServicesStyle.bookingGreen,
-              borderRadius: BorderRadius.circular(3.2 * scale),
-            ),
-            child: Row(
-              mainAxisSize: MainAxisSize.min,
-              children: <Widget>[
-                Icon(
-                  Icons.star_rounded,
-                  size: 7.4 * scale,
-                  color: Colors.white,
-                ),
-                SizedBox(width: 1.2 * scale),
-                Text(
-                  provider.rating.toStringAsFixed(1),
-                  style: TextStyle(
-                    fontFamily: 'Inter',
-                    fontSize: 7.2 * scale,
-                    fontWeight: FontWeight.w600,
-                    height: 1,
-                    color: Colors.white,
-                  ),
-                ),
-              ],
-            ),
+          ChristmasCardImageSlider(
+            images: provider.imageAssets,
+            width: ChristmasServicesStyle.cardWidth * scale,
+            height: ChristmasServicesStyle.cardImageHeight * scale,
+            scale: scale,
           ),
-          SizedBox(width: 4 * scale),
-          Flexible(
-            child: Text(
-              '(${provider.reviewCount})',
-              maxLines: 1,
-              overflow: TextOverflow.ellipsis,
-              style: TextStyle(
-                fontFamily: 'Inter',
-                fontSize: 7.2 * scale,
-                fontWeight: FontWeight.w400,
-                height: 1,
-                color: ChristmasServicesStyle.cardMuted,
-              ),
+          Positioned(
+            top: 5 * scale,
+            right: 5 * scale,
+            child: _WishlistButton(
+              scale: scale,
+              providerName: provider.providerName,
+              active: _wishlisted,
+              onTap: _toggleWishlist,
             ),
           ),
         ],
@@ -292,27 +192,32 @@ class _ChristmasServiceCardState extends State<ChristmasServiceCard>
     );
   }
 
-  Widget _buildLocation(double scale) {
+  Widget _buildCategoryRow(ChristmasServiceProvider provider, double scale) {
+    final String categoryName = ChristmasServicesData.categoryNameFor(
+      provider.categoryId,
+    );
+
     return SizedBox(
-      height: 13 * scale,
+      height: 14 * scale,
       child: Row(
         children: <Widget>[
-          Icon(
-            Icons.location_on_outlined,
-            size: 8.6 * scale,
-            color: ChristmasServicesStyle.cardMuted,
-          ),
-          SizedBox(width: 2 * scale),
-          Text(
-            'Near you',
-            style: TextStyle(
-              fontFamily: 'Inter',
-              fontSize: 7.2 * scale,
-              fontWeight: FontWeight.w400,
-              height: 1,
-              color: ChristmasServicesStyle.cardMuted,
+          Expanded(
+            child: Text(
+              categoryName,
+              maxLines: 1,
+              overflow: TextOverflow.ellipsis,
+              style: TextStyle(
+                fontFamily: 'Inter',
+                fontSize: 7.0 * scale,
+                fontWeight: FontWeight.w500,
+                height: 1.1,
+                letterSpacing: 0.2 * scale,
+                color: ChristmasServicesStyle.cardMuted,
+              ),
             ),
           ),
+          SizedBox(width: 4 * scale),
+          _RatingBadge(provider: provider, scale: scale),
         ],
       ),
     );
@@ -371,45 +276,89 @@ class _ChristmasServiceCardState extends State<ChristmasServiceCard>
   }
 }
 
-class _PaginationDots extends StatelessWidget {
-  const _PaginationDots({
-    required this.count,
-    required this.currentIndex,
-    required this.scale,
-  });
+class _RatingBadge extends StatelessWidget {
+  const _RatingBadge({required this.provider, required this.scale});
 
-  final int count;
-  final int currentIndex;
+  final ChristmasServiceProvider provider;
   final double scale;
 
   @override
   Widget build(BuildContext context) {
-    if (count == 0) {
-      return const SizedBox.shrink();
-    }
-
-    return Row(
-      mainAxisSize: MainAxisSize.min,
-      children: <Widget>[
-        for (int index = 0; index < count; index++)
-          Padding(
-            padding: EdgeInsets.only(
-              right: index == count - 1 ? 0 : 2.6 * scale,
-            ),
-            child: AnimatedContainer(
-              duration: const Duration(milliseconds: 170),
-              curve: Curves.easeOutCubic,
-              width: (index == currentIndex ? 5 : 3.8) * scale,
-              height: (index == currentIndex ? 5 : 3.8) * scale,
-              decoration: BoxDecoration(
-                shape: BoxShape.circle,
-                color: index == currentIndex
-                    ? ChristmasServicesStyle.bookingGreen
-                    : ChristmasServicesStyle.cardDotInactive,
-              ),
+    return Container(
+      height: 14 * scale,
+      padding: EdgeInsets.symmetric(horizontal: 3.2 * scale),
+      decoration: BoxDecoration(
+        color: ChristmasServicesStyle.bookingGreen,
+        borderRadius: BorderRadius.circular(3.2 * scale),
+      ),
+      child: Row(
+        mainAxisSize: MainAxisSize.min,
+        children: <Widget>[
+          Icon(Icons.star_rounded, size: 7.4 * scale, color: Colors.white),
+          SizedBox(width: 1.2 * scale),
+          Text(
+            provider.rating.toStringAsFixed(1),
+            style: TextStyle(
+              fontFamily: 'Inter',
+              fontSize: 7.2 * scale,
+              fontWeight: FontWeight.w600,
+              height: 1,
+              color: Colors.white,
             ),
           ),
-      ],
+        ],
+      ),
+    );
+  }
+}
+
+class _WishlistButton extends StatelessWidget {
+  const _WishlistButton({
+    required this.scale,
+    required this.providerName,
+    required this.active,
+    required this.onTap,
+  });
+
+  final double scale;
+  final String providerName;
+  final bool active;
+  final VoidCallback onTap;
+
+  @override
+  Widget build(BuildContext context) {
+    return Semantics(
+      button: true,
+      label: active
+          ? 'Remove $providerName from wishlist'
+          : 'Add $providerName to wishlist',
+      child: GestureDetector(
+        onTap: onTap,
+        behavior: HitTestBehavior.opaque,
+        child: Container(
+          width: 24 * scale,
+          height: 24 * scale,
+          alignment: Alignment.center,
+          decoration: BoxDecoration(
+            color: Colors.white.withValues(alpha: 0.94),
+            shape: BoxShape.circle,
+            boxShadow: <BoxShadow>[
+              BoxShadow(
+                color: Colors.black.withValues(alpha: 0.18),
+                blurRadius: 4 * scale,
+                offset: Offset(0, 1 * scale),
+              ),
+            ],
+          ),
+          child: Icon(
+            active ? Icons.favorite_rounded : Icons.favorite_border_rounded,
+            size: 12.5 * scale,
+            color: active
+                ? const Color(0xFFE24A4A)
+                : ChristmasServicesStyle.cardTitle,
+          ),
+        ),
+      ),
     );
   }
 }
@@ -435,10 +384,12 @@ class _ViewButton extends StatelessWidget {
             decoration: BoxDecoration(
               color: Colors.white,
               border: Border.all(
-                color: ChristmasServicesStyle.bookingGreen,
-                width: 0.9 * scale,
+                color: ChristmasServicesStyle.bookingGreen.withValues(
+                  alpha: 0.45,
+                ),
+                width: 0.6 * scale,
               ),
-              borderRadius: BorderRadius.circular(5 * scale),
+              borderRadius: BorderRadius.circular(4),
             ),
             child: Center(
               child: Text(

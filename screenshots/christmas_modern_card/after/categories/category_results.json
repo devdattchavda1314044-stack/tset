@@ -1,0 +1,72 @@
+[
+    {
+        "Category":  "Top Picks",
+        "Selected":  true,
+        "ExpectedCard":  "Glow \u0026 Co. Cleaning",
+        "CardVisible":  true,
+        "Note":  "01_Top_Picks.png x=32-493 y=806-1876"
+    },
+    {
+        "Category":  "Tailors",
+        "Selected":  true,
+        "ExpectedCard":  "North Star Tailors",
+        "CardVisible":  true,
+        "Note":  "02_Tailors.png x=32-493 y=806-1876"
+    },
+    {
+        "Category":  "Freelancers",
+        "Selected":  true,
+        "ExpectedCard":  "Meera Designs",
+        "CardVisible":  true,
+        "Note":  "03_Freelancers.png x=32-493 y=806-1876"
+    },
+    {
+        "Category":  "Electricians",
+        "Selected":  true,
+        "ExpectedCard":  "VoltFix Electricals",
+        "CardVisible":  true,
+        "Note":  "04_Electricians.png x=32-493 y=806-1876"
+    },
+    {
+        "Category":  "Plumbers",
+        "Selected":  true,
+        "ExpectedCard":  "AquaFix Plumbing",
+        "CardVisible":  true,
+        "Note":  "05_Plumbers.png x=32-493 y=806-1876"
+    },
+    {
+        "Category":  "Carpenters",
+        "Selected":  true,
+        "ExpectedCard":  "WoodCraft Interiors",
+        "CardVisible":  true,
+        "Note":  "06_Carpenters.png x=32-493 y=806-1876"
+    },
+    {
+        "Category":  "Photographers",
+        "Selected":  true,
+        "ExpectedCard":  "Frame \u0026 Focus Studio",
+        "CardVisible":  true,
+        "Note":  "07_Photographers.png x=32-493 y=806-1876"
+    },
+    {
+        "Category":  "Event Planners",
+        "Selected":  true,
+        "ExpectedCard":  "Evergreen Event Co.",
+        "CardVisible":  true,
+        "Note":  "08_Event_Planners.png x=32-493 y=806-1876"
+    },
+    {
+        "Category":  "Cleaning Services",
+        "Selected":  true,
+        "ExpectedCard":  "Glow \u0026 Co. Cleaning",
+        "CardVisible":  true,
+        "Note":  "09_Cleaning_Services.png x=32-493 y=806-1876"
+    },
+    {
+        "Category":  "Home Repairs",
+        "Selected":  true,
+        "ExpectedCard":  "FixIt Home Services",
+        "CardVisible":  true,
+        "Note":  "10_Home_Repairs.png x=32-493 y=806-1876"
+    }
+]

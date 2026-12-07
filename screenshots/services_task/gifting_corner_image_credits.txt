@@ -1,0 +1,29 @@
+Services Gifting Corner artwork sources
+=======================================
+
+All three source photos are free-license Pexels photos. Pexels License:
+https://www.pexels.com/license/ (free for commercial use, no attribution
+required, no watermark).
+
+1. AC & Appliance Repair  ->  card 1 artwork (chocolates_hampers)
+   "Man Checking an Air Conditioner"
+   https://www.pexels.com/photo/man-checking-an-air-conditioner-5463575/
+   Source file: screenshots/services_task/pexels_candidates/ac_5463575.jpg
+
+2. Home Cleaning          ->  card 2 artwork (dry_fruits)
+   "People Cleaning the Room"
+   https://www.pexels.com/photo/people-cleaning-the-room-6196692/
+   Source file: screenshots/services_task/pexels_candidates/clean_6196692.jpg
+
+3. Electrician            ->  card 3 artwork (indian_sweets)
+   "A Man Is Working on an Electrical Panel"
+   https://www.pexels.com/photo/a-man-is-working-on-an-electrical-panel-27928761/
+   Source file: screenshots/services_task/pexels_candidates/elec_27928761.jpg
+
+Processing
+----------
+Backgrounds removed locally with rembg (U^2-Net). The AC condenser and the
+electrical panel were composited back with manual masks so each professional
+is shown with the equipment they service. Final assets are 232 x 160 RGBA PNG
+with transparent backgrounds, unsharp-masked and lightly exposure-corrected
+to sit on the #FDF3DB Gifting Corner background.

@@ -2,9 +2,10 @@ import 'package:flutter/material.dart';
 
 /// Services header delivery address string matching the Shop Category header.
 ///
-/// The Shop header renders Figma node 98:31 with Inter Regular 13 px white
-/// text, single line with ellipsis overflow. This Services copy keeps the same
-/// typography and overflow behaviour.
+/// The Shop header renders Figma node 98:31 with Inter Regular 13 px text,
+/// single line with ellipsis overflow. This Services copy keeps the same
+/// typography and overflow behaviour in white so it stays legible on the
+/// `#00439C` Services header.
 class ServicesDeliveryAddressText extends StatelessWidget {
   const ServicesDeliveryAddressText({
     super.key,

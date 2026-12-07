@@ -187,13 +187,16 @@ flutter:
     - assets/shop/bottom_nav_bar/bottom_nav_deals.svg
     - assets/shop/bottom_nav_bar/bottom_nav_startup_rocket.svg
     - assets/services/bottom_nav_bar/
-    - assets/services/startup/six_boxes/
     - assets/services/draggable_section/beauty_and_grooming/
     - assets/services/draggable_section/rent_and_hire/
     - assets/services/draggable_section/trending_categories/
     - assets/services/draggable_section/cover_banner/
     - assets/services/draggable_section/christmas_services/banner/
     - assets/services/draggable_section/christmas_services/providers/
+    - assets/services/gifting_corner/heading/
+    - assets/services/gifting_corner/chocolates_hampers/
+    - assets/services/gifting_corner/dry_fruits/
+    - assets/services/gifting_corner/indian_sweets/
     - assets/shop/product_screen/gallery_section.png
     - assets/shop/product_screen/product_main_photo.png
     - assets/shop/product_screen/replacement_illustration.png

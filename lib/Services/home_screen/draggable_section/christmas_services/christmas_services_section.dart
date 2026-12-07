@@ -149,24 +149,6 @@ class _ChristmasServicesSectionState extends State<ChristmasServicesSection> {
                       ),
                     ),
                     SizedBox(
-                      height: ChristmasServicesStyle.seeAllBottomGap * scale,
-                    ),
-                    Padding(
-                      padding: EdgeInsets.symmetric(horizontal: 12 * scale),
-                      child: Text(
-                        'Sample providers, prices, ratings and availability are for preview only.',
-                        textAlign: TextAlign.center,
-                        maxLines: 2,
-                        style: TextStyle(
-                          fontFamily: 'Inter',
-                          fontSize: 7.1 * scale,
-                          height: 1.3,
-                          fontWeight: FontWeight.w400,
-                          color: ChristmasServicesStyle.sampleNote,
-                        ),
-                      ),
-                    ),
-                    SizedBox(
                       height: ChristmasServicesStyle.contentBottomGap * scale,
                     ),
                   ],

@@ -1,9 +1,10 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:main_user_app/Services/home_screen/category/services_category_section.dart';
 import 'package:main_user_app/Services/home_screen/draggable_section/services_draggable_handle.dart';
 import 'package:main_user_app/Services/home_screen/draggable_section/services_draggable_section.dart';
+import 'package:main_user_app/Services/home_screen/draggable_section/slider/services_slider_section.dart';
 import 'package:main_user_app/Services/home_screen/services_home_screen.dart';
-import 'package:main_user_app/Services/home_screen/six_boxes/services_six_boxes_section.dart';
 
 void main() {
   Future<void> pumpServices(WidgetTester tester) async {
@@ -25,18 +26,23 @@ void main() {
 
     expect(find.byType(ServicesDraggableSection), findsOneWidget);
     expect(find.byType(ServicesDraggableHandle), findsOneWidget);
-    // The six-box section lives inside the sheet, never duplicated on page.
-    expect(find.byType(ServicesSixBoxesSection), findsOneWidget);
-
-    final double initialTop = tester
+    // Both categories and slider live inside the same draggable sheet.
+    expect(find.byType(ServicesSliderSection), findsOneWidget);
+    expect(find.byType(ServicesCategorySection), findsOneWidget);
+    final double handleTop = tester
         .getTopLeft(find.byType(ServicesDraggableHandle))
         .dy;
-    final double boxesTop = tester
-        .getTopLeft(find.byType(ServicesSixBoxesSection))
+    final double categoryTop = tester
+        .getTopLeft(find.byType(ServicesCategorySection))
         .dy;
-    expect(boxesTop, greaterThan(initialTop));
+    final double sliderTop = tester
+        .getTopLeft(find.byType(ServicesSliderSection))
+        .dy;
+    expect(categoryTop, greaterThan(handleTop));
+    expect(sliderTop, greaterThan(categoryTop));
 
-    // Drag the grey handle upward: the sheet must rise and cover the page.
+    final double initialTop = handleTop;
+
     final Offset handle = tester.getCenter(
       find.byType(ServicesDraggableHandle),
     );
@@ -48,22 +54,19 @@ void main() {
         .dy;
     expect(expandedTop, lessThan(initialTop));
 
-    // Six boxes and banner move together, in order, inside the sheet.
     expect(find.text('List your business'), findsOneWidget);
     final double bannerTop = tester
         .getTopLeft(find.text('List your business'))
         .dy;
-    final double expandedBoxesTop = tester
-        .getTopLeft(find.byType(ServicesSixBoxesSection))
-        .dy;
-    expect(expandedBoxesTop, greaterThan(expandedTop));
-    expect(bannerTop, greaterThan(expandedBoxesTop));
+    expect(bannerTop, greaterThan(expandedTop));
+    expect(
+      bannerTop,
+      greaterThan(tester.getBottomLeft(find.byType(ServicesSliderSection)).dy),
+    );
 
-    // Status bar / header area stays uncovered and bottom nav stays present.
     expect(expandedTop, greaterThan(0));
     expect(find.text('Startup'), findsOneWidget);
 
-    // Drag back down: the sheet collapses again.
     final Offset expandedHandle = tester.getCenter(
       find.byType(ServicesDraggableHandle),
     );
@@ -86,8 +89,6 @@ void main() {
         .getTopLeft(find.byType(ServicesDraggableHandle))
         .dy;
 
-    // The page is shorter than the viewport after moving the six boxes into
-    // the sheet, so this drag reaches the page as overscroll.
     await tester.dragFrom(const Offset(200, 180), const Offset(0, -320));
     await tester.pumpAndSettle();
 

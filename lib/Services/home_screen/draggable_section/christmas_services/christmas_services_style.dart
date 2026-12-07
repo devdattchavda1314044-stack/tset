@@ -32,11 +32,7 @@ abstract final class ChristmasServicesStyle {
   static const Color cardTitle = Color(0xFF1B1D1C);
   static const Color cardMuted = Color(0xFF6B7280);
   static const Color cardDivider = Color(0xFFE5E7EB);
-  static const Color cardDotInactive = Color(0xFFD4D8DE);
   static const Color cardShadow = Color(0x24000000);
-
-  // Optional legal/footnote copy.
-  static const Color sampleNote = Color(0xFF9DB7A6);
 
   // Banner.
   static const String bannerAsset =
@@ -68,7 +64,7 @@ abstract final class ChristmasServicesStyle {
   // Cards.
   static const double horizontalInset = 12;
   static const double cardWidth = 112;
-  static const double cardHeight = 260;
+  static const double cardHeight = 228;
   static const double cardGap = 8;
   static const double cardImageHeight = 112;
   static const double cardCornerRadius = 8;
@@ -84,7 +80,6 @@ abstract final class ChristmasServicesStyle {
   // See all button.
   static const double seeAllHeight = 40;
   static const double seeAllHorizontalInset = 12;
-  static const double seeAllBottomGap = 10;
 
   /// Internal design scale for a provider card.
   ///

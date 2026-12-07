@@ -135,12 +135,15 @@ class _ChristmasCardImageSliderState extends State<ChristmasCardImageSlider> {
           ),
           if (widget.showOverlayDots && widget.images.length > 1)
             Positioned(
-              left: 6 * widget.scale,
-              bottom: 5 * widget.scale,
-              child: _Dots(
-                count: widget.images.length,
-                currentIndex: _currentIndex,
-                scale: widget.scale,
+              left: 0,
+              right: 0,
+              bottom: 6 * widget.scale,
+              child: Center(
+                child: _Dots(
+                  count: widget.images.length,
+                  currentIndex: _currentIndex,
+                  scale: widget.scale,
+                ),
               ),
             ),
         ],
@@ -167,25 +170,28 @@ class _Dots extends StatelessWidget {
       children: <Widget>[
         for (int index = 0; index < count; index++)
           Padding(
-            padding: EdgeInsets.only(right: index == count - 1 ? 0 : 3 * scale),
+            padding: EdgeInsets.only(
+              right: index == count - 1 ? 0 : 2.2 * scale,
+            ),
             child: AnimatedContainer(
               duration: const Duration(milliseconds: 160),
               curve: Curves.easeOutCubic,
-              width: (index == currentIndex ? 5.5 : 4.5) * scale,
-              height: (index == currentIndex ? 5.5 : 4.5) * scale,
+              width: (index == currentIndex ? 4.4 : 3.4) * scale,
+              height: (index == currentIndex ? 4.4 : 3.4) * scale,
               decoration: BoxDecoration(
                 shape: BoxShape.circle,
                 color: index == currentIndex
-                    ? ChristmasServicesStyle.goldLight
-                    : Colors.white.withValues(alpha: 0.68),
+                    ? Colors.white
+                    : Colors.white.withValues(alpha: 0.55),
                 border: Border.all(
-                  color: Colors.black.withValues(alpha: 0.22),
-                  width: 0.5 * scale,
+                  color: Colors.black.withValues(alpha: 0.18),
+                  width: 0.4 * scale,
                 ),
                 boxShadow: <BoxShadow>[
                   BoxShadow(
-                    color: Colors.black.withValues(alpha: 0.18),
+                    color: Colors.black.withValues(alpha: 0.22),
                     blurRadius: 2 * scale,
+                    offset: Offset(0, 0.5 * scale),
                   ),
                 ],
               ),

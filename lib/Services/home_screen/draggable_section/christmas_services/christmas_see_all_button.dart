@@ -34,7 +34,7 @@ class ChristmasSeeAllButton extends StatelessWidget {
             height: ChristmasServicesStyle.seeAllHeight * scale,
             decoration: BoxDecoration(
               color: Colors.white,
-              borderRadius: BorderRadius.circular(12 * scale),
+              borderRadius: BorderRadius.circular(6),
               boxShadow: <BoxShadow>[
                 BoxShadow(
                   color: Colors.black.withValues(alpha: 0.13),

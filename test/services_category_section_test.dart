@@ -49,7 +49,7 @@ void main() {
           )
           .first,
     );
-    expect(background.color, const Color(0xFFFDF2DC));
+    expect(background.color, const Color(0xFFFFFFFF));
   });
 
   testWidgets('Show More expands and collapses the grid', (

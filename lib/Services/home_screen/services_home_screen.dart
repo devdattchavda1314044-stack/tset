@@ -4,12 +4,11 @@ import 'package:flutter/services.dart';
 import '../../Shop/profile/profile_screen.dart';
 import '../../Shop/search/search_modal_screen.dart';
 import '../bottom_nav_bar/services_bottom_nav_bar.dart';
-import 'advertisement/services_advertisement_section.dart';
-import 'category/services_category_section.dart';
+import 'draggable_section/cover_banner/services_winter_sale_banner.dart';
 import 'draggable_section/services_draggable_controller.dart';
 import 'draggable_section/services_draggable_section.dart';
 import 'header/services_header_section.dart';
-import 'slider/services_slider.dart';
+import 'gifting_corner/services_gifting_corner_section.dart';
 
 /// Root screen for the Services module.
 ///
@@ -24,15 +23,15 @@ class ServicesHomeScreen extends StatefulWidget {
 }
 
 class _ServicesHomeScreenState extends State<ServicesHomeScreen> {
-  /// Matches the Shop home status bar: the header's red gradient shows
-  /// through the transparent bar with light icons.
+  /// Matches the deep-blue Services header: the transparent status bar sits
+  /// over `#00439C`, so light glyphs keep the system icons legible.
   static const SystemUiOverlayStyle _servicesOverlayStyle =
       SystemUiOverlayStyle(
         statusBarColor: Colors.transparent,
         statusBarIconBrightness: Brightness.light,
       );
 
-  /// Gap between the bottom of the 3x4 category grid and the sheet top.
+  /// Gap between the bottom of the Gifting Corner section and the sheet top.
   static const double _sheetGap = 5;
 
   /// The Services bar keeps the same tab list as the Shop bar. Destinations
@@ -42,14 +41,16 @@ class _ServicesHomeScreenState extends State<ServicesHomeScreen> {
 
   late final ServicesDraggableController _sheetController =
       ServicesDraggableController();
+  final ScrollController _pageScrollController = ScrollController();
 
-  /// Host for the advertisement, category grid and sheet. The header is kept
+  /// Host for the video banner, category grid and sheet. The header is kept
   /// outside this host so it stays fixed and the sheet can never cover it.
   final GlobalKey _sheetHostKey = GlobalKey();
 
-  /// Measured category grid used to derive the sheet's resting position.
-  final GlobalKey _categoryKey = GlobalKey();
-  final ValueNotifier<double?> _categoryBottom = ValueNotifier<double?>(null);
+  /// Measured Gifting Corner section used to derive the sheet's resting
+  /// position. The sheet rests just below this section's bottom edge.
+  final GlobalKey _giftingKey = GlobalKey();
+  final ValueNotifier<double?> _giftingBottom = ValueNotifier<double?>(null);
 
   bool _measureScheduled = false;
   double? _lastPagePixels;
@@ -63,47 +64,45 @@ class _ServicesHomeScreenState extends State<ServicesHomeScreen> {
   @override
   void dispose() {
     _sheetController.dispose();
-    _categoryBottom.dispose();
+    _pageScrollController.dispose();
+    _giftingBottom.dispose();
     super.dispose();
   }
 
-  /// Measures the category grid after layout and publishes its bottom edge in
-  /// the sheet host's coordinate space. The sheet rebuilds by itself when this
-  /// value changes, so the header and page are not rebuilt during the grid's
-  /// expand/collapse animation.
+  /// Measures the Gifting Corner section after layout and publishes its bottom
+  /// edge in the sheet host's coordinate space. The sheet rebuilds by itself
+  /// when this value changes, so the header and page are not rebuilt during
+  /// any layout animation.
   void _scheduleMeasure() {
     if (_measureScheduled || !mounted) return;
     _measureScheduled = true;
     WidgetsBinding.instance.addPostFrameCallback((_) {
       _measureScheduled = false;
-      _measureCategoryBottom();
+      _measureGiftingBottom();
     });
   }
 
-  void _measureCategoryBottom() {
+  void _measureGiftingBottom() {
     if (!mounted) return;
 
     final RenderBox? host =
         _sheetHostKey.currentContext?.findRenderObject() as RenderBox?;
-    final RenderBox? category =
-        _categoryKey.currentContext?.findRenderObject() as RenderBox?;
+    final RenderBox? gifting =
+        _giftingKey.currentContext?.findRenderObject() as RenderBox?;
 
-    if (host == null ||
-        category == null ||
-        !host.hasSize ||
-        !category.hasSize) {
+    if (host == null || gifting == null || !host.hasSize || !gifting.hasSize) {
       _scheduleMeasure();
       return;
     }
 
-    final double bottom = category
-        .localToGlobal(Offset(0, category.size.height), ancestor: host)
+    final double bottom = gifting
+        .localToGlobal(Offset(0, gifting.size.height), ancestor: host)
         .dy;
     final double clamped = bottom.clamp(0.0, host.size.height);
 
-    if (_categoryBottom.value == null ||
-        (_categoryBottom.value! - clamped).abs() > 0.5) {
-      _categoryBottom.value = clamped;
+    if (_giftingBottom.value == null ||
+        (_giftingBottom.value! - clamped).abs() > 0.5) {
+      _giftingBottom.value = clamped;
     }
   }
 
@@ -125,8 +124,8 @@ class _ServicesHomeScreenState extends State<ServicesHomeScreen> {
     }
 
     if (notification is ScrollUpdateNotification) {
-      // The header is fixed, but the grid can move inside the page viewport
-      // when a short window allows the page to scroll.
+      // The header is fixed, but the Gifting Corner section can move inside
+      // the page viewport when a short window allows the page to scroll.
       _scheduleMeasure();
 
       final double pixels = notification.metrics.pixels;
@@ -163,111 +162,126 @@ class _ServicesHomeScreenState extends State<ServicesHomeScreen> {
     return AnnotatedRegion<SystemUiOverlayStyle>(
       value: _servicesOverlayStyle,
       child: Scaffold(
-        backgroundColor: Colors.transparent,
+        backgroundColor: const Color(0xFFFFFFFF),
         extendBody: true,
-        body: Column(
-          crossAxisAlignment: CrossAxisAlignment.stretch,
-          children: <Widget>[
-            ServicesHeaderSection(
-              hideCategoryNavigation: true,
-              onSearchTap: () => SearchModalScreen.open(context),
-              onProfileTap: () => _openProfile(context),
-            ),
-            Expanded(
-              child: LayoutBuilder(
-                builder: (BuildContext context, BoxConstraints constraints) {
-                  final double viewportHeight = constraints.maxHeight;
+        body: ColoredBox(
+          color: const Color(0xFFFFFFFF),
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.stretch,
+            children: <Widget>[
+              ServicesHeaderSection(
+                hideCategoryNavigation: true,
+                onSearchTap: () => SearchModalScreen.open(context),
+                onProfileTap: () => _openProfile(context),
+              ),
+              Expanded(
+                child: LayoutBuilder(
+                  builder: (BuildContext context, BoxConstraints constraints) {
+                    final double viewportHeight = constraints.maxHeight;
 
-                  return Stack(
-                    key: _sheetHostKey,
-                    children: <Widget>[
-                      // Content surface behind the sheet and the floating bar.
-                      // The Scaffold root itself is transparent so the bar has
-                      // no opaque off-white slot of its own.
-                      const Positioned.fill(
-                        child: ColoredBox(color: Colors.white),
-                      ),
-                      Positioned.fill(
-                        child:
-                            NotificationListener<SizeChangedLayoutNotification>(
-                              onNotification:
-                                  (SizeChangedLayoutNotification notification) {
-                                    // Fires while the grid animates between three and
-                                    // four rows, keeping the resting sheet aligned.
-                                    _scheduleMeasure();
-                                    return false;
-                                  },
-                              child: NotificationListener<ScrollNotification>(
-                                onNotification: _onPageScroll,
-                                child: SingleChildScrollView(
-                                  physics: const AlwaysScrollableScrollPhysics(
-                                    parent: ClampingScrollPhysics(),
-                                  ),
-                                  child: Column(
-                                    crossAxisAlignment:
-                                        CrossAxisAlignment.stretch,
-                                    children: <Widget>[
-                                      const ServicesAdvertisementSection(),
-                                      SizeChangedLayoutNotifier(
-                                        child: ServicesCategorySection(
-                                          key: _categoryKey,
-                                        ),
+                    return Stack(
+                      key: _sheetHostKey,
+                      children: <Widget>[
+                        // Pure-white page surface behind the video, category grid,
+                        // slider, and sheet. The floating bar stays transparent
+                        // in its own widget.
+                        const Positioned.fill(
+                          child: ColoredBox(color: Color(0xFFFFFFFF)),
+                        ),
+                        Positioned.fill(
+                          child:
+                              NotificationListener<
+                                SizeChangedLayoutNotification
+                              >(
+                                onNotification:
+                                    (
+                                      SizeChangedLayoutNotification
+                                      notification,
+                                    ) {
+                                      // Fires while the Gifting Corner section
+                                      // resizes, keeping the resting sheet aligned.
+                                      _scheduleMeasure();
+                                      return false;
+                                    },
+                                child: NotificationListener<ScrollNotification>(
+                                  onNotification: _onPageScroll,
+                                  child: ColoredBox(
+                                    color: const Color(0xFFFFFFFF),
+                                    child: SingleChildScrollView(
+                                      controller: _pageScrollController,
+                                      physics:
+                                          const AlwaysScrollableScrollPhysics(
+                                            parent: ClampingScrollPhysics(),
+                                          ),
+                                      child: Column(
+                                        crossAxisAlignment:
+                                            CrossAxisAlignment.stretch,
+                                        children: <Widget>[
+                                          const ServicesWinterSaleBanner(),
+                                          SizeChangedLayoutNotifier(
+                                            child: RepaintBoundary(
+                                              child:
+                                                  ServicesGiftingCornerSection(
+                                                    key: _giftingKey,
+                                                  ),
+                                            ),
+                                          ),
+                                        ],
                                       ),
-                                      ServicesSlider(),
-                                    ],
+                                    ),
                                   ),
                                 ),
                               ),
-                            ),
-                      ),
-                      Positioned.fill(
-                        child: ValueListenableBuilder<double?>(
-                          valueListenable: _categoryBottom,
-                          builder:
-                              (
-                                BuildContext context,
-                                double? categoryBottom,
-                                Widget? child,
-                              ) {
-                                if (categoryBottom == null ||
-                                    viewportHeight <= 0) {
-                                  // The sheet is created only after its measured
-                                  // resting position is known, so it never starts
-                                  // at a hardcoded fraction and then jumps.
-                                  return const IgnorePointer(
-                                    child: SizedBox.expand(),
-                                  );
-                                }
-
-                                final double sheetTop =
-                                    (categoryBottom + _sheetGap).clamp(
-                                      0.0,
-                                      viewportHeight,
-                                    );
-                                final double restingFraction =
-                                    ((viewportHeight - sheetTop) /
-                                            viewportHeight)
-                                        .clamp(0.05, 1.0);
-
-                                _sheetController.updateBounds(
-                                  minSize: restingFraction,
-                                  initialSize: restingFraction,
-                                  maxSize: 1.0,
-                                  viewportHeight: viewportHeight,
-                                );
-
-                                return ServicesDraggableSection(
-                                  controller: _sheetController,
-                                );
-                              },
                         ),
-                      ),
-                    ],
-                  );
-                },
+                        Positioned.fill(
+                          child: ValueListenableBuilder<double?>(
+                            valueListenable: _giftingBottom,
+                            builder:
+                                (
+                                  BuildContext context,
+                                  double? giftingBottom,
+                                  Widget? child,
+                                ) {
+                                  if (giftingBottom == null ||
+                                      viewportHeight <= 0) {
+                                    // The sheet is created only after its measured
+                                    // resting position is known, so it never starts
+                                    // at a hardcoded fraction and then jumps.
+                                    return const IgnorePointer(
+                                      child: SizedBox.expand(),
+                                    );
+                                  }
+
+                                  final double sheetTop =
+                                      (giftingBottom + _sheetGap).clamp(
+                                        0.0,
+                                        viewportHeight,
+                                      );
+                                  final double restingFraction =
+                                      ((viewportHeight - sheetTop) /
+                                              viewportHeight)
+                                          .clamp(0.05, 1.0);
+
+                                  _sheetController.updateBounds(
+                                    minSize: restingFraction,
+                                    initialSize: restingFraction,
+                                    maxSize: 1.0,
+                                    viewportHeight: viewportHeight,
+                                  );
+
+                                  return ServicesDraggableSection(
+                                    controller: _sheetController,
+                                  );
+                                },
+                          ),
+                        ),
+                      ],
+                    );
+                  },
+                ),
               ),
-            ),
-          ],
+            ],
+          ),
         ),
         bottomNavigationBar: ServicesBottomNavBar(
           currentIndex: _selectedTabIndex,

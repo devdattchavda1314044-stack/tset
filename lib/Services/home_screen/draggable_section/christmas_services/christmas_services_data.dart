@@ -3,13 +3,13 @@ import 'christmas_service_provider.dart';
 
 /// Static preview data for the Christmas Services section.
 ///
-/// The category list and provider list are plain data and do not depend on any
-/// widget. Replace [_allProviders] with an API/DB repository result later and
-/// keep [providersFor] as the single lookup entry point used by the UI.
+/// Development/mock data only. Replace [_allProviders] with a verified API/DB
+/// repository result before production and keep [providersFor] as the single
+/// lookup entry point used by the UI.
 ///
 /// Every provider name, price, rating, review count and availability below is
-/// sample data. The section renders a visible sample-data note; nothing here is
-/// verified business information.
+/// sample data. Do not present these values as verified business information in
+/// production.
 abstract final class ChristmasServicesData {
   static const String topPicksCategoryId = 'top_picks';
 
@@ -115,6 +115,16 @@ abstract final class ChristmasServicesData {
           iconKey: 'home_repair_service',
         ),
       ];
+
+  static final Map<String, String> _categoryNames = <String, String>{
+    for (final ChristmasServiceCategory category in categories)
+      category.id: category.name,
+  };
+
+  /// Display name for a provider's own category, not the selected top-picks tab.
+  static String categoryNameFor(String categoryId) {
+    return _categoryNames[categoryId] ?? '';
+  }
 
   /// Assets used by the overlapping circular previews on the see-all button.
   static const List<String> seeAllPreviewAssets = <String>[

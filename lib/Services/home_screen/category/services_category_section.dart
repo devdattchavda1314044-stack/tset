@@ -15,8 +15,8 @@ class ServicesCategorySection extends StatefulWidget {
     this.categories = ServicesCategoryData.items,
   });
 
-  /// Flat cream section background.
-  static const Color backgroundColor = Color(0xFFFDF2DC);
+  /// Flat white section background.
+  static const Color backgroundColor = Color(0xFFFFFFFF);
 
   /// The reference grid is 4 columns wide.
   static const int crossAxisCount = 4;
@@ -70,6 +70,8 @@ class _ServicesCategorySectionState extends State<ServicesCategorySection> {
         widget.categories.length >
         ServicesCategorySection.collapsedCategoryCount + 1;
 
+    // Opaque white canvas for the complete section. The page background and
+    // every grid gap inherit this exact #FFFFFF surface.
     return ColoredBox(
       color: ServicesCategorySection.backgroundColor,
       child: LayoutBuilder(
